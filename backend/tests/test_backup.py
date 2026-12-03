@@ -111,7 +111,7 @@ def test_rejects_bad_uploads_without_touching_data(client, admin, tmp_path):
     foreign = tmp_path / "f.db"
     with sqlite3.connect(foreign) as c:
         c.execute("CREATE TABLE t (x)")
-    assert "keine Portwerk" in up(foreign.read_bytes()).json()["detail"]
+    assert "keine Strippenwerk" in up(foreign.read_bytes()).json()["detail"]
     assert sites(client, admin) == ["BLEIBT"]                                       # nichts ersetzt, Sitzung gilt weiter
     assert client.get("/api/admin/backups", headers=admin).json()["items"] == []    # keine Sicherheitskopie bei Ablehnung
 

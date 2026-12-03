@@ -1,13 +1,13 @@
 # Neue Benutzer und Freischaltung
 
-Neue Benutzer haben in Portwerk zunächst **keine Rechte**. Melden sie sich an, sehen sie nur einen Hinweis, dass sie sich für Rechte an einen Administrator wenden müssen.
+Neue Benutzer haben in Strippenwerk zunächst **keine Rechte**. Melden sie sich an, sehen sie nur einen Hinweis, dass sie sich für Rechte an einen Administrator wenden müssen.
 Das gilt vor allem für Konten, die beim ersten AD-Login automatisch angelegt werden.
 
 ## Was der neue Benutzer sieht
 
 Nach der Anmeldung erscheint statt der Oberfläche eine Seite **„Noch keine Berechtigung“**:
 
-> Sie sind als *Max Beispiel* (*mbeispiel*) angemeldet, haben in Portwerk aber noch keine Rechte.
+> Sie sind als *Max Beispiel* (*mbeispiel*) angemeldet, haben in Strippenwerk aber noch keine Rechte.
 > Bitte wenden Sie sich für die Vergabe von Rechten an einen **Administrator**. Nennen Sie dabei Ihren Benutzernamen und den Standort, für den Sie Zugriff brauchen.
 
 Haben die **globalen Administratoren** eine Hinweis-Mail bekommen, steht auf der Seite zusätzlich: *„Die globalen Administratoren wurden per E-Mail über Ihre Anmeldung informiert.“*
@@ -20,9 +20,9 @@ Bis dahin sieht und ändert der Benutzer nichts: Bestand, Aufträge, Verwaltung 
 
 Meldet sich ein Konto ohne Rechte zum ersten Mal an, bekommen **alle aktiven globalen Administratoren mit E-Mail-Adresse** eine Mail:
 
-> **Betreff:** [Portwerk] Neuer Benutzer wartet auf Freischaltung: Max Beispiel
-> Max Beispiel (mbeispiel, max@example.test) hat sich bei Portwerk angemeldet und hat noch keine Rechte. Der Benutzer sieht nur den Hinweis, sich für Rechte an einen Administrator zu wenden.
-> Bitte unter Verwaltung → Benutzer eine Rolle oder Standort-Rechte vergeben. *(Link zu Portwerk)*
+> **Betreff:** [Strippenwerk] Neuer Benutzer wartet auf Freischaltung: Max Beispiel
+> Max Beispiel (mbeispiel, max@example.test) hat sich bei Strippenwerk angemeldet und hat noch keine Rechte. Der Benutzer sieht nur den Hinweis, sich für Rechte an einen Administrator zu wenden.
+> Bitte unter Verwaltung → Benutzer eine Rolle oder Standort-Rechte vergeben. *(Link zu Strippenwerk)*
 
 - **Nur einmal je Konto:** Weitere Anmeldungen lösen keine Mail aus. Ging der Versand schief (z. B. SMTP nicht erreichbar), wird bei einer späteren Anmeldung erneut versucht, frühestens nach einer Stunde.
 - **Abwesenheit:** Ist ein Administrator abwesend, geht die Mail an seine Vertretung, sofern diese selbst globaler Administrator ist.

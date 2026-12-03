@@ -14,7 +14,7 @@
         <div><label :class="lbl">{{ $t('Unter Abschnitt') }}</label>
           <select v-model="parentId" :class="inp"><option :value="null">{{ $t('(oberste Ebene)') }}</option>
             <option v-for="t in sections" :key="t.id" :value="t.id">{{ t.suggested ? '★ ' : '' }}{{ t.wbs }} {{ t.name }}</option></select>
-          <p class="text-[11px] text-slate-400 mt-1">{{ $t('★ = Abschnitt „Patchaufträge (aus Portwerk)“ der Projektvorlage.') }}</p></div>
+          <p class="text-[11px] text-slate-400 mt-1">{{ $t('★ = Abschnitt „Patchaufträge (aus Strippenwerk)“ der Projektvorlage.') }}</p></div>
         <div><label :class="lbl">{{ $t('Name der Aufgabe') }}</label><input v-model="name" :class="inp" :placeholder="`${wo.number} ${wo.title}`" /></div>
         <p class="text-xs text-slate-400">{{ $t('Dauer und frühester Beginn kommen aus dem Zeitraum des Auftrags. In OpenPlan erscheint die Referenz') + ' ' }}<code>portwerk: {{ wo.number }}</code>{{ ' ' + $t('mit Link zurück.') }}</p>
       </template>

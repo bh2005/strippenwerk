@@ -18,7 +18,7 @@ Beispiel: Ein neuer Server `srv-db-07` kommt in `Rack1`, `NIC1` soll auf `SW-03`
 2. Hostname `srv-db-07`, Rack `Rack1`, Typ *Server*, Höhe (HE) und – falls gewünscht – Position, **Netzwerk-Ports** `NIC` × `2`, Medium `RJ45`, **Port für die Route** `NIC1`.
    Der Assistent legt die Ports als einfache Portgruppe an (`NIC1` … `NICn`). Geräte aus einem Katalogmodell legen Sie wie bisher mit dem Geräte-Assistenten an und wählen sie danach als *vorhandenen Port*.
 3. Ziel: `SW-03` suchen und den Port `Gi0/2` wählen.
-4. **Route suchen.** Portwerk zeigt bis zu drei Vorschläge, der erste ist der empfohlene:
+4. **Route suchen.** Strippenwerk zeigt bis zu drei Vorschläge, der erste ist der empfohlene:
 
    ```
    ● srv-db-07:NIC1

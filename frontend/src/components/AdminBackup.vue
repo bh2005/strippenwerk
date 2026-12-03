@@ -50,7 +50,7 @@
     <section :class="box" class="border-l-4 border-l-amber-500 space-y-3">
       <h3 class="text-sm font-semibold text-slate-700 dark:text-slate-200">{{ $t('Aus Datei wiederherstellen') }}</h3>
       <p class="text-sm text-slate-500 dark:text-slate-400">
-        {{ $t('Ersetzt den') + ' ' }}<b>{{ $t('gesamten') }}</b>{{ ' ' + $t('aktuellen Bestand. Vorher wird automatisch eine Sicherung des jetzigen Stands angelegt („vor Wiederherstellung“). Danach müssen sich alle neu anmelden. Sicherungen aus einer neueren Portwerk-Version werden abgelehnt.') }}
+        {{ $t('Ersetzt den') + ' ' }}<b>{{ $t('gesamten') }}</b>{{ ' ' + $t('aktuellen Bestand. Vorher wird automatisch eine Sicherung des jetzigen Stands angelegt („vor Wiederherstellung“). Danach müssen sich alle neu anmelden. Sicherungen aus einer neueren Strippenwerk-Version werden abgelehnt.') }}
       </p>
       <div class="flex items-center gap-3 flex-wrap">
         <input ref="fileInput" type="file" accept=".zip,.db,.sqlite" class="text-sm" @change="file = $event.target.files[0] || null" />

@@ -95,7 +95,7 @@ def render(data: dict, *, title: str, subtitle: str, meta: list[tuple[str, str]]
     Titel, Eckdaten und Hinweise kommen bereits übersetzt; die festen Texte und Beschriftungen übersetzt der Renderer (``lang``)."""
     tr = lambda s, **kw: i18n.t(lang, s, **kw)                                                  # noqa: E731
     now = time.strftime("%d.%m.%Y %H:%M")
-    pdf = _Doc(tr("Portwerk · {title} · erstellt {now}", title=title, now=now) + (tr(" von {by}", by=by) if by else ""))
+    pdf = _Doc(tr("Strippenwerk · {title} · erstellt {now}", title=title, now=now) + (tr(" von {by}", by=by) if by else ""))
     pdf.lang = lang
     pdf.add_page()
     t = pdf.t

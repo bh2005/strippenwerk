@@ -1,6 +1,6 @@
 """Anbindung an OpenPlan (Projektplanung): Aufgaben je Patchauftrag anlegen/verknüpfen, Status und Fortschritt abgleichen.
 
-Portwerk spricht die REST-API von OpenPlan mit einem API-Token (Dienstkonto ``op_…``, Rolle Bearbeiter, Mitglied im Projekt):
+Strippenwerk spricht die REST-API von OpenPlan mit einem API-Token (Dienstkonto ``op_…``, Rolle Bearbeiter, Mitglied im Projekt):
 * ``GET /api/projects``, ``GET /api/projects/{pid}`` – Projekte und Vorgänge finden,
 * ``POST /api/projects/{pid}/tasks`` – Vorgang für einen Patchauftrag anlegen,
 * ``POST /api/tasks/{tid}/events`` – Status/Fortschritt/Notiz und die externe Referenz ``portwerk`` (PA-Nummer mit Link) setzen,
@@ -237,7 +237,7 @@ def create_task_for(cfg: dict, w: dict, project_id: int, parent_id: Optional[int
     n = workorders._progress(w["id"])["total"]
     link = order_link(cfg, w["id"])
     body = {"name": (name.strip() or f"{w['number']} {w['title']}")[:300], "parent_id": parent_id, "duration": _duration(w),
-            "notes": f"Patchauftrag {w['number']} in Portwerk ({n} Positionen)" + (f"\n{link}" if link else "")}
+            "notes": f"Patchauftrag {w['number']} in Strippenwerk ({n} Positionen)" + (f"\n{link}" if link else "")}
     if w.get("planned_from"):
         body.update({"constraint_type": "SNET", "constraint_date": w["planned_from"]})
     proj = call("POST", f"/api/projects/{project_id}/tasks", body, cfg)
@@ -295,7 +295,7 @@ def _match_users() -> tuple[dict, dict]:
 
 def sync_absences(actor: str = "system", force: bool = False) -> dict:
     """Abwesenheiten aus OpenPlan übernehmen: Zuordnung über den Benutzernamen, sonst über die (eindeutige) E-Mail-Adresse.
-    Alle bisher übernommenen Einträge werden ersetzt; in Portwerk eingetragene bleiben unberührt. Bei einem Fehler bleibt der alte Stand.
+    Alle bisher übernommenen Einträge werden ersetzt; in Strippenwerk eingetragene bleiben unberührt. Bei einem Fehler bleibt der alte Stand.
     ``force``: auch wenn „Abwesenheiten übernehmen“ aus ist (Knopf „jetzt abgleichen“). Liefert den Status (auch gespeichert)."""
     from datetime import date, timedelta
     cfg = settings()

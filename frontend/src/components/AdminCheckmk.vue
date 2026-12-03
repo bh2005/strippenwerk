@@ -20,7 +20,7 @@
 
   <form class="space-y-4 mt-6 border-t border-slate-200 dark:border-slate-700 pt-5" @submit.prevent="saveApi">
     <h2 class="text-sm font-semibold text-slate-700 dark:text-slate-200">{{ $t('REST-API: Hosts prüfen und anlegen') }}</h2>
-    <p class="text-sm text-slate-500 dark:text-slate-400">{{ $t('Mit einem Automation-User kann Portwerk prüfen, ob ein Gerät in Checkmk existiert, und es als Host mit reinem Host-Check (Ping) anlegen. Hosts werden nur als') + ' ' }}<b>{{ $t('ausstehende Änderung') }}</b>{{ ' ' + $t('angelegt, die Aktivierung erfolgt in Checkmk. Der User braucht Rechte zum Lesen und Anlegen von Hosts, aber keine zum Aktivieren.') }}</p>
+    <p class="text-sm text-slate-500 dark:text-slate-400">{{ $t('Mit einem Automation-User kann Strippenwerk prüfen, ob ein Gerät in Checkmk existiert, und es als Host mit reinem Host-Check (Ping) anlegen. Hosts werden nur als') + ' ' }}<b>{{ $t('ausstehende Änderung') }}</b>{{ ' ' + $t('angelegt, die Aktivierung erfolgt in Checkmk. Der User braucht Rechte zum Lesen und Anlegen von Hosts, aber keine zum Aktivieren.') }}</p>
     <div class="max-w-xl space-y-3">
       <label class="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300"><input type="checkbox" v-model="a.enabled" />{{ ' ' + $t('Anbindung aktiv') }}</label>
       <div><label :class="lbl">{{ $t('Adresse der Site (API)') }}</label><input v-model="a.api_url" :class="inp" :placeholder="$t('https://checkmk.example.test/site')" />
@@ -45,7 +45,7 @@
     </div>
     <div v-if="a.enabled && a.secret_set" class="max-w-xl space-y-2">
       <CheckmkActivate />
-      <p class="text-xs text-slate-400">{{ $t('Zum Aktivieren aus Portwerk braucht der Automation-User das Recht') + ' ' }}<code>{{ $t('wato.activate') }}</code>{{ ' ' + $t('(nicht') + ' ' }}<code>{{ $t('wato.activateforeign') }}</code>{{ $t('). Fremde Änderungen aktiviert Portwerk nie.') }}</p>
+      <p class="text-xs text-slate-400">{{ $t('Zum Aktivieren aus Strippenwerk braucht der Automation-User das Recht') + ' ' }}<code>{{ $t('wato.activate') }}</code>{{ ' ' + $t('(nicht') + ' ' }}<code>{{ $t('wato.activateforeign') }}</code>{{ $t('). Fremde Änderungen aktiviert Strippenwerk nie.') }}</p>
     </div>
   </form>
 </template>

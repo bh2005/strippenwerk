@@ -1,14 +1,14 @@
 # Checkmk-Anbindung (REST-API)
 
-Mit der REST-Anbindung kann Portwerk **prüfen**, ob ein Gerät in Checkmk existiert, und es als Host **anlegen**. Das ist unabhängig vom
-[Checkmk-Import](../checkmk-import.md) (Inventar und LLDP/CDP-Nachbarn nach Portwerk): Dort schiebt ein Skript auf dem Checkmk-Server Daten
-nach Portwerk, hier fragt Portwerk Checkmk selbst.
+Mit der REST-Anbindung kann Strippenwerk **prüfen**, ob ein Gerät in Checkmk existiert, und es als Host **anlegen**. Das ist unabhängig vom
+[Checkmk-Import](../checkmk-import.md) (Inventar und LLDP/CDP-Nachbarn nach Strippenwerk): Dort schiebt ein Skript auf dem Checkmk-Server Daten
+nach Strippenwerk, hier fragt Strippenwerk Checkmk selbst.
 
 Sicherheitsprinzipien:
 
 - **Eigener Automation-User** mit minimalen Rechten, nicht der Admin.
-- **Aktivierung nur ohne fremde Änderungen.** Portwerk legt Hosts als ausstehende Änderung an. Aktivieren lässt sich in Checkmk oder auf Knopfdruck in Portwerk – dort nur, wenn **alle** ausstehenden
-  Änderungen vom Portwerk-User stammen. Fremde, noch nicht fertige Änderungen anderer Administratoren werden nie mitaktiviert (Portwerk verweigert, und der User hat kein Recht auf `wato.activateforeign`).
+- **Aktivierung nur ohne fremde Änderungen.** Strippenwerk legt Hosts als ausstehende Änderung an. Aktivieren lässt sich in Checkmk oder auf Knopfdruck in Strippenwerk – dort nur, wenn **alle** ausstehenden
+  Änderungen vom Strippenwerk-User stammen. Fremde, noch nicht fertige Änderungen anderer Administratoren werden nie mitaktiviert (Strippenwerk verweigert, und der User hat kein Recht auf `wato.activateforeign`).
 - Neue Hosts bekommen **nur den Host-Check (Ping)**.
 
 ## 1. In Checkmk einrichten
@@ -22,7 +22,7 @@ H='Content-Type: application/json'
 
 # 1. Rolle „portwerk“ als Klon der Rolle „user“ anlegen
 curl -X POST -H "$A" -H "$H" $B/domain-types/user_role/collections/all \
-     -d '{"role_id": "user", "new_role_id": "portwerk", "new_alias": "Portwerk (Hosts anlegen, keine Aktivierung)"}'
+     -d '{"role_id": "user", "new_role_id": "portwerk", "new_alias": "Strippenwerk (Hosts anlegen, keine Aktivierung)"}'
 
 # 2. Rechte: alle Ordner sehen; Aktivieren erlauben (nur eigene Änderungen), Verwerfen entziehen
 curl -X PUT -H "$A" -H "$H" -H 'If-Match: *' $B/objects/user_role/portwerk \
@@ -30,7 +30,7 @@ curl -X PUT -H "$A" -H "$H" -H 'If-Match: *' $B/objects/user_role/portwerk \
 
 # 3. Automation-User mit eigenem Secret
 curl -X POST -H "$A" -H "$H" $B/domain-types/user_config/collections/all \
-     -d '{"username": "portwerk", "fullname": "Portwerk (Automation)",
+     -d '{"username": "portwerk", "fullname": "Strippenwerk (Automation)",
           "auth_option": {"auth_type": "automation", "secret": "<langes-zufälliges-secret>"},
           "roles": ["portwerk"], "disable_login": false}'
 ```
@@ -40,7 +40,7 @@ Das Recht **„Manage tags“** (`wato.hosttags`) bekommt der User bewusst **nic
 
 Alternativ lassen sich Rolle und User in der Checkmk-Oberfläche anlegen (*Setup → Users → Roles & permissions* bzw. *Users*).
 
-## 2. In Portwerk verbinden
+## 2. In Strippenwerk verbinden
 
 Verwaltung → **Checkmk** → Abschnitt **REST-API: Hosts prüfen und anlegen**:
 
@@ -55,15 +55,15 @@ Verwaltung → **Checkmk** → Abschnitt **REST-API: Hosts prüfen und anlegen**
 
 **Verbindung testen** muss „Verbunden: Checkmk 2.x …, N Ordner sichtbar“ melden.
 
-> Das Secret liegt in der Portwerk-Datenbank (und damit in deren Sicherungen). Bei einem Verdacht auf Verlust das Secret in Checkmk neu setzen und hier eintragen.
+> Das Secret liegt in der Strippenwerk-Datenbank (und damit in deren Sicherungen). Bei einem Verdacht auf Verlust das Secret in Checkmk neu setzen und hier eintragen.
 > Bei `http://` geht das Secret unverschlüsselt über das Netz – das ist nur in einem abgeschotteten internen Netz vertretbar.
 
 ## 3. Verwenden
 
 Siehe [Soll/Ist-Abgleich, Workflow 3](soll-ist-abgleich.md#workflow-3-fehlenden-host-in-checkmk-anlegen). Kurzfassung:
-Beim Übernehmen eines unbekannten Geräts zeigt Portwerk, ob der Host in Checkmk existiert, und bietet bei „nicht vorhanden“ **In Checkmk anlegen (nur Ping)** an.
+Beim Übernehmen eines unbekannten Geräts zeigt Strippenwerk, ob der Host in Checkmk existiert, und bietet bei „nicht vorhanden“ **In Checkmk anlegen (nur Ping)** an.
 
-Was Portwerk an die API schickt (Beispiel):
+Was Strippenwerk an die API schickt (Beispiel):
 
 ```json
 POST /domain-types/host_config/collections/all?bake_agent=false
@@ -84,21 +84,21 @@ POST /domain-types/host_config/collections/all?bake_agent=false
 ### Standort-Tag
 
 Hosts bekommen das Tag der Gruppe `location` (Attribut `tag_location`). Der Wert wird aus dem **Standortcode** des meldenden Geräts übernommen
-(`LOC026`) und ist im Dialog änderbar. Voraussetzung ist, dass Ihre Checkmk-Tag-Gruppe `location` Werte hat, die den Portwerk-Standortcodes entsprechen
-(das ist der Fall, wenn die Standorte aus dem Checkmk-Import stammen). Existiert der Wert in Checkmk nicht, lehnt Checkmk das Anlegen ab, und Portwerk
+(`LOC026`) und ist im Dialog änderbar. Voraussetzung ist, dass Ihre Checkmk-Tag-Gruppe `location` Werte hat, die den Strippenwerk-Standortcodes entsprechen
+(das ist der Fall, wenn die Standorte aus dem Checkmk-Import stammen). Existiert der Wert in Checkmk nicht, lehnt Checkmk das Anlegen ab, und Strippenwerk
 meldet „Das Standort-Tag … gibt es in Checkmk nicht“.
 
-Andere Tag-Gruppen (z. B. Criticality) setzt Portwerk nicht; es gelten die Vorgaben und Ordnerattribute von Checkmk.
+Andere Tag-Gruppen (z. B. Criticality) setzt Strippenwerk nicht; es gelten die Vorgaben und Ordnerattribute von Checkmk.
 
 ### Danach: aktivieren
 
 Der Host steht als **ausstehende Änderung** da. Es gibt zwei Wege:
 
 - **In Checkmk:** *Setup → Änderungen aktivieren*. Dort sehen Sie auch Änderungen anderer Administratoren.
-- **In Portwerk:** Nach dem Anlegen erscheint im Dialog **Ausstehende Änderungen in Checkmk** mit der Liste (Benutzer und Text je Änderung) und dem Button **In Checkmk aktivieren**; derselbe Block steht unter *Verwaltung → Checkmk*.
-  Nach einer Rückfrage aktiviert Portwerk die Site und wartet, bis Checkmk fertig ist.
+- **In Strippenwerk:** Nach dem Anlegen erscheint im Dialog **Ausstehende Änderungen in Checkmk** mit der Liste (Benutzer und Text je Änderung) und dem Button **In Checkmk aktivieren**; derselbe Block steht unter *Verwaltung → Checkmk*.
+  Nach einer Rückfrage aktiviert Strippenwerk die Site und wartet, bis Checkmk fertig ist.
 
-Portwerk aktiviert **nur**, wenn alle ausstehenden Änderungen vom Portwerk-User stammen. Gibt es fremde, ist der Button gesperrt und die Meldung nennt die Benutzer
+Strippenwerk aktiviert **nur**, wenn alle ausstehenden Änderungen vom Strippenwerk-User stammen. Gibt es fremde, ist der Button gesperrt und die Meldung nennt die Benutzer
 („Es gibt 1 fremde ausstehende Änderung(en) von anna – bitte in Checkmk prüfen und dort aktivieren“). Läuft in Checkmk gerade eine Aktivierung, kommt „bitte kurz warten“.
 Die Aktivierung nutzt nie `force_foreign_changes`.
 
@@ -106,10 +106,10 @@ Wer die Hosts wiederfinden will, filtert in Checkmk nach dem Label `source:portw
 
 ## Fehlerbilder
 
-| Meldung in Portwerk | Ursache | Abhilfe |
+| Meldung in Strippenwerk | Ursache | Abhilfe |
 |---|---|---|
 | Die Checkmk-Anbindung ist nicht eingerichtet | Anbindung aus oder Zugangsdaten fehlen | Verwaltung → Checkmk |
-| Checkmk nicht erreichbar | Adresse falsch, Firewall, Dienst nicht erreichbar | Adresse/Netz prüfen; vom Portwerk-Server aus `curl <adresse>/check_mk/api/1.0/version` (erwartet 401) |
+| Checkmk nicht erreichbar | Adresse falsch, Firewall, Dienst nicht erreichbar | Adresse/Netz prüfen; vom Strippenwerk-Server aus `curl <adresse>/check_mk/api/1.0/version` (erwartet 401) |
 | Checkmk lehnt die Anmeldung/Berechtigung ab (401) | User oder Secret falsch | Secret in Checkmk neu setzen und eintragen |
 | … Berechtigung ab (403) mit „you lack the permission …“ | Rolle des Users zu knapp | Rolle prüfen (siehe Abschnitt 1) |
 | Der Host existiert in Checkmk bereits | Hostname schon vergeben (evtl. in anderem Ordner) | Host in Checkmk suchen; andere Schreibweise |

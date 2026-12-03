@@ -1,6 +1,6 @@
 <template>
   <form class="space-y-4" @submit.prevent="save">
-    <p class="text-sm text-slate-500 dark:text-slate-400">{{ $t('Verbindet Portwerk mit') + ' ' }}<b>{{ $t('OpenPlan') }}</b>{{ ' ' + $t('(Projektplanung): Für Patchaufträge entstehen Vorgänge im Projektplan, Status und Fortschritt werden automatisch abgeglichen, und Projekte lassen sich aus der Vorlage „Einbau Patchfelder / Verkabelung“ anlegen. Standardmäßig') + ' ' }}<b>{{ $t('aus') }}</b>.
+    <p class="text-sm text-slate-500 dark:text-slate-400">{{ $t('Verbindet Strippenwerk mit') + ' ' }}<b>{{ $t('OpenPlan') }}</b>{{ ' ' + $t('(Projektplanung): Für Patchaufträge entstehen Vorgänge im Projektplan, Status und Fortschritt werden automatisch abgeglichen, und Projekte lassen sich aus der Vorlage „Einbau Patchfelder / Verkabelung“ anlegen. Standardmäßig') + ' ' }}<b>{{ $t('aus') }}</b>.
       <span v-if="!meta.configured">{{ $t('Noch nichts eingerichtet.') }}</span></p>
     <label class="flex items-center gap-2 text-sm font-medium text-slate-700 dark:text-slate-200"><input type="checkbox" v-model="f.enabled" />{{ ' ' + $t('OpenPlan-Anbindung aktivieren') }}</label>
 
@@ -9,7 +9,7 @@
       <div class="grid sm:grid-cols-2 gap-3">
         <div><label :class="lbl">{{ $t('OpenPlan-Adresse (für die API)') }}</label><input v-model="f.base_url" :class="inp" :placeholder="$t('https://openplan.example.test')" /></div>
         <div><label :class="lbl">{{ $t('OpenPlan-Adresse für Links (Browser, optional)') }}</label><input v-model="f.link_url" :class="inp" :placeholder="$t('leer = wie API-Adresse')" />
-          <p :class="hint">{{ $t('Nur nötig, wenn Portwerk OpenPlan unter einer anderen Adresse erreicht als die Benutzer – z. B. im Docker-Netz') + ' ' }}<code>{{ $t('http://openplan:8080') }}</code>{{ $t(', im Browser') + ' ' }}<code>{{ $t('https://openplan.example.test') }}</code>.</p></div>
+          <p :class="hint">{{ $t('Nur nötig, wenn Strippenwerk OpenPlan unter einer anderen Adresse erreicht als die Benutzer – z. B. im Docker-Netz') + ' ' }}<code>{{ $t('http://openplan:8080') }}</code>{{ $t(', im Browser') + ' ' }}<code>{{ $t('https://openplan.example.test') }}</code>.</p></div>
         <div><label :class="lbl">{{ $t('API-Token (Dienstkonto)') }}</label><input v-model="f.token" type="password" autocomplete="new-password" :class="inp" :placeholder="meta.token_set ? $t('●●●●●● gespeichert – leer lassen zum Beibehalten') : 'op_…'" />
           <label v-if="meta.token_set" class="flex items-center gap-2 text-xs text-slate-500 mt-1"><input type="checkbox" v-model="f.clear_token" />{{ ' ' + $t('gespeichertes Token entfernen') }}</label></div>
         <div><label :class="lbl">{{ $t('Standard-Projekt (ID, optional)') }}</label><input v-model="f.default_project_id" :class="inp" placeholder="z. B. 7" /></div>
@@ -25,21 +25,21 @@
     <fieldset :class="box">
       <legend :class="legend">{{ $t('Abwesenheiten aus OpenPlan (optional)') }}</legend>
       <label class="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-200"><input type="checkbox" v-model="f.sync_absences" />{{ ' ' + $t('Abwesenheiten übernehmen (stündlich)') }}</label>
-      <p :class="hint">{{ $t('Urlaub, Schulung usw. aus „Mein Profil“ in OpenPlan gelten dann auch in Portwerk: Benachrichtigungen gehen an die') + ' ' }}<b>{{ $t('Standard-Vertretung') }}</b>{{ $t(', die jeder im Profil festlegt. Zuordnung über den Benutzernamen, sonst über die E-Mail-Adresse. Übernommen wird ein Jahr im Voraus; „krank“ erscheint nur als „abwesend“, Notizen nicht. In OpenPlan braucht der API-Zugang die Freigabe') + ' ' }}<b>{{ $t('„Abwesenheiten“') }}</b>{{ ' ' + $t('(Verwaltung → API-Zugänge). Ausschalten entfernt die übernommenen Einträge.') }}</p>
+      <p :class="hint">{{ $t('Urlaub, Schulung usw. aus „Mein Profil“ in OpenPlan gelten dann auch in Strippenwerk: Benachrichtigungen gehen an die') + ' ' }}<b>{{ $t('Standard-Vertretung') }}</b>{{ $t(', die jeder im Profil festlegt. Zuordnung über den Benutzernamen, sonst über die E-Mail-Adresse. Übernommen wird ein Jahr im Voraus; „krank“ erscheint nur als „abwesend“, Notizen nicht. In OpenPlan braucht der API-Zugang die Freigabe') + ' ' }}<b>{{ $t('„Abwesenheiten“') }}</b>{{ ' ' + $t('(Verwaltung → API-Zugänge). Ausschalten entfernt die übernommenen Einträge.') }}</p>
       <div class="flex items-center gap-3 flex-wrap text-sm">
         <button type="button" :class="btnGhost" class="!py-1.5" :disabled="busy || !meta.configured" @click="syncAbsences">{{ $t('jetzt abgleichen') }}</button>
         <span v-if="abs.at" :class="abs.ok ? 'text-slate-600 dark:text-slate-300' : 'text-red-500 dark:text-red-400'">
           {{ $t('Letzter Abgleich {t}:', { t: fmtTime(abs.at) }) }}
           <template v-if="abs.ok">{{ $t('{a} Abwesenheit(en) für {b} Benutzer übernommen', { a: abs.imported, b: abs.users }) }}</template><template v-else>{{ $tApi(abs.error) }}</template></span>
       </div>
-      <p v-if="abs.ok && abs.unmatched?.length" class="text-xs text-amber-700 dark:text-amber-300">{{ $t('Ohne passenden Benutzer in Portwerk:') }} {{ abs.unmatched.join(', ') }}</p>
+      <p v-if="abs.ok && abs.unmatched?.length" class="text-xs text-amber-700 dark:text-amber-300">{{ $t('Ohne passenden Benutzer in Strippenwerk:') }} {{ abs.unmatched.join(', ') }}</p>
     </fieldset>
 
     <fieldset :class="box">
       <legend :class="legend">{{ $t('Rückrichtung (optional): Webhook von OpenPlan') }}</legend>
       <div class="grid sm:grid-cols-2 gap-3">
         <div><label :class="lbl">{{ $t('Adresse dieser Anwendung (für Links in OpenPlan)') }}</label><input v-model="f.own_url" :class="inp" :placeholder="$t('https://opp.example.test')" />
-          <p :class="hint">{{ $t('Leer = öffentliche URL aus den E-Mail-Einstellungen. Den Webhook in OpenPlan auf die Adresse richten, unter der') + ' ' }}<i>{{ $t('OpenPlan') }}</i>{{ ' ' + $t('Portwerk erreicht (im Docker-Netz z. B.') + ' ' }}<code>{{ $t('http://portwerk:8084/api/integrations/openplan/webhook') }}</code>).</p></div>
+          <p :class="hint">{{ $t('Leer = öffentliche URL aus den E-Mail-Einstellungen. Den Webhook in OpenPlan auf die Adresse richten, unter der') + ' ' }}<i>{{ $t('OpenPlan') }}</i>{{ ' ' + $t('Strippenwerk erreicht (im Docker-Netz z. B.') + ' ' }}<code>{{ $t('http://portwerk:8084/api/integrations/openplan/webhook') }}</code>).</p></div>
         <div><label :class="lbl">{{ $t('Webhook-Geheimnis') }}</label><input v-model="f.webhook_secret" type="password" autocomplete="new-password" :class="inp" :placeholder="meta.webhook_secret_set ? $t('●●●●●● gespeichert') : 'whsec_…'" />
           <label v-if="meta.webhook_secret_set" class="flex items-center gap-2 text-xs text-slate-500 mt-1"><input type="checkbox" v-model="f.clear_webhook_secret" />{{ ' ' + $t('entfernen') }}</label></div>
       </div>

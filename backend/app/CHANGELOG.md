@@ -2,6 +2,9 @@
 
 Format: `## <Version> – <Datum>`, darunter je Änderung eine Zeile `- Titel: Beschreibung`. Neueste Version zuerst. Wird in der Verwaltung unter „Releases“ angezeigt.
 
+## 0.25.0 – 2026-12-03
+- Neuer Name: Portwerk heißt jetzt **Strippenwerk** – in Oberfläche, Hilfe, Mails, PDFs und Dokumentation. Technische Namen bleiben vorerst unverändert (Sicherungsdateien `portwerk-…zip`, Compose-Dienst und Image `portwerk`, Referenz `portwerk` in OpenPlan, Label `source=portwerk` in Checkmk, Umgebungsvariablen `OPP_*`), bestehende Installationen laufen ohne Anpassung weiter. Bereits gespeicherte Einstellungen wie der Absendername der E-Mails werden nicht geändert.
+
 ## 0.24.1 – 2026-12-01
 - Gerätedetail: unter „Location“ führt der Link „Im Rack ansehen →“ direkt in die Rack-Ansicht (Rack und Gerät sind dort vorgewählt), wenn das Gerät in einem Rack, Wandgehäuse oder Schaltschrank steht.
 

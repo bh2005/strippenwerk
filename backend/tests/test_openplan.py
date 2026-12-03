@@ -31,7 +31,7 @@ class FakeOpenPlan:
         self.projects[pid] = name
         self.add_task(pid, "Planung", summary=True)
         if with_section:
-            sec = self.add_task(pid, "Patchaufträge (aus Portwerk)", summary=True)          # Sammelvorgang = hat Kinder (wie in OpenPlan)
+            sec = self.add_task(pid, "Patchaufträge (aus Strippenwerk)", summary=True)          # Sammelvorgang = hat Kinder (wie in OpenPlan)
             self.add_task(pid, "Alle Patchaufträge bestätigt", parent=sec)
         self.add_task(pid, "Einzelaufgabe")
 
@@ -362,7 +362,7 @@ def test_section_is_found_by_name_and_unknown_systems_are_rejected(client, admin
     def flat(pid, name, with_section=False):                                     # Abschnitt ohne Kinder (kein Sammelvorgang)
         orig(pid, name)
         if with_section:
-            op.add_task(pid, "Patchaufträge (aus Portwerk)")
+            op.add_task(pid, "Patchaufträge (aus Strippenwerk)")
     op.add_project = flat
     a = lab["order"]("Flach")
     d = client.post("/api/openplan/projects", headers=admin, json={"name": "Flach", "start_date": "2026-12-01", "workorder_ids": [a["id"]]}).json()

@@ -1,4 +1,4 @@
-"""Portwerk – FastAPI-Anwendung."""
+"""Strippenwerk – FastAPI-Anwendung."""
 from __future__ import annotations
 
 import logging
@@ -17,7 +17,7 @@ from .static import find_static_dir, register_static
 logger = logging.getLogger("opp")
 
 app = FastAPI(
-    title="Portwerk API",
+    title="Strippenwerk API",
     version=releases.current_version("0.1.0"),
     description="Verwaltung und Planung von Verkabelung/Patchungen – Stammdaten, Import, Aufträge.",
     docs_url="/api/docs",
@@ -31,7 +31,7 @@ if settings.cors_origins.strip():
 
 # HTTP -> HTTPS: nur wenn FORCE_HTTPS=1 UND der HTTPS-Listener tatsächlich läuft (Marker DATA_DIR/tls/serving). So sperrt man sich nie aus,
 # solange noch kein Zertifikat existiert. Ausgenommen: ACME-HTTP-01 und der Health-Check (Docker/Monitoring).
-# Nur verwenden, wenn Portwerk selbst TLS terminiert (nicht hinter einem Reverse-Proxy, der TLS abschließt – sonst Weiterleitungsschleife).
+# Nur verwenden, wenn Strippenwerk selbst TLS terminiert (nicht hinter einem Reverse-Proxy, der TLS abschließt – sonst Weiterleitungsschleife).
 FORCE_HTTPS = os.environ.get("FORCE_HTTPS", "").lower() in ("1", "true", "yes")
 PUBLIC_HTTPS_PORT = os.environ.get("PUBLIC_HTTPS_PORT", "443")
 HTTP_EXEMPT = ("/.well-known/acme-challenge/", "/health")

@@ -17,7 +17,7 @@
           <input v-model.number="skip" type="number" min="1" :max="fmt.cols * fmt.rows" :class="inp" /></div>
         <label class="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-200"><input v-model="perEnd" type="checkbox" />{{ ' ' + $t('je Kabelende ein Etikett') }}</label>
         <p class="md:col-span-4 text-xs text-slate-400">
-          {{ $t('{n} Etiketten', { n: labels.length }) }}<span v-if="missing"> · {{ $t('{n} Position(en) ohne Kabelnummer – ohne QR-Code (Nummer im Auftrag vergeben)', { n: missing }) }}</span>{{ $t('. Beim Drucken „Tatsächliche Größe“ bzw. Skalierung 100 % und keine Ränder wählen. Der QR-Code führt nach dem Scannen zu dieser Portwerk-Instanz ({base}).', { base }) }}
+          {{ $t('{n} Etiketten', { n: labels.length }) }}<span v-if="missing"> · {{ $t('{n} Position(en) ohne Kabelnummer – ohne QR-Code (Nummer im Auftrag vergeben)', { n: missing }) }}</span>{{ $t('. Beim Drucken „Tatsächliche Größe“ bzw. Skalierung 100 % und keine Ränder wählen. Der QR-Code führt nach dem Scannen zu dieser Strippenwerk-Instanz ({base}).', { base }) }}
         </p>
       </div>
     </div>

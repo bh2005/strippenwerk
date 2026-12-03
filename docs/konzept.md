@@ -1,4 +1,4 @@
-# Portwerk – Konzept
+# Strippenwerk – Konzept
 
 Stand: November 2026 – Etappen 1–3 umgesetzt, aus Etappe 4 die Beschriftungsetiketten (siehe Abschnitte 9–11). Das Dokument beschreibt den ursprünglichen Entwurf; Abweichungen stehen in Abschnitt 11.
 
@@ -105,9 +105,9 @@ nicht mehr vorkommen, werden markiert (`last_seen`), nicht gelöscht.
 ## 6. Schnittstelle zu OpenPlan
 
 OpenPlan bietet bereits API-Zugänge (Token `op_…`), **externe Referenzen je Vorgang**, Rückmeldungen (`POST /api/tasks/{id}/events`) und
-signierte **Webhooks**. Portwerk nutzt genau diese Mittel – dasselbe Muster wie die AutoPatch-Anbindung.
+signierte **Webhooks**. Strippenwerk nutzt genau diese Mittel – dasselbe Muster wie die AutoPatch-Anbindung.
 
-**Richtung 1 – Portwerk → OpenPlan**
+**Richtung 1 – Strippenwerk → OpenPlan**
 1. Pro Patchauftrag wird der zugehörige Vorgang gesucht: Gerät per Hostname (`GET /api/projects/{pid}/lookup?hostname=…`), darunter der Schritt,
    dessen Name zu `patch|verkabel|umstecken` passt (überschreibbar je Auftrag).
 2. Am Vorgang wird die Referenz gesetzt: System `portwerk`, Wert `PA-0042`, Link zum Auftrag.
@@ -120,7 +120,7 @@ signierte **Webhooks**. Portwerk nutzt genau diese Mittel – dasselbe Muster wi
    | Abweichung / Nacharbeit | blockiert (Notiz mit Grund) |
    | Abgebrochen/Abgelehnt | unverändert + Notiz |
 
-**Richtung 2 – OpenPlan → Portwerk (Webhooks)**
+**Richtung 2 – OpenPlan → Strippenwerk (Webhooks)**
 `task.status`, `task.assigned`, `task.blocked` für Vorgänge mit Referenz `portwerk`: Terminänderung, Verantwortlicher und Blockade
 erscheinen am Auftrag (Signatur `X-OpenPlan-Signature` wird geprüft, Wiederholungen abgewehrt).
 
@@ -128,7 +128,7 @@ erscheinen am Auftrag (Signatur `X-OpenPlan-Signature` wird geprüft, Wiederholu
 Neue Geräte aus Geräte-Rollouts (Hostname, Standort, Typ) als Importquelle `openplan`, damit ein neu geplanter Switch ohne Doppelerfassung
 im Patchbestand erscheint.
 
-**Einrichtung:** in OpenPlan ein API-Zugang (Umfang `write`) und das Dienstkonto als Projektmitglied; in Portwerk Adresse, Token,
+**Einrichtung:** in OpenPlan ein API-Zugang (Umfang `write`) und das Dienstkonto als Projektmitglied; in Strippenwerk Adresse, Token,
 Standardprojekt und Schrittnamen eintragen, „Verbindung testen“. Ein Fehler bei der Rückmeldung blockiert nie einen Auftrag; das Ergebnis der
 letzten Meldung steht in den Einstellungen.
 
@@ -174,7 +174,7 @@ Kapazitätsplanung, Sicherung/Wiederherstellung, WAN-Leitungsverzeichnis, Gerät
    Pfad-Tracer, Soll/Ist-Abgleich und LLDP-Prüfung folgen diesen Paaren; einseitige Felder sind möglich.
 3. **LLDP-Quelle:** Checkmk-HW/SW-Inventar (`networking.lldp_cache` / `cdp_cache`), übertragen mit `tools/checkmk_export.py`. Jeder Import aktualisiert die
    Beobachtungen und prüft ausgeführte Aufträge.
-4. **OpenPlan:** Statt einen Schritt per Namen zu suchen, legt Portwerk Aufgaben unter dem Abschnitt „Patchaufträge (aus Portwerk)“ an oder verknüpft eine
+4. **OpenPlan:** Statt einen Schritt per Namen zu suchen, legt Strippenwerk Aufgaben unter dem Abschnitt „Patchaufträge (aus Strippenwerk)“ an oder verknüpft eine
    vorhandene Aufgabe ausdrücklich (siehe `docs/openplan.md`).
 5. **Vier-Augen-Prinzip:** immer. Wer anlegt oder einreicht, gibt nicht frei; wer ausführt, bestätigt nicht. Administratoren können mit Begründung übersteuern
    (Audit-Log und Vermerk am Auftrag).

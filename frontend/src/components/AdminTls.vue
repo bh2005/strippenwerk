@@ -1,7 +1,7 @@
 <template>
   <div class="space-y-4">
     <p class="text-sm text-slate-500 dark:text-slate-400">
-      {{ $t('Portwerk holt sich sein Server-Zertifikat selbst per ACME (z. B. von einer internen step-ca) und erneuert es automatisch. Die CA prüft per HTTP-01.') }}
+      {{ $t('Strippenwerk holt sich sein Server-Zertifikat selbst per ACME (z. B. von einer internen step-ca) und erneuert es automatisch. Die CA prüft per HTTP-01.') }}
     </p>
 
     <section :class="box" class="border-l-4" :style="{ borderLeftColor: levelColor }">

@@ -1,8 +1,8 @@
 """Anbindung an die Checkmk-REST-API: prüfen, ob ein Gerät in Checkmk existiert, und es bei Bedarf dort anlegen.
 
-Portwerk spricht ``<api_url>/check_mk/api/1.0`` mit einem Automation-User (``Authorization: Bearer <user> <secret>``).
-Der User braucht Rechte zum Lesen und Anlegen von Hosts. Portwerk legt Hosts nur als ausstehende Änderung an. Aktivieren kann man in Checkmk oder
-(auf Knopfdruck, nach Rückfrage) in Portwerk – dort nur, wenn **keine fremden** Änderungen anstehen; der User sollte deshalb das Recht ``wato.activate``,
+Strippenwerk spricht ``<api_url>/check_mk/api/1.0`` mit einem Automation-User (``Authorization: Bearer <user> <secret>``).
+Der User braucht Rechte zum Lesen und Anlegen von Hosts. Strippenwerk legt Hosts nur als ausstehende Änderung an. Aktivieren kann man in Checkmk oder
+(auf Knopfdruck, nach Rückfrage) in Strippenwerk – dort nur, wenn **keine fremden** Änderungen anstehen; der User sollte deshalb das Recht ``wato.activate``,
 aber **nicht** ``wato.activateforeign`` haben (Checkmk erzwingt das zusätzlich).
 Neue Hosts bekommen nur den Host-Check (Ping): kein Agent, kein SNMP.
 Standardmäßig aus; die Einstellungen pflegt die Verwaltung (Schlüssel ``checkmk_api`` in ``app_settings``).
@@ -205,7 +205,7 @@ def site_name(cfg: Optional[dict] = None) -> str:
 
 
 def pending() -> dict:
-    """Ausstehende Änderungen in Checkmk, getrennt nach eigenen (vom Portwerk-User) und fremden."""
+    """Ausstehende Änderungen in Checkmk, getrennt nach eigenen (vom Strippenwerk-User) und fremden."""
     cfg = configured()
     st, js = request(cfg, "GET", "/domain-types/activation_run/collections/pending_changes")
     if st != 200:

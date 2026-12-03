@@ -27,7 +27,7 @@
         <table class="w-full text-sm">
           <thead class="sticky top-0 bg-slate-50 dark:bg-slate-800"><tr>
             <th :class="th"><input type="checkbox" :checked="allPicked" :indeterminate.prop="somePicked && !allPicked" @change="toggleAll" /></th>
-            <th :class="th">{{ $t('Gerät') }}</th><th :class="th">{{ $t('Typ / Modell') }}</th><th :class="th">{{ $t('Standort') }}</th><th :class="th">{{ $t('Ort in Portwerk') }}</th><th :class="th">{{ $t('Hinweis') }}</th></tr></thead>
+            <th :class="th">{{ $t('Gerät') }}</th><th :class="th">{{ $t('Typ / Modell') }}</th><th :class="th">{{ $t('Standort') }}</th><th :class="th">{{ $t('Ort in Strippenwerk') }}</th><th :class="th">{{ $t('Hinweis') }}</th></tr></thead>
           <tbody>
             <tr v-for="i in data.items" :key="i.task_id" class="border-t border-slate-100 dark:border-slate-700 align-top" :class="selectable(i) ? '' : 'opacity-60'">
               <td :class="td"><input v-if="selectable(i)" v-model="picked[i.task_id]" type="checkbox" /></td>

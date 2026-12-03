@@ -3,7 +3,7 @@
     <form @submit.prevent="submit" :class="card" class="w-full max-w-sm p-6 space-y-4">
       <div class="text-center">
         <img src="/logo.svg" alt="" class="w-14 h-14 mx-auto mb-2" />
-        <div class="text-lg font-bold text-ks-700 dark:text-ks-300">Portwerk</div>
+        <div class="text-lg font-bold text-ks-700 dark:text-ks-300">Strippenwerk</div>
         <div class="text-sm italic text-slate-500 dark:text-slate-400">– so isses.</div>
         <div class="text-[11px] uppercase tracking-widest text-slate-400 mt-1">{{ $t('Patchplanung') }}</div>
       </div>

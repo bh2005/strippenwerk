@@ -59,7 +59,7 @@ def test_approvers_get_one_mail(client, admin, lab, fake_smtp):  # noqa: F811
     assert len(fake_smtp.sent) == 1
     m = fake_smtp.sent[0]
     assert sorted(a.strip() for a in m["To"].split(",")) == ["frei-s1@example.test", "frei@example.test"]   # nicht S2, nicht der Ausführende
-    assert m["Subject"] == f"[Portwerk] {lab['wo']['number']} zur Bestätigung vorgeschlagen – LLDP stimmt"
+    assert m["Subject"] == f"[Strippenwerk] {lab['wo']['number']} zur Bestätigung vorgeschlagen – LLDP stimmt"
     body = m.get_body(preferencelist=("plain",)).get_content()
     assert "von allrounder" in body and f"https://pw.example.test/workorders/{wid}" in body
     lldp_ok(client, admin, wid)                                                       # bleibt „stimmt“: keine zweite Mail

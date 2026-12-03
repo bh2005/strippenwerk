@@ -168,7 +168,7 @@ def restore_backup(name: str, body: RestoreIn, me: Principal = Depends(require_a
 
 @router.post("/restore-upload")
 def restore_upload(file: UploadFile = File(...), confirm: bool = False, me: Principal = Depends(require_admin)):
-    """Wiederherstellung aus einer hochgeladenen Sicherung (ZIP von Portwerk oder nackte SQLite-Datei)."""
+    """Wiederherstellung aus einer hochgeladenen Sicherung (ZIP von Strippenwerk oder nackte SQLite-Datei)."""
     _need_confirm(confirm)
     fd, tmp = tempfile.mkstemp(dir=backup.backup_dir(), suffix=".upload")
     try:
