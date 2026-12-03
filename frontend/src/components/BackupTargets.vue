@@ -51,7 +51,7 @@
             <p class="text-xs text-slate-400 mt-1">{{ $t('NAS-Freigaben (NFS/SMB) werden auf dem Docker-Host als Volume eingehängt und hier als Pfad angegeben.') }}</p></div>
           <details class="text-xs text-slate-500"><summary class="cursor-pointer">{{ $t('Beispiel: NFS-Share als Volume (docker-compose.yml)') }}</summary>
             <pre class="mt-2 p-2 rounded bg-slate-100 dark:bg-slate-900 overflow-x-auto">services:
-  portwerk:
+  strippenwerk:
     volumes:
       - opp-data:/data
       - nas-backup:/backup-extern
@@ -62,7 +62,7 @@ volumes:
     driver_opts:
       type: nfs
       o: "addr=nas.example.test,rw,nfsvers=4"
-      device: ":/export/portwerk"</pre></details>
+      device: ":/export/strippenwerk"</pre></details>
         </template>
 
         <template v-else-if="form.type === 's3'">
@@ -70,7 +70,7 @@ volumes:
           <div class="grid grid-cols-2 gap-3">
             <div><label :class="lbl">{{ $t('Bucket') }}</label><input v-model="form.bucket" :class="inp" /></div>
             <div><label :class="lbl">{{ $t('Region') }}</label><input v-model="form.region" :class="inp" :placeholder="$t('us-east-1')" /></div>
-            <div class="col-span-2"><label :class="lbl">{{ $t('Ordner im Bucket (optional)') }}</label><input v-model="form.prefix" :class="inp" :placeholder="$t('portwerk/prod')" /></div>
+            <div class="col-span-2"><label :class="lbl">{{ $t('Ordner im Bucket (optional)') }}</label><input v-model="form.prefix" :class="inp" :placeholder="$t('strippenwerk/prod')" /></div>
             <div><label :class="lbl">{{ $t('Zugangsschlüssel') }}</label><input v-model="form.access_key" :class="inp" autocomplete="off" /></div>
             <div><label :class="lbl">{{ $t('Secret') }}</label><input v-model="form.secret_key" type="password" :class="inp" autocomplete="new-password" :placeholder="form.secret_key_set ? $t('(gesetzt – leer = unverändert)') : ''" /></div>
           </div>
@@ -82,7 +82,7 @@ volumes:
           <div class="grid grid-cols-2 gap-3">
             <div><label :class="lbl">{{ $t('Benutzer') }}</label><input v-model="form.user" :class="inp" autocomplete="off" /></div>
             <div><label :class="lbl">{{ $t('Passwort') }}</label><input v-model="form.password" type="password" :class="inp" autocomplete="new-password" :placeholder="form.password_set ? $t('(gesetzt – leer = unverändert)') : ''" /></div>
-            <div class="col-span-2"><label :class="lbl">{{ $t('Ordner (optional)') }}</label><input v-model="form.prefix" :class="inp" :placeholder="$t('Sicherungen/portwerk')" /></div>
+            <div class="col-span-2"><label :class="lbl">{{ $t('Ordner (optional)') }}</label><input v-model="form.prefix" :class="inp" :placeholder="$t('Sicherungen/strippenwerk')" /></div>
           </div>
         </template>
 

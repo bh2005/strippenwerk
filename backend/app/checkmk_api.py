@@ -174,7 +174,7 @@ def create_host(name: str, ip: str = "", folder: str = "", labels: Optional[dict
     if not _HOST.match(n):
         raise HTTPException(422, "Hostname ungültig (erlaubt: Buchstaben, Ziffern, _ . -)")
     ip = str(ip or "").strip().split("/")[0]
-    attrs: dict = {"tag_agent": "no-agent", "tag_snmp_ds": "no-snmp", "labels": {"source": "portwerk", **(labels or {})}}
+    attrs: dict = {"tag_agent": "no-agent", "tag_snmp_ds": "no-snmp", "labels": {"source": "strippenwerk", **(labels or {})}}
     if ip:
         if not re.match(r"^[0-9a-fA-F:.]{3,45}$", ip):
             raise HTTPException(422, "IP-Adresse ungültig")

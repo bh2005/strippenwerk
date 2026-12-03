@@ -110,7 +110,7 @@ def test_path_target_manual_and_auto(client, admin, tmp_path):
     # erneut übertragen
     r = client.post(f"/api/admin/backups/{b['name']}/push", headers=admin)
     assert r.status_code == 200 and r.json()["results"][0]["ok"] is True
-    assert client.post("/api/admin/backups/portwerk-manual-20200101-000000.zip/push", headers=admin).status_code == 404
+    assert client.post("/api/admin/backups/strippenwerk-manual-20200101-000000.zip/push", headers=admin).status_code == 404
 
 
 def test_encrypted_target_and_fetch(client, admin, tmp_path):
@@ -178,11 +178,11 @@ def test_s3_target(client, admin, monkeypatch):
     store, seen = {}, []
     monkeypatch.setattr(backup_targets, "_client", lambda cfg: httpx.Client(transport=httpx.MockTransport(fake_s3(store, seen))))
     t = add(client, admin, type="s3", name="S3", bucket="bucket", access_key="AKTEST", secret_key="SKTEST", endpoint="http://s3.example.test:9000",
-            prefix="portwerk/prod", keep=1)
+            prefix="strippenwerk/prod", keep=1)
     r_ = client.post(f"/api/admin/backups/targets/{t['id']}/test", headers=admin); assert r_.status_code == 200, r_.text
     assert store == {}                                                                   # Testobjekt wurde wieder gelöscht
     b = backup_now(client, admin)
-    key = f"portwerk/prod/{b['name']}"
+    key = f"strippenwerk/prod/{b['name']}"
     assert key in store and zipfile.ZipFile(__import__("io").BytesIO(store[key])).namelist()[0] == "manifest.json"
     put = [r for r in seen if r.method == "PUT"][-1]
     assert put.headers["authorization"].startswith("AWS4-HMAC-SHA256 Credential=AKTEST/") and put.headers["host"] == "s3.example.test:9000"

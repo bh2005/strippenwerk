@@ -43,7 +43,7 @@ log = logging.getLogger("opp.backup.targets")
 SETTING_KEY = "backup_targets"
 TYPES = {"path": "Verzeichnis (NAS/NFS/SMB, eingehängt)", "s3": "S3 / S3-kompatibel", "webdav": "WebDAV"}
 SECRETS = ("secret_key", "password", "passphrase")
-NAME_RE = re.compile(r"^portwerk-(auto|manual)-\d{8}-\d{6}(-\d+)?\.zip(\.enc)?$")
+NAME_RE = re.compile(r"^(?:strippenwerk|portwerk)-(auto|manual)-\d{8}-\d{6}(-\d+)?\.zip(\.enc)?$")
 SYNC = False                                        # Tests schalten die Übertragung im Hintergrund ab
 TIMEOUT = 120
 MAGIC = b"PWENC1"
@@ -260,7 +260,7 @@ class PathBackend:
 
     def check(self) -> str:
         self.dir.mkdir(parents=True, exist_ok=True)
-        probe = self.dir / f".portwerk-test-{secrets.token_hex(3)}"
+        probe = self.dir / f".strippenwerk-test-{secrets.token_hex(3)}"
         probe.write_text("ok")
         probe.unlink()
         return f"Verzeichnis {self.dir} ist beschreibbar"
@@ -367,7 +367,7 @@ class S3Backend:
         self._ok(self._do("DELETE", name), "Löschen")
 
     def check(self) -> str:
-        probe = f"portwerk-test-{secrets.token_hex(3)}.txt"
+        probe = f"strippenwerk-test-{secrets.token_hex(3)}.txt"
         fd, name = tempfile.mkstemp(suffix=".txt")
         os.close(fd)
         tmp = Path(name)
@@ -459,7 +459,7 @@ class WebDavBackend:
             raise TargetError(f"WebDAV Löschen: HTTP {r.status_code}")
 
     def check(self) -> str:
-        probe = f"portwerk-test-{secrets.token_hex(3)}.txt"
+        probe = f"strippenwerk-test-{secrets.token_hex(3)}.txt"
         self._mkdirs()
         r = self._req("PUT", probe, content=b"ok")
         if r.status_code not in (200, 201, 204):
@@ -483,13 +483,18 @@ def test(tid: str) -> dict:
     return {"ok": True, "message": msg}
 
 
+def _age_key(x: dict) -> str:
+    """Sortierschlüssel ohne Produktpräfix, damit Sicherungen unter dem früheren Namen richtig einsortiert werden."""
+    return x["name"].split("-", 1)[1]
+
+
 def _kind(name: str) -> str:
     return NAME_RE.match(name).group(1)
 
 
 def _prune(t: dict, be) -> list[str]:
     """Älteste automatische Sicherungen auf dem Ziel über ``keep`` hinaus löschen."""
-    autos = sorted((x for x in be.list() if _kind(x["name"]) == "auto"), key=lambda x: x["name"], reverse=True)
+    autos = sorted((x for x in be.list() if _kind(x["name"]) == "auto"), key=_age_key, reverse=True)
     gone = [x["name"] for x in autos[t["keep"]:]]
     for n in gone:
         be.delete(n)
@@ -542,7 +547,7 @@ def remote_items(tid: str) -> list[dict]:
         items = backend(t).list()
     except (TargetError, OSError, httpx.HTTPError) as e:
         raise HTTPException(502, f"Auflisten fehlgeschlagen: {e}")
-    return [{**x, "encrypted": x["name"].endswith(".enc"), "kind": _kind(x["name"])} for x in sorted(items, key=lambda x: x["name"], reverse=True)]
+    return [{**x, "encrypted": x["name"].endswith(".enc"), "kind": _kind(x["name"])} for x in sorted(items, key=_age_key, reverse=True)]
 
 
 def fetch(tid: str, name: str, workdir: Path) -> Path:

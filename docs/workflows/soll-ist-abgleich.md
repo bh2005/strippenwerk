@@ -98,11 +98,11 @@ Strippenwerk legt den Host mit diesen Eigenschaften an:
 
 | Eigenschaft | Wert |
 |---|---|
-| Ordner | der gewählte (z. B. `/portwerk`) |
+| Ordner | der gewählte (z. B. `/strippenwerk`) |
 | IP-Adresse | die Verwaltungs-IP aus dem Dialog |
 | Agent / SNMP | **keiner** (`no-agent`, `no-snmp`) – es läuft nur der Host-Check, also Ping |
 | Standort-Tag | `tag_location=LOC026` |
-| Label | `source=portwerk` (damit man solche Hosts in Checkmk wiederfindet) |
+| Label | `source=strippenwerk` (damit man solche Hosts in Checkmk wiederfindet) |
 
 > **Wichtig:** Der Host ist danach eine **ausstehende Änderung** in Checkmk und wird erst nach der Aktivierung überwacht. Direkt im Dialog erscheint **Ausstehende Änderungen in Checkmk**
 > mit dem Button **In Checkmk aktivieren**. Strippenwerk aktiviert nur nach Rückfrage und nur, wenn keine fremden Änderungen anstehen; sonst in Checkmk aktivieren

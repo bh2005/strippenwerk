@@ -21,7 +21,7 @@ SFTP gibt es (noch) nicht.
 
    ```yaml
    services:
-     portwerk:
+     strippenwerk:
        volumes:
          - opp-data:/data
          - nas-backup:/backup-extern
@@ -32,10 +32,10 @@ SFTP gibt es (noch) nicht.
        driver_opts:
          type: nfs
          o: "addr=nas.example.test,rw,nfsvers=4"
-         device: ":/export/portwerk"
+         device: ":/export/strippenwerk"
    ```
 
-   Für **SMB** nimmt man `type: cifs`, `o: "addr=nas.example.test,username=...,password=...,vers=3.0"` und `device: "//nas.example.test/portwerk"`.
+   Für **SMB** nimmt man `type: cifs`, `o: "addr=nas.example.test,username=...,password=...,vers=3.0"` und `device: "//nas.example.test/strippenwerk"`.
 2. `docker compose up -d`.
 3. In Strippenwerk **+ Ziel hinzufügen**: Typ *Verzeichnis*, Name `NAS Rechenzentrum`, Verzeichnis `/backup-extern`, aufbewahren z. B. `30`. **Speichern**.
 4. **Testen**: Strippenwerk schreibt eine Testdatei und löscht sie wieder („Verzeichnis /backup-extern ist beschreibbar“).
@@ -50,7 +50,7 @@ SFTP gibt es (noch) nicht.
    | Endpunkt | `https://minio.example.test:9000` | leer |
    | Bucket | `sicherungen` | `mein-bucket` |
    | Region | `us-east-1` | `eu-central-1` |
-   | Ordner im Bucket | `portwerk/prod` | `portwerk/prod` |
+   | Ordner im Bucket | `strippenwerk/prod` | `strippenwerk/prod` |
    | Pfad-Stil | ☑ | – |
 
    Zugangsschlüssel und Secret eintragen; bei eigener CA das CA-Zertifikat als PEM einfügen.
@@ -58,7 +58,7 @@ SFTP gibt es (noch) nicht.
 
 ## Workflow 3: WebDAV (Nextcloud)
 
-**+ Ziel hinzufügen**: Typ *WebDAV*, Adresse `https://cloud.example.test/remote.php/dav/files/benutzer`, Benutzer und (App-)Passwort, Ordner `Sicherungen/portwerk`. **Testen**.
+**+ Ziel hinzufügen**: Typ *WebDAV*, Adresse `https://cloud.example.test/remote.php/dav/files/benutzer`, Benutzer und (App-)Passwort, Ordner `Sicherungen/strippenwerk`. **Testen**.
 
 ## Was übertragen wird
 
@@ -72,7 +72,7 @@ SFTP gibt es (noch) nicht.
 ## Verschlüsselung (optional)
 
 Mit **Vor der Übertragung verschlüsseln** und einer Passphrase wird jede Sicherung vor dem Hochladen mit **AES-256-GCM** verschlüsselt (Schlüssel per scrypt aus der Passphrase,
-Blockweise mit Authentifizierung gegen Verändern und Abschneiden). Die Datei auf dem Ziel heißt dann `portwerk-…zip.enc`.
+Blockweise mit Authentifizierung gegen Verändern und Abschneiden). Die Datei auf dem Ziel heißt dann `strippenwerk-…zip.enc`.
 
 > **Wichtig:** Ohne die Passphrase sind die Sicherungen auf dem Ziel nicht lesbar. Sie steht in der Strippenwerk-Datenbank, die selbst in der Sicherung steckt. Bei einem Totalausfall des Servers hilft das nicht:
 > bewahren Sie die Passphrase **zusätzlich getrennt** auf (Passwortmanager). Die Sicherung enthält Passwort-Hashes, Zugangsdaten und das Server-Zertifikat. Ohne Verschlüsselung muss das Ziel entsprechend geschützt sein.
@@ -105,14 +105,14 @@ curl -H "X-Auth-Token: $TOKEN" https://opp.example.test/api/admin/backups/target
 
 # Ziel anlegen (S3)
 curl -X POST -H "X-Auth-Token: $TOKEN" -H 'Content-Type: application/json' \
-     -d '{"type":"s3","name":"Archiv","endpoint":"https://minio.example.test:9000","bucket":"sicherungen","prefix":"portwerk/prod",
+     -d '{"type":"s3","name":"Archiv","endpoint":"https://minio.example.test:9000","bucket":"sicherungen","prefix":"strippenwerk/prod",
           "access_key":"AK…","secret_key":"…","path_style":true,"keep":30,"encrypt":true,"passphrase":"…"}' \
      https://opp.example.test/api/admin/backups/targets
 
 # Testen, Inhalt auflisten, Sicherung extern ablegen, wiederherstellen
 curl -X POST -H "X-Auth-Token: $TOKEN" https://opp.example.test/api/admin/backups/targets/ab12cd34/test
 curl -H "X-Auth-Token: $TOKEN" https://opp.example.test/api/admin/backups/targets/ab12cd34/items
-curl -X POST -H "X-Auth-Token: $TOKEN" https://opp.example.test/api/admin/backups/portwerk-manual-20261124-121053.zip/push
+curl -X POST -H "X-Auth-Token: $TOKEN" https://opp.example.test/api/admin/backups/strippenwerk-manual-20261124-121053.zip/push
 curl -X POST -H "X-Auth-Token: $TOKEN" -H 'Content-Type: application/json' \
-     -d '{"name":"portwerk-manual-20261124-121053.zip.enc","confirm":true}' https://opp.example.test/api/admin/backups/targets/ab12cd34/restore
+     -d '{"name":"strippenwerk-manual-20261124-121053.zip.enc","confirm":true}' https://opp.example.test/api/admin/backups/targets/ab12cd34/restore
 ```

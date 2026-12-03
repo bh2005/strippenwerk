@@ -40,7 +40,7 @@ def test_create_list_download(client, admin):
     z = zipfile.ZipFile(io.BytesIO(r.content))
     assert {"manifest.json", "opp.db"} <= set(z.namelist())
     m = json.loads(z.read("manifest.json"))
-    assert m["app"] == "portwerk" and "0023_four_eyes.sql" in m["migrations"]
+    assert m["app"] == "strippenwerk" and "0023_four_eyes.sql" in m["migrations"]
 
 
 def test_restore_roundtrip_and_relogin(client, admin):
@@ -51,7 +51,7 @@ def test_restore_roundtrip_and_relogin(client, admin):
     r = client.post(f"/api/admin/backups/{b['name']}/restore", headers=admin, json={"confirm": True})
     assert r.status_code == 200, r.text
     out = r.json()
-    assert out["relogin"] and out["safety_backup"].startswith("portwerk-before-restore-")
+    assert out["relogin"] and out["safety_backup"].startswith("strippenwerk-before-restore-")
     assert client.get("/api/sites", headers=admin).status_code == 401                # alle Sitzungen beendet
     admin = login(client, "admin", ADMIN_PW)
     assert sites(client, admin) == ["ALT"]
@@ -171,3 +171,13 @@ def test_auto_backup_once_per_day_and_prune(client, admin):
     assert sorted(left) == sorted(names[1:])                                         # nur die zwei neuesten bleiben
     client.put("/api/admin/backups/settings", headers=admin, json={"auto": False, "hour": 3, "keep": 2})
     assert backup.run_auto_if_due(day(23, 4)) is None
+
+
+def test_backups_under_the_former_name_stay_usable():
+    from app import backup, backup_targets
+    for name in ("portwerk-manual-20260101-000000.zip", "strippenwerk-auto-20260102-000000.zip"):
+        assert backup.NAME_RE.match(name)
+    assert backup_targets.NAME_RE.match("portwerk-auto-20260101-000000.zip.enc")
+    names = ["strippenwerk-auto-20260101-000000.zip", "portwerk-auto-20260301-000000.zip", "strippenwerk-auto-20260201-000000.zip"]
+    ordered = sorted(({"name": n} for n in names), key=backup_targets._age_key, reverse=True)
+    assert [x["name"] for x in ordered] == [names[1], names[2], names[0]]

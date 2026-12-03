@@ -258,7 +258,7 @@ def test_checkmk_api(client, admin, monkeypatch):
 
     assert client.get("/api/checkmk/status", headers=admin).json()["enabled"] is False
     assert client.get("/api/checkmk/host", headers=admin, params={"name": "x"}).status_code == 409           # nicht eingerichtet
-    r = client.put("/api/admin/checkmk-api", headers=admin, json={"enabled": True, "api_url": "http://cmk.example.test/site/", "user": "portwerk",
+    r = client.put("/api/admin/checkmk-api", headers=admin, json={"enabled": True, "api_url": "http://cmk.example.test/site/", "user": "strippenwerk",
                                                                     "secret": "geheim", "default_folder": "eu/de_germany"})
     assert r.status_code == 200, r.text
     d = r.json()
@@ -289,6 +289,6 @@ def test_checkmk_api(client, admin, monkeypatch):
     m, path, body, user, secret = calls[n]
     assert m == "POST" and "bake_agent=false" in path and (user, secret) == ("neu", "geheim")
     assert body["folder"] == "/eu/de_germany" and body["attributes"]["tag_agent"] == "no-agent" and body["attributes"]["tag_snmp_ds"] == "no-snmp"
-    assert body["attributes"]["ipaddress"] == "10.2.3.4" and body["attributes"]["labels"]["source"] == "portwerk"
+    assert body["attributes"]["ipaddress"] == "10.2.3.4" and body["attributes"]["labels"]["source"] == "strippenwerk"
     assert not any("activate" in x[1] for x in calls)                                   # Anlegen aktiviert nie
     assert client.post("/api/checkmk/hosts", headers=admin, json={"hostname": "a b"}).status_code == 422

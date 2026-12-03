@@ -3,7 +3,7 @@
 Strippenwerk spricht die REST-API von OpenPlan mit einem API-Token (Dienstkonto ``op_…``, Rolle Bearbeiter, Mitglied im Projekt):
 * ``GET /api/projects``, ``GET /api/projects/{pid}`` – Projekte und Vorgänge finden,
 * ``POST /api/projects/{pid}/tasks`` – Vorgang für einen Patchauftrag anlegen,
-* ``POST /api/tasks/{tid}/events`` – Status/Fortschritt/Notiz und die externe Referenz ``portwerk`` (PA-Nummer mit Link) setzen,
+* ``POST /api/tasks/{tid}/events`` – Status/Fortschritt/Notiz und die externe Referenz ``strippenwerk`` (PA-Nummer mit Link) setzen,
 * ``POST /api/projects/wizard`` – Projekt aus der Vorlage „Einbau Patchfelder / Verkabelung“ anlegen,
 * ``GET /api/absences`` – Abwesenheiten aller Benutzer (optional, Token braucht in OpenPlan die Freigabe „Abwesenheiten“).
 Rückrichtung (optional): OpenPlan-Webhook ``task.status`` -> ``POST /api/integrations/openplan/webhook`` (Signatur HMAC-SHA256).
@@ -27,7 +27,8 @@ from . import audit, db, mailer
 
 log = logging.getLogger("opp.openplan")
 SETTING_KEY = "openplan"
-SYSTEM = "portwerk"                    # Name der externen Referenz in OpenPlan
+SYSTEM = "strippenwerk"                # Name der externen Referenz in OpenPlan (ab OpenPlan 0.17.6)
+LEGACY_SYSTEM = "portwerk"             # früherer Name; vorhandene Referenzen bleiben lesbar
 SYNC_IN_BACKGROUND = True                       # Tests schalten das ab (synchroner Abgleich)
 
 DEFAULTS = {"enabled": False, "base_url": "", "token": "", "default_project_id": "", "ca_pem": "", "verify_tls": True,
@@ -129,7 +130,7 @@ def request(method: str, path: str, body: Any = None, cfg: Optional[dict] = None
     data = json.dumps(body).encode() if body is not None else None
     req = urllib.request.Request(cfg["base_url"].rstrip("/") + path, data=data, method=method,
                                  headers={"Authorization": "Bearer " + cfg["token"], "Content-Type": "application/json", "Accept": "application/json",
-                                          "User-Agent": "portwerk"})
+                                          "User-Agent": "strippenwerk"})
     try:
         with urllib.request.urlopen(req, timeout=10, context=_context(cfg)) as r:
             raw = r.read()

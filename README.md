@@ -42,11 +42,11 @@ Per **Soll/Ist-Abgleich** (LLDP/CDP aus Checkmk) wird geprüft, ob die dokumenti
 
 ```bash
 docker compose up -d --build                        # Oberfläche und API unter http://localhost:8084
-docker compose logs portwerk | grep -i passwort     # Start-Passwort, wenn OPP_ADMIN_PASSWORD leer war
+docker compose logs strippenwerk | grep -i passwort     # Start-Passwort, wenn OPP_ADMIN_PASSWORD leer war
 ```
 
 - **Daten** liegen im Volume `opp-data` (SQLite, TLS-Dateien). **Sicherungen** (Verwaltung → Sicherung, täglich automatisch) liegen im selben Volume unter
-  `/data/backups` – für eine Kopie außerhalb des Servers herunterladen oder abholen: `docker compose cp portwerk:/data/backups ./backups`.
+  `/data/backups` – für eine Kopie außerhalb des Servers herunterladen oder abholen: `docker compose cp strippenwerk:/data/backups ./backups`.
   Die Uhrzeit der automatischen Sicherung ist die Serverzeit (im Container UTC).
 - **HTTPS:** Das Zertifikat lässt sich in der Verwaltung per ACME ausstellen; `TLS_PORT=8443` (siehe `docker-compose.yml`) startet den HTTPS-Listener.
   Für die mobile Ansicht gilt: Kamera-Scan im Browser und QR-Codes auf Etiketten/PDF, die auf dem Handy aufgehen sollen, brauchen eine echte Adresse

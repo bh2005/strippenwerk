@@ -73,8 +73,8 @@ def test_apply_creates_links_and_refs(client, admin, op, world):  # noqa: F811
     dev = client.get(f"/api/devices/{z1['id']}", headers=admin).json()
     assert (dev["status"], dev["source"], dev["rack_position"], dev["mgmt_ip"], dev["serial"], dev["model"]) == ("planned", "openplan", 12, "10.20.1.11", "SN1", "5520-24T")
     assert len(client.get(f"/api/devices/{z1['id']}/ports", headers=admin).json()) == 24 and "ersetzt sw-kas-alt-01" in dev["note"]
-    assert op.refs[(t["z01"], "portwerk")] == ("sw-kas-z-01", f"https://opp.example.test/devices/{z1['id']}")
-    assert op.refs[(t["da"], "portwerk")][0] == "sw-vorhanden"
+    assert op.refs[(t["z01"], "strippenwerk")] == ("sw-kas-z-01", f"https://opp.example.test/devices/{z1['id']}")
+    assert op.refs[(t["da"], "strippenwerk")][0] == "sw-vorhanden"
     # erneuter Abruf: übernommen bzw. verknüpft
     by = {i["hostname"]: i for i in client.get("/api/openplan/projects/1/devices", headers=admin).json()["items"]}
     assert by["sw-kas-z-01"]["state"] == "linked" and by["SW-VORHANDEN"]["state"] == "linked" and by["sw-kas-z-02"]["device"]["status"] == "planned"
