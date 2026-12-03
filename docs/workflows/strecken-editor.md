@@ -63,12 +63,12 @@ Mehrere Stationen hintereinander (Patchfeld → Dose) fügt man nacheinander ein
 
 **umstecken** am Kabel: Sie wählen das **Ende**, das an einen anderen Port soll, suchen das neue Gerät und den freien Port. Die Vorschau zeigt das Ergebnis, z. B. statt
 `sw-a1:Gi0/3 → sw-a2:Gi0/7` jetzt `sw-a1:Gi0/3 → sw-a3:Gi0/9`. Das Kabel behält **alle Angaben** (Nummer, Typ, Länge, Messprotokoll, Kennzeichen *vorläufig*);
-in der Historie endet die alte Verbindung, die neue beginnt. Der neue Port muss frei sein; ist er reserviert oder verplant, fragt Portwerk nach.
+in der Historie endet die alte Verbindung, die neue beginnt. Der neue Port muss frei sein; ist er reserviert oder verplant, fragt Strippenwerk nach.
 
 ### Kabel lösen und neu verbinden
 
 **lösen** trennt ein Kabel (mit Rückfrage). An einem **offenen Ende** (Station ohne Anschluss) oder an einem unverbundenen Port erscheint **+ Verbindung herstellen**:
-Zielgerät suchen, Port wählen, Kabeldaten eintragen, **Verbinden**. Ist der Zielport reserviert, fragt Portwerk nach.
+Zielgerät suchen, Port wählen, Kabeldaten eintragen, **Verbinden**. Ist der Zielport reserviert, fragt Strippenwerk nach.
 
 ### Strecke vollständig melden
 

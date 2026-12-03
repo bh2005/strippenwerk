@@ -140,7 +140,7 @@ def _deliver(users: list, key: str, compose, link: str, action: str, entity: str
         done = 0
         for rcpt, lang, subject, ls in jobs:
             text = "\n".join(ls) + (f"\n\n{link}\n" if link else "\n")
-            html = "".join(f"<p>{_h.escape(x)}</p>" for x in ls if x) + (f'<p><a href="{_h.escape(link)}">{_h.escape(i18n.t(lang, "In Portwerk öffnen"))}</a></p>' if link else "")
+            html = "".join(f"<p>{_h.escape(x)}</p>" for x in ls if x) + (f'<p><a href="{_h.escape(link)}">{_h.escape(i18n.t(lang, "In Strippenwerk öffnen"))}</a></p>' if link else "")
             try:
                 mailer.send(cfg, rcpt, subject, text, html)
                 done += len(rcpt)
@@ -186,7 +186,7 @@ def confirm_suggested(wid: int, summary: dict) -> int:
         t = lambda s, **kw: i18n.t(lang, s, **kw)                                               # noqa: E731
         done = (t("Der Patchauftrag {number} „{title}“ ist ausgeführt (von {by}).", number=w["number"], title=w["title"], by=w["finished_by"]) if w["finished_by"]
                 else t("Der Patchauftrag {number} „{title}“ ist ausgeführt.", number=w["number"], title=w["title"]))
-        return (t("[Portwerk] {number} zur Bestätigung vorgeschlagen – LLDP stimmt", number=w["number"]),
+        return (t("[Strippenwerk] {number} zur Bestätigung vorgeschlagen – LLDP stimmt", number=w["number"]),
                 [done, t("Die LLDP-Prüfung nach dem letzten Checkmk-Import stimmt: {n} Position(en) bestätigt, keine Abweichung.", n=summary.get("ok", 0)),
                  t("Bitte prüfen und bestätigen – erst dann wird der Bestand fortgeschrieben.")])
     return _deliver(approvers(wid), "confirm_suggest", compose,
@@ -212,7 +212,7 @@ def order_status(wid: int, action: str, actor: str) -> int:
 
     def compose(lang: str):
         wd = i18n.t(lang, word)
-        return (i18n.t(lang, "[Portwerk] {number} {word}", number=w["number"], word=wd),
+        return (i18n.t(lang, "[Strippenwerk] {number} {word}", number=w["number"], word=wd),
                 [i18n.t(lang, "Dein Patchauftrag {number} „{title}“ wurde von {actor} {word}.", number=w["number"], title=w["title"], actor=actor, word=wd),
                  i18n.t(lang, hint) if hint else ""])
     return _deliver([_user(w["created_by"])], "my_orders", compose,
@@ -235,8 +235,8 @@ def new_user_waiting(u: dict) -> int:
 
     def compose(lang: str):
         t = lambda s, **kw: i18n.t(lang, s, **kw)                                               # noqa: E731
-        return (t("[Portwerk] Neuer Benutzer wartet auf Freischaltung: {name}", name=name),
-                [t("{name} ({who}) hat sich bei Portwerk angemeldet und hat noch keine Rechte.", name=name, who=who),
+        return (t("[Strippenwerk] Neuer Benutzer wartet auf Freischaltung: {name}", name=name),
+                [t("{name} ({who}) hat sich bei Strippenwerk angemeldet und hat noch keine Rechte.", name=name, who=who),
                  t("Der Benutzer sieht nur den Hinweis, sich für Rechte an einen Administrator zu wenden."),
                  t("Bitte unter Verwaltung → Benutzer eine Rolle oder Standort-Rechte vergeben.")])
     return _deliver(global_admins(), "new_user", compose,
@@ -262,7 +262,7 @@ def lldp_problem(wid: int, items: list[dict]) -> int:
 
     def compose(lang: str):
         t = lambda s, **kw: i18n.t(lang, s, **kw)                                               # noqa: E731
-        return (t("[Portwerk] {number}: LLDP meldet eine Abweichung", number=w["number"]),
+        return (t("[Strippenwerk] {number}: LLDP meldet eine Abweichung", number=w["number"]),
                 [t("Bei deinem ausgeführten Patchauftrag {number} „{title}“ passt die LLDP-Meldung nicht zur Planung:", number=w["number"], title=w["title"]),
                  *[f"• {i18n.api(lang, p)}" for p in probs[:20]], t("Bitte prüfen – sonst wird der Auftrag voraussichtlich auf Nacharbeit gesetzt.")])
     return _deliver([_user(w["finished_by"])], "lldp_problem", compose,
@@ -287,7 +287,7 @@ def reservation_reminders(today: Optional[date] = None) -> int:
     for username, res in by_user.items():
         def compose(lang: str, res=res):
             t = lambda s, **kw: i18n.t(lang, s, **kw)                                           # noqa: E731
-            return (t("[Portwerk] {n} Reservierung(en) laufen bald ab", n=len(res)),
+            return (t("[Strippenwerk] {n} Reservierung(en) laufen bald ab", n=len(res)),
                     [t("Diese Port-Reservierungen laufen bald ab ({n}):", n=len(res)),
                      *[t("• {port} – „{purpose}“ bis {until}", port=f"{r['hostname']}:{r['port']}", purpose=r["purpose"], until=r["until"]) for r in res[:50]],
                      t("Verlängern oder freigeben unter „Reservierungen“. Abgelaufene Reservierungen blockieren nichts mehr.")])

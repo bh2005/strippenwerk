@@ -1,6 +1,6 @@
 # Verbindungs-Historie
 
-Portwerk hält jede Verbindung (Kabel) mit **Gültigkeitszeitraum** fest: wann sie gesteckt wurde, von wem oder welchem Patchauftrag, und wann und warum sie getrennt wurde.
+Strippenwerk hält jede Verbindung (Kabel) mit **Gültigkeitszeitraum** fest: wann sie gesteckt wurde, von wem oder welchem Patchauftrag, und wann und warum sie getrennt wurde.
 Geräte- und Portnamen von damals bleiben erhalten, auch wenn der Port inzwischen umbenannt oder gelöscht wurde.
 
 ## Historie öffnen

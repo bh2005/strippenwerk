@@ -6,7 +6,7 @@ Zwei Betriebsarten:
 
 Leere Passwörter werden nie weitergereicht (LDAP wertet einen Bind ohne Passwort als anonym = „erfolgreich“).
 Die Einstellungen liegen in ``app_settings`` (Schlüssel ``ldap``) und werden in der Verwaltung gepflegt; es ist standardmäßig aus.
-Rollen: je Portwerk-Rolle kann eine AD-Gruppe (DN) eingetragen werden; sie werden bei jeder Anmeldung abgeglichen.
+Rollen: je Strippenwerk-Rolle kann eine AD-Gruppe (DN) eingetragen werden; sie werden bei jeder Anmeldung abgeglichen.
 """
 from __future__ import annotations
 

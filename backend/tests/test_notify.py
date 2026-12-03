@@ -116,7 +116,7 @@ def test_send_workorder_to_user_and_external_with_csv(client, admin, lab, fake_s
     assert r.status_code == 200, r.text
     assert sorted(r.json()["sent_to"]) == ["extern@example.test", "tech@example.test"] and r.json()["items"] == 4
     m = fake_smtp.sent[0]
-    assert f"[Portwerk] {lab['number']} Vier Kabel (4 Positionen)" == m["Subject"] and m["From"].endswith("<opp@example.test>")
+    assert f"[Strippenwerk] {lab['number']} Vier Kabel (4 Positionen)" == m["Subject"] and m["From"].endswith("<opp@example.test>")
     text = m.get_body(preferencelist=("plain",)).get_content()
     assert "Bitte bis Freitag erledigen." in text and f"https://opp.example.test/workorders/{lab['wo']}" in text and "sw-a:P1 → sw-b:P1" in text and "K-4" in text
     html = m.get_body(preferencelist=("html",)).get_content()

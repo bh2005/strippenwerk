@@ -4,7 +4,7 @@ OpenPlan führt Geräte-Rollouts als Vorgänge mit Gerätedaten (``ext_key`` ges
 rack „R3 / HE 12“, ip, seriennummer, alt_host …). ``preview`` liest ein Projekt (``GET /api/projects/{pid}``, dafür genügt der vorhandene
 API-Zugang) und ordnet jedes Gerät zu:
 
-* Standort: Location-Code (``loc``) = Standort-Code in Portwerk, sonst Standortname bzw. -code = ``standort``
+* Standort: Location-Code (``loc``) = Standort-Code in Strippenwerk, sonst Standortname bzw. -code = ``standort``
 * Ort: Rack mit dem Namen aus „Rack / HE“ (bei mehreren gleichnamigen das im passenden Raum), sonst der Raum, sonst offen (Auswahl im Dialog)
 * Typ aus dem Gerätetyp der Vorlage (Switch, Access Point, Firewall …), Katalogmodell über „Hersteller Modell“ oder „Modell“
 
@@ -138,7 +138,7 @@ def preview(pid: int, me: Principal) -> dict:
             it.update(state="exists", device={"id": same["id"], "hostname": same["hostname"], "status": same["status"]},
                       hint="Gerät mit diesem Namen gibt es schon – verknüpfen" + (" (es hat schon einen anderen OpenPlan-Verweis)" if same["openplan_ref"] else ""))
         elif not site:
-            it.update(state="no_site", hint=f"Standort „{a.get('loc') or a.get('standort') or '–'}“ nicht in Portwerk (oder nicht sichtbar)")
+            it.update(state="no_site", hint=f"Standort „{a.get('loc') or a.get('standort') or '–'}“ nicht in Strippenwerk (oder nicht sichtbar)")
         else:
             lid, pos, hint = w.place(site["id"], a)
             it.update(state="new", location_id=lid, rack_position=pos, hint=hint)

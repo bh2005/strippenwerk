@@ -100,7 +100,7 @@ volumes:
           <label class="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-200"><input v-model="form.encrypt" type="checkbox" />{{ ' ' + $t('Vor der Übertragung verschlüsseln (AES-256-GCM)') }}</label>
           <div v-if="form.encrypt"><label :class="lbl">{{ $t('Passphrase') }}</label>
             <input v-model="form.passphrase" type="password" :class="inp" autocomplete="new-password" :placeholder="form.passphrase_set ? $t('(gesetzt – leer = unverändert)') : ''" />
-            <p class="text-xs text-amber-700 dark:text-amber-300 mt-1">{{ $t('Ohne die Passphrase sind die Sicherungen auf dem Ziel nicht lesbar. Sie liegt in der Portwerk-Datenbank (die ihrerseits in der Sicherung steckt) – bewahren Sie sie zusätzlich getrennt auf, sonst ist eine Wiederherstellung auf einem neuen Server nicht möglich.') }}</p></div>
+            <p class="text-xs text-amber-700 dark:text-amber-300 mt-1">{{ $t('Ohne die Passphrase sind die Sicherungen auf dem Ziel nicht lesbar. Sie liegt in der Strippenwerk-Datenbank (die ihrerseits in der Sicherung steckt) – bewahren Sie sie zusätzlich getrennt auf, sonst ist eine Wiederherstellung auf einem neuen Server nicht möglich.') }}</p></div>
           <p v-else class="text-xs text-slate-400">{{ $t('Die Sicherung enthält Passwort-Hashes, Zugangsdaten und das Server-Zertifikat. Ohne Verschlüsselung muss das Ziel entsprechend geschützt sein.') }}</p>
         </div>
         <p v-if="form.error" class="text-sm text-red-500 dark:text-red-400">{{ form.error }}</p>

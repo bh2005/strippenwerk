@@ -88,7 +88,7 @@ def test_weekly_mail(client, admin, lab, fake_smtp, monkeypatch):  # noqa: F811
     assert cleanup.weekly_mail(tuesday) == 0 and fake_smtp.sent == []                    # nur montags
     assert cleanup.weekly_mail(monday) == 1
     m = fake_smtp.sent[0]
-    assert m["To"] == "admin@example.test" and m["Subject"] == "[Portwerk] Aufräumbericht: 7 offene Punkte"
+    assert m["To"] == "admin@example.test" and m["Subject"] == "[Strippenwerk] Aufräumbericht: 7 offene Punkte"
     body = m.get_body(preferencelist=("plain",)).get_content()
     assert "Vorläufige Kabel: 2" in body and "sw3:Gi1 ↔ ap1:eth0 (seit 40 Tagen)" in body and "https://pw.example.test/cleanup" in body
     assert cleanup.weekly_mail(monday) == 0 and len(fake_smtp.sent) == 1                 # einmal je Woche

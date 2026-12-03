@@ -20,7 +20,7 @@
       <div><label :class="lbl">{{ $t('Native-VLAN (optional)') }}</label><input v-model.number="cfg.native_vid" type="number" min="1" max="4094" :class="inp" :list="listId" @input="cfg.profile_id = null" /></div>
     </div>
     <datalist :id="listId"><option v-for="v in vlans" :key="v.id" :value="v.vid">{{ v.name }}</option></datalist>
-    <p class="text-xs text-slate-400">{{ $t('Nur Dokumentation – Portwerk konfiguriert keine Switches.') }}</p>
+    <p class="text-xs text-slate-400">{{ $t('Nur Dokumentation – Strippenwerk konfiguriert keine Switches.') }}</p>
   </div>
 </template>
 

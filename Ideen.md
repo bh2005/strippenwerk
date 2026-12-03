@@ -1,4 +1,4 @@
-# Portwerk – Ideen und offene Punkte
+# Strippenwerk – Ideen und offene Punkte
 
 Stand: 2026-11-26. Ursprünglich ein Abgleich von [docs/konzept.md](docs/konzept.md) mit dem Code (22.11.2026); die Punkte sind seitdem großteils umgesetzt.
 
@@ -50,21 +50,21 @@ Stand: 2026-11-26. Ursprünglich ein Abgleich von [docs/konzept.md](docs/konzept
 | Externe Sicherungsziele (NAS-Verzeichnis, S3, WebDAV), optional verschlüsselt, Wiederherstellung vom Ziel | #26 |
 | Filter für Locations bei Racks & Schränke und bei den Standorten | #26 |
 | Dark Mode: Standard-Textfarbe, Audit-Log lesbar | #26 |
-| Checkmk: ausstehende Änderungen anzeigen und aus Portwerk aktivieren (nur ohne fremde Änderungen) | #26 |
+| Checkmk: ausstehende Änderungen anzeigen und aus Strippenwerk aktivieren (nur ohne fremde Änderungen) | #26 |
 | Aufräumen: vorläufige Kabel, von LLDP nicht gesehene Verbindungen, abgelaufene Reservierungen, liegengebliebene Aufträge, geplante Geräte ohne Auftrag; wöchentlicher Bericht an die Admins | #27 |
 | Abwesenheiten aus OpenPlan übernehmen, Standard-Vertretung (OpenPlan: `GET /api/absences`, Token-Freigabe „Abwesenheiten“) | #28 |
 | Geräte aus OpenPlan übernehmen (Geräte-Rollouts → geplante Geräte, Rückverweis in OpenPlan) | #29 |
 | „Nicht gesehen seit …“: LLDP-Verlauf je Verbindung (zuletzt gesehen, fehlt seit) in Soll/Ist und Aufräumbericht | #30 |
 | Änderungen anderer bemerken (Revision, Hinweis „Neu laden“) | #31 |
 | Light Mode in Graustufen | #32 |
-| Untertitel „Portwerk – so isses.“ | #33 |
+| Untertitel „Strippenwerk – so isses.“ | #33 |
 | Englisch, Etappe 1: Grundgerüst (`i18n.js`, `locales/`), Sprachwahl im Profil und auf der Anmeldeseite, Rahmen und Übersicht | #34 |
 | Englisch, Etappe 2: Bestand (Standorte, Geräte, Racks, Strecken, Geräte-Assistent) | #35 |
 | Englisch, Etappe 3: Patchaufträge (Liste, Detail, mobile Ansicht, Patchliste, Etiketten, Reservierungen, Kabel-Assistenten) | #36 |
 | Englisch, Etappe 4: Analyse (Soll/Ist, Kapazität, Zeitreise, Aufräumen, VLANs, WAN, Katalog) | #37 |
 | Englisch, Etappe 5: Verwaltung und Import (Oberfläche vollständig) | #38 |
 | Handbuch und Hilfe auf Englisch; Handbuch aktualisiert | #39 |
-| Englisch für Mails (Sprache des Empfängers), PDF, CSV und Etikettenformate – Portwerk vollständig zweisprachig | #40 |
+| Englisch für Mails (Sprache des Empfängers), PDF, CSV und Etikettenformate – Strippenwerk vollständig zweisprachig | #40 |
 | Tests unter Python 3.9 (CI prüft 3.9 und 3.12); Warnung bei Checkmk-Anbindung ohne HTTPS | #41 |
 | Telefonie: Gerätetypen und Port-Medien (HiPath), SIP-Trunks mit SBC/TK-Anlage/WAN, Aufträge; WAN und Telefonie nur mit Freigabe | #42 |
 | Telefonie: Rufnummernplan (Blöcke, Durchwahlen frei/reserviert/vergeben, Suche, CSV) | (dieser PR) |

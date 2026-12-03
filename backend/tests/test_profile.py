@@ -50,7 +50,7 @@ def test_creator_gets_status_mails(client, admin, lab, fake_smtp):  # noqa: F811
     wo = order(client, lab)
     fake_smtp.sent.clear()
     assert client.post(f"/api/workorders/{wo['id']}/transition/approve", headers=lab["h"]["frei"]).status_code == 200
-    assert recipients(fake_smtp) == ["plan@example.test"] and fake_smtp.sent[0]["Subject"] == f"[Portwerk] {wo['number']} freigegeben"
+    assert recipients(fake_smtp) == ["plan@example.test"] and fake_smtp.sent[0]["Subject"] == f"[Strippenwerk] {wo['number']} freigegeben"
     assert "von frei freigegeben" in fake_smtp.sent[0].get_body(preferencelist=("plain",)).get_content()
     client.put("/auth/me/notifications", headers=lab["h"]["plan"], json={"my_orders": False})
     wo2 = order(client, lab)

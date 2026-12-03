@@ -19,7 +19,7 @@ LANGS = ("de", "en")
 
 EN = {
     # ── allgemein ────────────────────────────────────────────────────────────
-    "In Portwerk öffnen": "Open in Portwerk",
+    "In Strippenwerk öffnen": "Open in Strippenwerk",
     "Im System öffnen": "Open in the system",
     "Du erhältst diese Nachricht in Vertretung für {who}.": "You are receiving this message as deputy for {who}.",
     "{name} (abwesend bis {until})": "{name} (absent until {until})",
@@ -33,7 +33,7 @@ EN = {
     "niedrig": "low", "normal": "normal", "hoch": "high", "kritisch": "critical",
     "offen": "open", "erledigt": "done", "Abweichung": "Deviation", "(ohne Ort)": "(no location)",
     # ── Benachrichtigungen ───────────────────────────────────────────────────
-    "[Portwerk] {number} zur Bestätigung vorgeschlagen – LLDP stimmt": "[Portwerk] {number} suggested for confirmation – LLDP matches",
+    "[Strippenwerk] {number} zur Bestätigung vorgeschlagen – LLDP stimmt": "[Strippenwerk] {number} suggested for confirmation – LLDP matches",
     "Der Patchauftrag {number} „{title}“ ist ausgeführt.": "Patch order {number} “{title}” has been carried out.",
     "Der Patchauftrag {number} „{title}“ ist ausgeführt (von {by}).": "Patch order {number} “{title}” has been carried out (by {by}).",
     "Die LLDP-Prüfung nach dem letzten Checkmk-Import stimmt: {n} Position(en) bestätigt, keine Abweichung.":
@@ -42,13 +42,13 @@ EN = {
     "freigegeben": "approved", "abgelehnt": "rejected", "auf Nacharbeit gesetzt": "sent back for rework", "bestätigt": "confirmed",
     "Er kann jetzt ausgeführt werden.": "It can now be carried out.", "Die Ausführung muss nachgebessert werden.": "The execution needs to be reworked.",
     "Der Bestand ist fortgeschrieben.": "The inventory has been updated.",
-    "[Portwerk] {number} {word}": "[Portwerk] {number} {word}",
+    "[Strippenwerk] {number} {word}": "[Strippenwerk] {number} {word}",
     "Dein Patchauftrag {number} „{title}“ wurde von {actor} {word}.": "Your patch order {number} “{title}” was {word} by {actor}.",
-    "[Portwerk] Neuer Benutzer wartet auf Freischaltung: {name}": "[Portwerk] New user waiting for activation: {name}",
-    "{name} ({who}) hat sich bei Portwerk angemeldet und hat noch keine Rechte.": "{name} ({who}) has logged in to Portwerk and does not have any permissions yet.",
+    "[Strippenwerk] Neuer Benutzer wartet auf Freischaltung: {name}": "[Strippenwerk] New user waiting for activation: {name}",
+    "{name} ({who}) hat sich bei Strippenwerk angemeldet und hat noch keine Rechte.": "{name} ({who}) has logged in to Strippenwerk and does not have any permissions yet.",
     "Der Benutzer sieht nur den Hinweis, sich für Rechte an einen Administrator zu wenden.": "The user only sees the notice to contact an administrator for permissions.",
     "Bitte unter Verwaltung → Benutzer eine Rolle oder Standort-Rechte vergeben.": "Please grant a role or site permissions under Administration → Users.",
-    "[Portwerk] {number}: LLDP meldet eine Abweichung": "[Portwerk] {number}: LLDP reports a deviation",
+    "[Strippenwerk] {number}: LLDP meldet eine Abweichung": "[Strippenwerk] {number}: LLDP reports a deviation",
     "Bei deinem ausgeführten Patchauftrag {number} „{title}“ passt die LLDP-Meldung nicht zur Planung:":
         "For your carried-out patch order {number} “{title}” the LLDP report does not match the plan:",
     "Bitte prüfen – sonst wird der Auftrag voraussichtlich auf Nacharbeit gesetzt.": "Please check – otherwise the order will probably be sent back for rework.",
@@ -56,9 +56,9 @@ EN = {
     "• {port} – „{purpose}“ bis {until}": "• {port} – “{purpose}” until {until}",
     "Verlängern oder freigeben unter „Reservierungen“. Abgelaufene Reservierungen blockieren nichts mehr.":
         "Extend or release them under “Reservations”. Expired reservations no longer block anything.",
-    "[Portwerk] {n} Reservierung(en) laufen bald ab": "[Portwerk] {n} reservation(s) expire soon",
+    "[Strippenwerk] {n} Reservierung(en) laufen bald ab": "[Strippenwerk] {n} reservation(s) expire soon",
     # Aufräumbericht
-    "[Portwerk] Aufräumbericht: {n} offene Punkte": "[Portwerk] Clean-up report: {n} open items",
+    "[Strippenwerk] Aufräumbericht: {n} offene Punkte": "[Strippenwerk] Clean-up report: {n} open items",
     "Aufräumbericht – diese Stellen im Bestand sollten nachgepflegt werden:": "Clean-up report – these places in the inventory should be updated:",
     "Vorläufige Kabel": "Provisional cables", "Verbindungen, die LLDP nicht sieht": "Connections LLDP does not see", "Abgelaufene Reservierungen": "Expired reservations",
     "Liegengebliebene Aufträge": "Stalled orders", "Geplante Geräte ohne Auftrag": "Planned devices without an order",
@@ -66,11 +66,11 @@ EN = {
     "Davon Verbindungen, die LLDP seit mehr als {days} Tagen nicht sieht: {n}.": "Of which connections LLDP has not seen for more than {days} days: {n}.",
     "  – vorläufig: {a} ↔ {b}": "  – provisional: {a} ↔ {b}", " (seit {n} Tagen)": " (for {n} days)",
     "  – nicht gesehen: {port} → {soll}": "  – not seen: {port} → {soll}",
-    "Details und Aktionen in Portwerk unter „Aufräumen“.": "Details and actions in Portwerk under “Clean-up”.",
+    "Details und Aktionen in Strippenwerk unter „Aufräumen“.": "Details and actions in Strippenwerk under “Clean-up”.",
     # ── Senden, Zuweisen, Testmail ───────────────────────────────────────────
-    "Portwerk: Testnachricht": "Portwerk: test message",
-    "Das ist eine Testnachricht von Portwerk, gesendet von {name}.\n\nWenn du sie liest, funktioniert der E-Mail-Versand.":
-        "This is a test message from Portwerk, sent by {name}.\n\nIf you can read it, email sending works.",
+    "Strippenwerk: Testnachricht": "Strippenwerk: test message",
+    "Das ist eine Testnachricht von Strippenwerk, gesendet von {name}.\n\nWenn du sie liest, funktioniert der E-Mail-Versand.":
+        "This is a test message from Strippenwerk, sent by {name}.\n\nIf you can read it, email sending works.",
     "Öffnen: {link}": "Open: {link}", "Positionen ({n}):": "Items ({n}):", "Positionen ({n})": "Items ({n})", "Positionen im System ({n}):": "Items in the system ({n}):",
     "… und {n} weitere – vollständige Liste im Anhang.": "… and {n} more – full list attached.", "… und {n} weitere – vollständige Liste im System.": "… and {n} more – full list in the system.",
     "Die Arbeitsliste liegt im Anhang (PDF zum Drucken, CSV für Excel).": "The work list is attached (PDF for printing, CSV for Excel).",
@@ -83,15 +83,15 @@ EN = {
     "hat dir eine Patchliste mit {n} Auftrag/Aufträgen gesendet.": "sent you a patch list with {n} order(s).",
     "hat dir den Patchauftrag {number} zugewiesen.": "assigned patch order {number} to you.",
     "hat den Patchauftrag {number} {name} zugewiesen – du erhältst die Nachricht in Vertretung.": "assigned patch order {number} to {name} – you are receiving this message as deputy.",
-    "[Portwerk] {number} {title} ({n} Positionen)": "[Portwerk] {number} {title} ({n} items)",
-    "[Portwerk] Patchliste {numbers} ({n} Positionen)": "[Portwerk] Patch list {numbers} ({n} items)",
-    "[Portwerk] In Vertretung: {number} {title}": "[Portwerk] As deputy: {number} {title}",
-    "[Portwerk] Dir zugewiesen: {number} {title}": "[Portwerk] Assigned to you: {number} {title}",
+    "[Strippenwerk] {number} {title} ({n} Positionen)": "[Strippenwerk] {number} {title} ({n} items)",
+    "[Strippenwerk] Patchliste {numbers} ({n} Positionen)": "[Strippenwerk] Patch list {numbers} ({n} items)",
+    "[Strippenwerk] In Vertretung: {number} {title}": "[Strippenwerk] As deputy: {number} {title}",
+    "[Strippenwerk] Dir zugewiesen: {number} {title}": "[Strippenwerk] Assigned to you: {number} {title}",
     "{number}-arbeitsliste.csv": "{number}-worklist.csv", "{number}-arbeitsanweisung.pdf": "{number}-work-instruction.pdf",
     "patchliste.csv": "patchlist.csv", "patchliste.pdf": "patchlist.pdf",
     # ── PDF ──────────────────────────────────────────────────────────────────
     "Arbeitsanweisung {number}": "Work instruction {number}", "Patchliste": "Patch list",
-    "Portwerk · {title} · erstellt {now}": "Portwerk · {title} · created {now}", " von {by}": " by {by}",
+    "Strippenwerk · {title} · erstellt {now}": "Strippenwerk · {title} · created {now}", " von {by}": " by {by}",
     "Seite {page}/{{nb}}": "Page {page}/{{nb}}", "Auf dem Handy abhaken": "Tick off on the phone", "Keine Positionen.": "No items.",
     "Von (Gerät:Port / Ort)": "From (device:port / location)", "Nach (Gerät:Port / Ort)": "To (device:port / location)", "Bemerkung": "Remark",
     "HE": "U", "(bisher: {old})": "(previously: {old})", "Konfiguration: {cfg}": "Configuration: {cfg}", "Abweichung: {note}": "Deviation: {note}",

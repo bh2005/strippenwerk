@@ -473,7 +473,7 @@ class OpenPlanLinkIn(BaseModel):
 
 class OpenPlanCreateIn(BaseModel):
     project_id: int
-    parent_id: Optional[int] = None                 # unter diesem Vorgang (z. B. „Patchaufträge (aus Portwerk)“)
+    parent_id: Optional[int] = None                 # unter diesem Vorgang (z. B. „Patchaufträge (aus Strippenwerk)“)
     name: str = Field(default="", max_length=300)
 
 

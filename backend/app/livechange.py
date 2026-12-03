@@ -1,4 +1,4 @@
-"""Änderungs-Revision: Portwerk merkt sich, wann zuletzt jemand Daten geändert hat und wer.
+"""Änderungs-Revision: Strippenwerk merkt sich, wann zuletzt jemand Daten geändert hat und wer.
 
 Jede erfolgreiche schreibende Anfrage (POST/PUT/PATCH/DELETE auf ``/api``-Routen) erhöht eine Revisionsnummer und merkt sich, **wer** sie
 ausgelöst hat (angemeldeter Benutzer oder API-Zugang). Die Oberfläche fragt ``GET /api/live`` ab (kleine Antwort, nur wenn der Tab sichtbar ist)

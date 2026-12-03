@@ -142,7 +142,7 @@ def mail_lines(rep: dict, lang: str = "de") -> list[str]:
         lines.append(t("Davon Verbindungen, die LLDP seit mehr als {days} Tagen nicht sieht: {n}.", days=rep["days"], n=old_ns))
     for x in rep["not_seen"][:10]:
         lines.append(t("  – nicht gesehen: {port} → {soll}", port=f"{x['device']}:{x['port']}", soll=x["soll"]) + since(x))
-    lines.append(t("Details und Aktionen in Portwerk unter „Aufräumen“."))
+    lines.append(t("Details und Aktionen in Strippenwerk unter „Aufräumen“."))
     return lines
 
 
@@ -164,4 +164,4 @@ def weekly_mail(today: Optional[date] = None, force: bool = False) -> int:
         return 0
     total = sum(rep["counts"].values())
     from . import i18n
-    return notifications.send_cleanup_report(lambda lang: (i18n.t(lang, "[Portwerk] Aufräumbericht: {n} offene Punkte", n=total), mail_lines(rep, lang)))
+    return notifications.send_cleanup_report(lambda lang: (i18n.t(lang, "[Strippenwerk] Aufräumbericht: {n} offene Punkte", n=total), mail_lines(rep, lang)))

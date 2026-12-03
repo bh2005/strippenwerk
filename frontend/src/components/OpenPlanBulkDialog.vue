@@ -29,7 +29,7 @@
         <div><label :class="lbl">{{ $t('Weitere Beteiligte (OpenPlan-Benutzernamen, einer pro Zeile)') }}</label>
           <textarea v-model="proj.members" rows="2" :class="inp" class="font-mono text-xs" spellcheck="false" placeholder="anna&#10;bernd"></textarea>
           <p class="text-[11px] text-slate-400 mt-1">{{ $t('Sie werden als Bearbeiter eingetragen. Das Projekt gehört dem OpenPlan-Dienstkonto; ein OpenPlan-Administrator kann die Verantwortung übertragen.') }}</p></div>
-        <p class="text-xs text-slate-400">{{ $t('Vorlage „Einbau Patchfelder / Verkabelung“: Planung, Beschaffung, Montage je Standort, Trunk und Patchung, Messung und Abnahme. Die Aufträge werden unter „Patchaufträge (aus Portwerk)“ angehängt.') }}</p>
+        <p class="text-xs text-slate-400">{{ $t('Vorlage „Einbau Patchfelder / Verkabelung“: Planung, Beschaffung, Montage je Standort, Trunk und Patchung, Messung und Abnahme. Die Aufträge werden unter „Patchaufträge (aus Strippenwerk)“ angehängt.') }}</p>
       </template>
     </template>
 

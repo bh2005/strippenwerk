@@ -37,8 +37,8 @@ def test_mail(body: MailTestIn, me: Principal = Depends(require_admin)):
     cfg = mailer.require_enabled()
     to = mailer.check_recipients([body.to], cfg)
     lang = i18n.principal_lang(me)
-    mailer.send(cfg, to, i18n.t(lang, "Portwerk: Testnachricht"),
-                i18n.t(lang, "Das ist eine Testnachricht von Portwerk, gesendet von {name}.\n\nWenn du sie liest, funktioniert der E-Mail-Versand.", name=me.name))
+    mailer.send(cfg, to, i18n.t(lang, "Strippenwerk: Testnachricht"),
+                i18n.t(lang, "Das ist eine Testnachricht von Strippenwerk, gesendet von {name}.\n\nWenn du sie liest, funktioniert der E-Mail-Versand.", name=me.name))
     audit.log(me.name, "mail.test", "settings", "mail", body.to)
     return {"ok": True, "to": to}
 
@@ -164,7 +164,7 @@ def send_workorder(wid: int, body: SendIn, me: Principal = Depends(current_princ
     att = [(t("{number}-arbeitsliste.csv", number=w["number"]), ("﻿" + workorders.worklist_csv(w, lang)).encode("utf-8"), "text/csv")] if body.attach_csv else []
     if body.attach_pdf:
         att.append((t("{number}-arbeitsanweisung.pdf", number=w["number"]), documents.workorder_pdf(w, me, documents.public_base(None, None), lang), "application/pdf"))
-    mailer.send(cfg, to, t("[Portwerk] {number} {title} ({n} Positionen)", number=w["number"], title=w["title"], n=len(items)), text, html, att)
+    mailer.send(cfg, to, t("[Strippenwerk] {number} {title} ({n} Positionen)", number=w["number"], title=w["title"], n=len(items)), text, html, att)
     audit.log(me.name, "workorder.send", "workorder", wid, f"{w['number']} an {', '.join(to)}")
     return {"sent_to": to, "skipped_no_email": skipped, "items": len(items)}
 
@@ -195,7 +195,7 @@ def send_patchlist(body: PatchlistSendIn, me: Principal = Depends(current_princi
     att = [(t("patchliste.csv"), ("﻿" + patchlists.patchlist_csv(data, lang)).encode("utf-8"), "text/csv")] if body.attach_csv else []
     if body.attach_pdf:
         att.append((t("patchliste.pdf"), documents.patchlist_pdf(ids, body.group, body.only_open, me, lang)[0], "application/pdf"))
-    mailer.send(cfg, to, t("[Portwerk] Patchliste {numbers} ({n} Positionen)", numbers=", ".join(o["number"] for o in data["orders"]), n=len(items)), text, html, att)
+    mailer.send(cfg, to, t("[Strippenwerk] Patchliste {numbers} ({n} Positionen)", numbers=", ".join(o["number"] for o in data["orders"]), n=len(items)), text, html, att)
     audit.log(me.name, "patchlist.send", "workorder", ",".join(str(i) for i in ids), f"{len(items)} Positionen an {', '.join(to)}")
     return {"sent_to": to, "skipped_no_email": skipped, "items": len(items)}
 
@@ -239,7 +239,7 @@ def assign_workorder(wid: int, body: AssignIn, me: Principal = Depends(current_p
                                             name=u["full_name"] or u["username"]),
                                       body.message, meta, _link(cfg, f"/workorders/{wid}"), [], n, False, lang)
                 if notifications.wants(dep, "assigned"):
-                    mailer.send(cfg, [dep["email"]], t("[Portwerk] In Vertretung: {number} {title}", number=w["number"], title=w["title"]), text, html)
+                    mailer.send(cfg, [dep["email"]], t("[Strippenwerk] In Vertretung: {number} {title}", number=w["number"], title=w["title"]), text, html)
                     out["notified"] = True
                 out["notify_note"] = f"{u['username']} ist abwesend bis {until} – " + (f"E-Mail an die Vertretung {dep['username']} gesendet" if out["notified"]
                                                                                        else f"die Vertretung {dep['username']} hat diese E-Mails abbestellt")
@@ -257,7 +257,7 @@ def assign_workorder(wid: int, body: AssignIn, me: Principal = Depends(current_p
                 meta = [("Auftrag", f"{w['number']} – {w['title']}"), ("Status", t(workorders.STATUS_LABELS.get(w["status"], w["status"]))), ("Positionen", str(n))]
                 text, html = _compose(me, t("hat dir den Patchauftrag {number} zugewiesen.", number=w["number"]), body.message, meta,
                                       _link(cfg, f"/workorders/{wid}"), [], n, False, lang, items_label="Positionen im System ({n}):")
-                mailer.send(cfg, [u["email"]], t("[Portwerk] Dir zugewiesen: {number} {title}", number=w["number"], title=w["title"]), text, html)
+                mailer.send(cfg, [u["email"]], t("[Strippenwerk] Dir zugewiesen: {number} {title}", number=w["number"], title=w["title"]), text, html)
                 out["notified"] = True
             except HTTPException as e:                                    # die Zuweisung bleibt bestehen, nur die Mail ging nicht
                 out["notify_note"] = f"Zugewiesen, aber E-Mail nicht gesendet: {e.detail}"

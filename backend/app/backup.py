@@ -155,11 +155,11 @@ def _check_db(path: str) -> dict:
                 raise HTTPException(400, "Die Datenbank in der Sicherung ist beschädigt (integrity_check)")
             tables = {r[0] for r in c.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
             if not {"schema_migrations", "users", "devices"} <= tables:
-                raise HTTPException(400, "Die Datei ist keine Portwerk-Datenbank")
+                raise HTTPException(400, "Die Datei ist keine Strippenwerk-Datenbank")
             migrations = {r[0] for r in c.execute("SELECT name FROM schema_migrations")}
             newer = sorted(migrations - known_migrations())
             if newer:
-                raise HTTPException(400, f"Die Sicherung stammt aus einer neueren Portwerk-Version (unbekannt: {', '.join(newer)})")
+                raise HTTPException(400, f"Die Sicherung stammt aus einer neueren Strippenwerk-Version (unbekannt: {', '.join(newer)})")
             admins = c.execute("SELECT COUNT(*) FROM users WHERE active = 1 AND (',' || roles || ',') LIKE '%,admin,%'").fetchone()[0]
             if not admins:
                 raise HTTPException(400, "Die Sicherung enthält keinen aktiven Administrator – danach wäre keine Anmeldung mehr möglich")

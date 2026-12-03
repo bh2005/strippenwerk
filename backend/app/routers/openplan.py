@@ -27,6 +27,12 @@ def _planner(me: Principal) -> None:
 
 # ── Verwaltung ────────────────────────────────────────────────────────────────
 
+def _is_section(name: str) -> bool:
+    """Abschnitt für Patchaufträge in OpenPlan; "portwerk" ist der frühere Produktname (bestehende Projekte)."""
+    n = name.lower()
+    return "strippenwerk" in n or "portwerk" in n
+
+
 @router.get("/api/admin/openplan")
 def get_settings(_: Principal = Depends(require_admin)):
     return openplan.public()
@@ -110,7 +116,7 @@ def import_project_devices(pid: int, body: DeviceImportIn, me: Principal = Depen
 
 @router.get("/api/openplan/projects/{pid}/tasks")
 def project_tasks(pid: int, q: str = "", me: Principal = Depends(current_principal)):
-    """Vorgänge eines OpenPlan-Projekts (zum Verknüpfen bzw. als Ziel für neue Vorgänge); Abschnitte „Portwerk“ sind vorgeschlagen."""
+    """Vorgänge eines OpenPlan-Projekts (zum Verknüpfen bzw. als Ziel für neue Vorgänge); Abschnitte „Strippenwerk“ sind vorgeschlagen."""
     _planner(me)
     cfg = openplan.require_enabled()
     proj = openplan.call("GET", f"/api/projects/{pid}", None, cfg)
@@ -119,7 +125,7 @@ def project_tasks(pid: int, q: str = "", me: Principal = Depends(current_princip
         if q.strip() and q.strip().lower() not in t["name"].lower() and q.strip().lower() not in str(t.get("wbs", "")).lower():
             continue
         out.append({"id": t["id"], "name": t["name"], "wbs": t.get("wbs", ""), "parent_id": t.get("parent_id"), "summary": bool(t.get("summary")),
-                    "status": t.get("status"), "percent": t.get("percent"), "suggested": bool(t.get("summary")) and "portwerk" in t["name"].lower(),
+                    "status": t.get("status"), "percent": t.get("percent"), "suggested": bool(t.get("summary")) and _is_section(t["name"]),
                     "refs": {k: v.get("ref") if isinstance(v, dict) else v for k, v in (t.get("refs") or {}).items()}})
     return {"project": {"id": proj["project"]["id"], "name": proj["project"]["name"]}, "tasks": out[:400], "truncated": len(out) > 400}
 
@@ -217,7 +223,7 @@ def _bulk_create(cfg: dict, me: Principal, project_id: int, parent_id: Optional[
 
 @router.post("/api/openplan/orders")
 def create_for_orders(body: OpenPlanBulkIn, me: Principal = Depends(current_principal)):
-    """Legt für mehrere Patchaufträge je einen Vorgang in OpenPlan an (z. B. unter „Patchaufträge (aus Portwerk)“)."""
+    """Legt für mehrere Patchaufträge je einen Vorgang in OpenPlan an (z. B. unter „Patchaufträge (aus Strippenwerk)“)."""
     _planner(me)
     cfg = openplan.require_enabled()
     return _bulk_create(cfg, me, body.project_id, body.parent_id, body.workorder_ids)
@@ -226,7 +232,7 @@ def create_for_orders(body: OpenPlanBulkIn, me: Principal = Depends(current_prin
 @router.post("/api/openplan/projects", status_code=201)
 def create_project(body: OpenPlanProjectIn, me: Principal = Depends(current_principal)):
     """Legt in OpenPlan ein Projekt aus der Vorlage „Einbau Patchfelder / Verkabelung“ an und hängt auf Wunsch die gewählten Patchaufträge
-    als Vorgänge unter den Abschnitt „Patchaufträge (aus Portwerk)“. Das Projekt gehört dem Dienstkonto; weitere Beteiligte
+    als Vorgänge unter den Abschnitt „Patchaufträge (aus Strippenwerk)“. Das Projekt gehört dem Dienstkonto; weitere Beteiligte
     gibst du als OpenPlan-Benutzernamen an (Bearbeiter)."""
     _planner(me)
     cfg = openplan.require_enabled()
@@ -248,9 +254,9 @@ def create_project(body: OpenPlanProjectIn, me: Principal = Depends(current_prin
     out = {"project_id": pid, "name": proj["project"]["name"], "url": f"{openplan.link_base(cfg)}/project/{pid}", "tasks": len(proj.get("tasks", [])),
            "created": [], "skipped_linked": [], "errors": []}
     if body.workorder_ids:
-        tasks = proj.get("tasks", [])                                                 # Abschnitt „Patchaufträge (aus Portwerk)“: bevorzugt Sammelvorgang
-        parent = next((t["id"] for t in tasks if t.get("summary") and "portwerk" in t["name"].lower()),
-                      next((t["id"] for t in tasks if "portwerk" in t["name"].lower() and not t.get("parent_id")), None))
+        tasks = proj.get("tasks", [])                                                 # Abschnitt „Patchaufträge (aus Strippenwerk)“: bevorzugt Sammelvorgang
+        parent = next((t["id"] for t in tasks if t.get("summary") and _is_section(t["name"])),
+                      next((t["id"] for t in tasks if _is_section(t["name"]) and not t.get("parent_id")), None))
         out.update(_bulk_create(cfg, me, pid, parent, body.workorder_ids))
     audit.log(me.name, "openplan.create_project", "settings", "openplan", f"{body.name} ({body.kind}) -> Projekt {pid}, {len(out['created'])} Aufträge")
     return out

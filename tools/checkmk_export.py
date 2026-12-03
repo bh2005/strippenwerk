@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Checkmk-Inventar nach Portwerk übertragen.
+"""Checkmk-Inventar nach Strippenwerk übertragen.
 
 Läuft auf dem Checkmk-Server (als Site-Benutzer oder root), liest die HW/SW-Inventar-JSON-Dateien
 (``<site>/var/check_mk/inventory/<host>.json``) und schickt Hosts mit Interfaces an ``POST /api/import/checkmk``.
@@ -18,7 +18,7 @@ Beispiele
   # Standort aus dem Host-Tag „location“ (Tag-Gruppe) übernehmen: Tag-ID = Standort-Code, Tag-Titel = Name
   ./checkmk_export.py --site test --url https://opp.example.com --token opp_... --location-tag location
 
-Den API-Zugang (Umfang „write“) legt ein Administrator in Portwerk unter Verwaltung → API-Zugänge an.
+Den API-Zugang (Umfang „write“) legt ein Administrator in Strippenwerk unter Verwaltung → API-Zugänge an.
 Das Token kann auch über die Umgebungsvariable OPP_TOKEN gesetzt werden (dann taucht es nicht in der Prozessliste auf).
 """
 from __future__ import annotations
@@ -141,7 +141,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--site", default=os.environ.get("OMD_SITE", ""), help="Checkmk-Site (bestimmt das Standardverzeichnis)")
     ap.add_argument("--inventory-dir", default="", help="Verzeichnis der Inventar-JSONs (Standard: /omd/sites/<site>/var/check_mk/inventory)")
-    ap.add_argument("--url", default=os.environ.get("OPP_URL", ""), help="Adresse von Portwerk, z. B. https://opp.example.com")
+    ap.add_argument("--url", default=os.environ.get("OPP_URL", ""), help="Adresse von Strippenwerk, z. B. https://opp.example.com")
     ap.add_argument("--token", default=os.environ.get("OPP_TOKEN", ""), help="API-Zugang (opp_…), besser per OPP_TOKEN setzen")
     ap.add_argument("--hosts", default="", help="Regulärer Ausdruck für Hostnamen (Standard: alle mit Interfaces)")
     ap.add_argument("--site-code", default="", help="Standort-Code, dem alle Geräte zugeordnet werden")

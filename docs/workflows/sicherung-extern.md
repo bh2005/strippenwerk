@@ -1,6 +1,6 @@
 # Sicherung auf externe Ziele
 
-Portwerk legt Sicherungen nicht nur im Datenverzeichnis des Servers ab (`backups/`), sondern auf Wunsch zusätzlich auf **externen Zielen**: einem eingehängten NAS-Verzeichnis (NFS/SMB),
+Strippenwerk legt Sicherungen nicht nur im Datenverzeichnis des Servers ab (`backups/`), sondern auf Wunsch zusätzlich auf **externen Zielen**: einem eingehängten NAS-Verzeichnis (NFS/SMB),
 einem S3-Speicher oder einem WebDAV-Server. So überlebt die Sicherung den Ausfall des Servers.
 
 Einrichten unter **Verwaltung → Sicherung → Externe Sicherungsziele**.
@@ -37,8 +37,8 @@ SFTP gibt es (noch) nicht.
 
    Für **SMB** nimmt man `type: cifs`, `o: "addr=nas.example.test,username=...,password=...,vers=3.0"` und `device: "//nas.example.test/portwerk"`.
 2. `docker compose up -d`.
-3. In Portwerk **+ Ziel hinzufügen**: Typ *Verzeichnis*, Name `NAS Rechenzentrum`, Verzeichnis `/backup-extern`, aufbewahren z. B. `30`. **Speichern**.
-4. **Testen**: Portwerk schreibt eine Testdatei und löscht sie wieder („Verzeichnis /backup-extern ist beschreibbar“).
+3. In Strippenwerk **+ Ziel hinzufügen**: Typ *Verzeichnis*, Name `NAS Rechenzentrum`, Verzeichnis `/backup-extern`, aufbewahren z. B. `30`. **Speichern**.
+4. **Testen**: Strippenwerk schreibt eine Testdatei und löscht sie wieder („Verzeichnis /backup-extern ist beschreibbar“).
 
 ## Workflow 2: S3 oder MinIO
 
@@ -74,16 +74,16 @@ SFTP gibt es (noch) nicht.
 Mit **Vor der Übertragung verschlüsseln** und einer Passphrase wird jede Sicherung vor dem Hochladen mit **AES-256-GCM** verschlüsselt (Schlüssel per scrypt aus der Passphrase,
 Blockweise mit Authentifizierung gegen Verändern und Abschneiden). Die Datei auf dem Ziel heißt dann `portwerk-…zip.enc`.
 
-> **Wichtig:** Ohne die Passphrase sind die Sicherungen auf dem Ziel nicht lesbar. Sie steht in der Portwerk-Datenbank, die selbst in der Sicherung steckt. Bei einem Totalausfall des Servers hilft das nicht:
+> **Wichtig:** Ohne die Passphrase sind die Sicherungen auf dem Ziel nicht lesbar. Sie steht in der Strippenwerk-Datenbank, die selbst in der Sicherung steckt. Bei einem Totalausfall des Servers hilft das nicht:
 > bewahren Sie die Passphrase **zusätzlich getrennt** auf (Passwortmanager). Die Sicherung enthält Passwort-Hashes, Zugangsdaten und das Server-Zertifikat. Ohne Verschlüsselung muss das Ziel entsprechend geschützt sein.
 
 ## Workflow 4: Aus einem externen Ziel wiederherstellen
 
 1. Verwaltung → Sicherung → am Ziel **Sicherungen**: die Seitenleiste listet, was dort liegt (Name, automatisch/manuell, Größe, verschlüsselt).
 2. Bei der gewünschten Sicherung **Wiederherstellen** und die Rückfrage bestätigen.
-3. Portwerk lädt die Datei, entschlüsselt sie bei Bedarf (mit der Passphrase des Ziels), prüft sie und ersetzt den Bestand. Vorher entsteht automatisch eine Sicherung des jetzigen Stands; danach melden sich alle neu an.
+3. Strippenwerk lädt die Datei, entschlüsselt sie bei Bedarf (mit der Passphrase des Ziels), prüft sie und ersetzt den Bestand. Vorher entsteht automatisch eine Sicherung des jetzigen Stands; danach melden sich alle neu an.
 
-**Auf einem neuen Server:** Portwerk neu starten, das Ziel (mit derselben Passphrase) einrichten und wie oben wiederherstellen. Alternativ die Datei vom Ziel manuell holen, mit einem eigenen Skript entschlüsseln
+**Auf einem neuen Server:** Strippenwerk neu starten, das Ziel (mit derselben Passphrase) einrichten und wie oben wiederherstellen. Alternativ die Datei vom Ziel manuell holen, mit einem eigenen Skript entschlüsseln
 (Format: `PWENC1` + Salz + Präfix, dann Blöcke aus 4 Byte Länge und AES-GCM-Daten) und unter *Aus Datei wiederherstellen* hochladen.
 
 ## Fehlerbilder

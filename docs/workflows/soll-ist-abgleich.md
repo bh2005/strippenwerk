@@ -29,7 +29,7 @@ Beispiel: `sw-a1:Gi0/3` meldet `sw-a2:Gi0/7`, aber es gibt kein Kabel dazwischen
    - genau **ein** Nachbar gemeldet ist,
    - dessen Port im Bestand bekannt und frei ist.
 2. Die Rückfrage bestätigen: `sw-a1:Gi0/3 ↔ sw-a2:Gi0/7 als Direktkabel dokumentieren?`
-3. Portwerk legt ein Kabel zwischen den beiden Ports an. Die Zeile wechselt auf *stimmt*, die Gegenseite (`sw-a2:Gi0/7`) verschwindet ebenfalls aus der Liste.
+3. Strippenwerk legt ein Kabel zwischen den beiden Ports an. Die Zeile wechselt auf *stimmt*, die Gegenseite (`sw-a2:Gi0/7`) verschwindet ebenfalls aus der Liste.
 
 Das Kabel ist **vorläufig** markiert und trägt die Notiz „Aus Soll/Ist-Abgleich übernommen“. In der Port-Tabelle des Geräts steht neben der Verbindung das Kennzeichen *vorläufig*.
 
@@ -94,7 +94,7 @@ Im selben Dialog (Workflow 2) erscheint ein Block **Checkmk**. Er prüft beim Ö
   2. **Standort-Tag (location)** prüfen: vorbelegt mit dem Standortcode des meldenden Geräts, z. B. `LOC026`. Leer lassen, wenn das Gerät kein Standort-Tag bekommen soll.
   3. **In Checkmk anlegen (nur Ping)** klicken.
 
-Portwerk legt den Host mit diesen Eigenschaften an:
+Strippenwerk legt den Host mit diesen Eigenschaften an:
 
 | Eigenschaft | Wert |
 |---|---|
@@ -105,7 +105,7 @@ Portwerk legt den Host mit diesen Eigenschaften an:
 | Label | `source=portwerk` (damit man solche Hosts in Checkmk wiederfindet) |
 
 > **Wichtig:** Der Host ist danach eine **ausstehende Änderung** in Checkmk und wird erst nach der Aktivierung überwacht. Direkt im Dialog erscheint **Ausstehende Änderungen in Checkmk**
-> mit dem Button **In Checkmk aktivieren**. Portwerk aktiviert nur nach Rückfrage und nur, wenn keine fremden Änderungen anstehen; sonst in Checkmk aktivieren
+> mit dem Button **In Checkmk aktivieren**. Strippenwerk aktiviert nur nach Rückfrage und nur, wenn keine fremden Änderungen anstehen; sonst in Checkmk aktivieren
 > (*Setup → Änderungen aktivieren*). Details: [Checkmk-Anbindung](checkmk-anbindung.md#danach-aktivieren).
 
 **Typischer Gesamtablauf** für ein neu entdecktes Gerät:

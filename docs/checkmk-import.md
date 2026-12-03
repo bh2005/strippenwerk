@@ -1,16 +1,16 @@
 # Import aus Checkmk
 
-Portwerk liest Geräte und Ports aus dem **Checkmk-HW/SW-Inventar**. Das Inventar enthält für Netzwerkgeräte
+Strippenwerk liest Geräte und Ports aus dem **Checkmk-HW/SW-Inventar**. Das Inventar enthält für Netzwerkgeräte
 (Checkmk-Knoten `networking.interfaces`) Interfaces mit Name, Beschreibung, Geschwindigkeit und Status, dazu Hersteller,
 Modell und Seriennummer (`hardware.components.chassis`), die Management-IP und die **LLDP-Nachbarn**
 (`networking.lldp_cache.neighbors`, wird für den Soll/Ist-Abgleich in Etappe 3 verwendet).
 
 Der Import läuft über ein kleines Skript auf dem Checkmk-Server ([tools/checkmk_export.py](../tools/checkmk_export.py), nur Python 3,
-keine Abhängigkeiten). So braucht Portwerk keinen Zugriff auf Checkmk-Interna; die Umwandlung geschieht im Server und ist getestet.
+keine Abhängigkeiten). So braucht Strippenwerk keinen Zugriff auf Checkmk-Interna; die Umwandlung geschieht im Server und ist getestet.
 
 ## Einrichten
 
-1. In Portwerk (als Administrator): Verwaltung → **API-Zugänge** → neuen Zugang mit Umfang **write** anlegen. Das Token `opp_…`
+1. In Strippenwerk (als Administrator): Verwaltung → **API-Zugänge** → neuen Zugang mit Umfang **write** anlegen. Das Token `opp_…`
    wird nur einmal angezeigt.
 2. Das Skript auf den Checkmk-Server kopieren (als Site-Benutzer oder root ausführbar).
 

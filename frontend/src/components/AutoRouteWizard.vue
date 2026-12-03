@@ -90,7 +90,7 @@ import { api, errText, conflictOf } from '../api.js'
 import { cableTypes, loadCableTypes } from '../catalog.js'
 import { inp, lbl, btnPrimary, DEVICE_TYPES, CONTAINER_KINDS } from '../ui.js'
 
-/** Autorouting: Quelle (vorhandener Port oder neues, als „geplant“ angelegtes Gerät) und Ziel wählen – Portwerk schlägt die Patchungen dazwischen
+/** Autorouting: Quelle (vorhandener Port oder neues, als „geplant“ angelegtes Gerät) und Ziel wählen – Strippenwerk schlägt die Patchungen dazwischen
  *  vor (vorhandene Festverkabelung, Patchfelder) und legt daraus einen Patchauftrag an. */
 const props = defineProps({ open: Boolean, presetPortId: { type: Number, default: null }, presetDeviceId: { type: Number, default: null },
                             presetLocationId: { type: Number, default: null }, startNew: Boolean })

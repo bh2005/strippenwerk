@@ -2,7 +2,7 @@
   <div class="space-y-5 max-w-5xl">
     <h1 class="text-lg font-semibold text-slate-800 dark:text-slate-100">{{ $t('VLANs & Portprofile') }}</h1>
     <p class="text-sm text-slate-500 dark:text-slate-400">
-      {{ $t('Nur Dokumentation – Portwerk konfiguriert keine Switches. Am Port legst du VLAN bzw. Profil auf der Geräteseite fest („VLAN“ in der Portzeile); im Ablauf gibt es die Auftragsaktion') + ' ' }}<b>{{ $t('Port umkonfigurieren') }}</b>{{ ' ' + $t('und eine Ziel-Konfiguration bei „herstellen“/„umstecken“.') }}
+      {{ $t('Nur Dokumentation – Strippenwerk konfiguriert keine Switches. Am Port legst du VLAN bzw. Profil auf der Geräteseite fest („VLAN“ in der Portzeile); im Ablauf gibt es die Auftragsaktion') + ' ' }}<b>{{ $t('Port umkonfigurieren') }}</b>{{ ' ' + $t('und eine Ziel-Konfiguration bei „herstellen“/„umstecken“.') }}
     </p>
     <p v-if="err" class="text-sm text-red-500 dark:text-red-400">{{ err }}</p>
 

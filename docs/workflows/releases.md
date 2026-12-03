@@ -1,6 +1,6 @@
 # Releases und Changelog
 
-Unter **Verwaltung → Releases** zeigt Portwerk die installierte Version und die Änderungen je Version (neueste zuerst, die aktuelle ist markiert).
+Unter **Verwaltung → Releases** zeigt Strippenwerk die installierte Version und die Änderungen je Version (neueste zuerst, die aktuelle ist markiert).
 Der Tab ist für globale Administratoren sichtbar.
 
 ## Wo die Einträge herkommen

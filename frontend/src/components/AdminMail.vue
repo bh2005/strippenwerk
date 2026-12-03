@@ -69,7 +69,7 @@ const box = 'border border-slate-200 dark:border-slate-700 rounded-xl p-4 space-
 const legend = 'px-2 text-sm font-semibold text-slate-700 dark:text-slate-200'
 const hint = 'text-xs text-slate-400 mt-1'
 
-const f = reactive({ enabled: false, host: '', port: 25, security: 'none', username: '', password: '', clear_password: false, from_addr: '', from_name: 'Portwerk', reply_to: '', public_url: '', notify_confirm_suggest: true })
+const f = reactive({ enabled: false, host: '', port: 25, security: 'none', username: '', password: '', clear_password: false, from_addr: '', from_name: 'Strippenwerk', reply_to: '', public_url: '', notify_confirm_suggest: true })
 const domains = ref(''), meta = reactive({ password_set: false, configured: false })
 const busy = ref(false), msg = ref(''), err = ref(''), testTo = ref(''), testMsg = ref(''), testOk = ref(false)
 

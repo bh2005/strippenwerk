@@ -42,9 +42,9 @@ def test_status_mail_in_recipients_language(client, admin, lab, people, fake_smt
     fake_smtp.sent.clear()
     assert client.post(f"/api/workorders/{wo['id']}/transition/approve", headers=people["bea"]).status_code == 200
     m = next(x for x in fake_smtp.sent if x["To"] == "ann@example.test")
-    assert m["Subject"] == f"[Portwerk] {wo['number']} approved"
+    assert m["Subject"] == f"[Strippenwerk] {wo['number']} approved"
     assert f"Your patch order {wo['number']} “Platz 7” was approved by bea." in body(m) and "It can now be carried out." in body(m)
-    assert "Open in Portwerk" in m.get_body(preferencelist=("html",)).get_content()
+    assert "Open in Strippenwerk" in m.get_body(preferencelist=("html",)).get_content()
 
 
 def test_approvers_get_one_mail_per_language(client, admin, people, fake_smtp):  # noqa: F811
@@ -53,8 +53,8 @@ def test_approvers_get_one_mail_per_language(client, admin, people, fake_smtp): 
     fake_smtp.sent.clear()
     assert notifications.confirm_suggested(wo["id"], {"ok": 2}) == 2
     subj = {m["To"]: m["Subject"] for m in fake_smtp.sent}
-    assert subj["ann@example.test"] == f"[Portwerk] {wo['number']} suggested for confirmation – LLDP matches"
-    assert subj["bea@example.test"] == f"[Portwerk] {wo['number']} zur Bestätigung vorgeschlagen – LLDP stimmt"
+    assert subj["ann@example.test"] == f"[Strippenwerk] {wo['number']} suggested for confirmation – LLDP matches"
+    assert subj["bea@example.test"] == f"[Strippenwerk] {wo['number']} zur Bestätigung vorgeschlagen – LLDP stimmt"
 
 
 def test_assignment_mail_in_assignees_language(client, admin, lab, people, fake_smtp):  # noqa: F811
@@ -63,7 +63,7 @@ def test_assignment_mail_in_assignees_language(client, admin, lab, people, fake_
     r = client.post(f"/api/workorders/{lab['wo']['id']}/assign", headers=admin, json={"user_id": uid, "notify": True}).json()
     assert r["notified"]
     m = fake_smtp.sent[0]
-    assert m["Subject"] == f"[Portwerk] Assigned to you: {lab['wo']['number']} Umbau Etage 2"
+    assert m["Subject"] == f"[Strippenwerk] Assigned to you: {lab['wo']['number']} Umbau Etage 2"
     assert f"admin assigned patch order {lab['wo']['number']} to you." in body(m) and "Items in the system (2):" in body(m)
 
 
@@ -74,7 +74,7 @@ def test_send_uses_senders_language_with_english_attachments(client, admin, lab,
                                                                                   "attach_csv": True, "attach_pdf": True})
     assert r.status_code == 200, r.text
     m = fake_smtp.sent[0]
-    assert m["Subject"] == f"[Portwerk] {lab['wo']['number']} Umbau Etage 2 (2 items)"
+    assert m["Subject"] == f"[Strippenwerk] {lab['wo']['number']} Umbau Etage 2 (2 items)"
     txt = body(m)
     assert f"admin sent you patch order {lab['wo']['number']}." in txt and "Status: Draft" in txt and "Connect: sw-1:Gi1" in txt
     files = {p.get_filename(): p for p in m.iter_attachments()}
@@ -109,4 +109,4 @@ def test_cleanup_report_language(client, admin, people, fake_smtp):  # noqa: F81
     fake_smtp.sent.clear()
     assert cleanup.weekly_mail(force=True) == 1
     m = fake_smtp.sent[0]
-    assert m["Subject"].startswith("[Portwerk] Clean-up report:") and "Planned devices without an order: 1" in body(m)
+    assert m["Subject"].startswith("[Strippenwerk] Clean-up report:") and "Planned devices without an order: 1" in body(m)
