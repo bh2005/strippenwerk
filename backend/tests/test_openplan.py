@@ -13,7 +13,7 @@ from conftest import login
 
 
 WIZARD_KINDS = ("empty", "network", "migration", "release", "patchpanel")          # OpenPlan backend/schemas.py: WizardIn.kind
-REF_SYSTEMS = ("servicenow", "awx", "checkmk", "jira", "autopatch", "portwerk")     # OpenPlan backend/webhooks.py: TaskEventIn.system
+REF_SYSTEMS = ("servicenow", "awx", "checkmk", "jira", "autopatch", "strippenwerk")     # OpenPlan backend/webhooks.py: TaskEventIn.system
 
 
 class FakeOpenPlan:
@@ -233,7 +233,7 @@ def test_create_task_links_order_sets_reference_and_syncs_lifecycle(client, admi
     assert o["linked"] and o["project"] == "1" and o["link"] == f"http://openplan.test:8083/project/1?task={tid}"
     assert t["name"] == f"{wo['number']} Trunk RZ ↔ E1" and t["parent_id"] == sec and t["duration"] == 5 and t["constraint"] == ("SNET", "2026-11-23")      # 5 Arbeitstage
     assert f"https://opp.example.test/workorders/{wo['id']}" in t["notes"]
-    assert op.refs[(tid, "portwerk")] == (wo["number"], f"https://opp.example.test/workorders/{wo['id']}")                                   # Referenz mit Link zurück
+    assert op.refs[(tid, "strippenwerk")] == (wo["number"], f"https://opp.example.test/workorders/{wo['id']}")                                   # Referenz mit Link zurück
     assert t["status"] == "open" and o["status"] == "open"                                                                                           # Entwurf = offen
     assert client.post(f"/api/workorders/{wo['id']}/openplan/create", headers=admin, json={"project_id": 1}).status_code == 409                     # schon verknüpft
     # Lebenszyklus: Status/Fortschritt wandern automatisch nach OpenPlan
@@ -275,10 +275,10 @@ def test_link_existing_unlink_and_validation(client, admin, op, lab):
     assert link(a["id"], 99999).status_code == 404
     assert link(a["id"], leaf, pid=77).status_code == 502
     ok = link(a["id"], leaf)
-    assert ok.status_code == 200 and ok.json()["openplan"]["linked"] and op.refs[(leaf, "portwerk")][0] == a["number"]
+    assert ok.status_code == 200 and ok.json()["openplan"]["linked"] and op.refs[(leaf, "strippenwerk")][0] == a["number"]
     assert link(b["id"], leaf).status_code == 409                                             # eine Aufgabe, ein Auftrag
     un = client.delete(f"/api/workorders/{a['id']}/openplan", headers=admin)
-    assert un.status_code == 200 and not un.json()["openplan"]["linked"] and (leaf, "portwerk") not in op.refs
+    assert un.status_code == 200 and not un.json()["openplan"]["linked"] and (leaf, "strippenwerk") not in op.refs
     assert link(b["id"], leaf).status_code == 200                                             # jetzt frei
     assert client.post(f"/api/workorders/{a['id']}/openplan/sync", headers=admin).status_code == 409                # nicht verknüpft
 

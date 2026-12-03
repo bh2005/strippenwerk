@@ -2,6 +2,10 @@
 
 Format: `## <Version> – <Datum>`, darunter je Änderung eine Zeile `- Titel: Beschreibung`. Neueste Version zuerst. Wird in der Verwaltung unter „Releases“ angezeigt.
 
+## 0.26.0 – 2026-12-03
+- Technische Namen auf Strippenwerk umgestellt: Sicherungsdateien heißen `strippenwerk-…zip` (vorhandene `portwerk-…` werden weiter angezeigt, wiederhergestellt und beim Aufräumen mitgezählt), Compose-Dienst und Image `strippenwerk`, Referenz `strippenwerk` in OpenPlan, Label `source=strippenwerk` für neu in Checkmk angelegte Hosts.
+- **Beim Aktualisieren beachten:** OpenPlan zuerst auf 0.17.6 bringen, sonst lehnt es die neue Referenz ab. Mit Docker Compose einmal `docker compose up -d --build --remove-orphans` aufrufen, damit der alte Dienst `portwerk` entfernt wird. Der Name des Daten-Volumes richtet sich nach dem Projektordner; wird der Ordner umbenannt, vorher die Daten übernehmen. Umgebungsvariablen `OPP_*` bleiben.
+
 ## 0.25.0 – 2026-12-03
 - Neuer Name: Portwerk heißt jetzt **Strippenwerk** – in Oberfläche, Hilfe, Mails, PDFs und Dokumentation. Technische Namen bleiben vorerst unverändert (Sicherungsdateien `portwerk-…zip`, Compose-Dienst und Image `portwerk`, Referenz `portwerk` in OpenPlan, Label `source=portwerk` in Checkmk, Umgebungsvariablen `OPP_*`), bestehende Installationen laufen ohne Anpassung weiter. Bereits gespeicherte Einstellungen wie der Absendername der E-Mails werden nicht geändert.
 

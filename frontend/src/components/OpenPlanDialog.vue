@@ -16,7 +16,7 @@
             <option v-for="t in sections" :key="t.id" :value="t.id">{{ t.suggested ? '★ ' : '' }}{{ t.wbs }} {{ t.name }}</option></select>
           <p class="text-[11px] text-slate-400 mt-1">{{ $t('★ = Abschnitt „Patchaufträge (aus Strippenwerk)“ der Projektvorlage.') }}</p></div>
         <div><label :class="lbl">{{ $t('Name der Aufgabe') }}</label><input v-model="name" :class="inp" :placeholder="`${wo.number} ${wo.title}`" /></div>
-        <p class="text-xs text-slate-400">{{ $t('Dauer und frühester Beginn kommen aus dem Zeitraum des Auftrags. In OpenPlan erscheint die Referenz') + ' ' }}<code>portwerk: {{ wo.number }}</code>{{ ' ' + $t('mit Link zurück.') }}</p>
+        <p class="text-xs text-slate-400">{{ $t('Dauer und frühester Beginn kommen aus dem Zeitraum des Auftrags. In OpenPlan erscheint die Referenz') + ' ' }}<code>strippenwerk: {{ wo.number }}</code>{{ ' ' + $t('mit Link zurück.') }}</p>
       </template>
       <template v-else>
         <input v-model="q" :class="inp" :placeholder="$t('Aufgabe suchen …')" @input="loadTasksSoon" />
@@ -25,7 +25,7 @@
             <input type="radio" :value="t.id" v-model="taskId" /> <span class="text-xs text-slate-400 w-10">{{ t.wbs }}</span>
             <span class="text-slate-800 dark:text-slate-100 flex-1 truncate">{{ t.name }}</span>
             <span class="text-[11px] text-slate-400">{{ t.status }}<template v-if="t.percent"> · {{ t.percent }}%</template></span>
-            <span v-if="t.refs.portwerk" class="text-[11px] text-amber-600 dark:text-amber-400">{{ $t('schon') }} {{ t.refs.portwerk }}</span></label>
+            <span v-if="t.refs.strippenwerk || t.refs.portwerk" class="text-[11px] text-amber-600 dark:text-amber-400">{{ $t('schon') }} {{ t.refs.strippenwerk || t.refs.portwerk }}</span></label>
           <p v-if="!leaves.length" class="px-3 py-3 text-sm text-slate-400">{{ $t('Keine Aufgaben gefunden.') }}</p>
         </div>
       </template>

@@ -18,7 +18,7 @@ def cmk(client, admin, monkeypatch):
             return 204, None
         return 500, {"detail": "unerwartet"}
     monkeypatch.setattr(checkmk_api, "request", fake)
-    assert client.put("/api/admin/checkmk-api", headers=admin, json={"enabled": True, "api_url": "http://cmk.example.test/mysite", "user": "portwerk", "secret": "s"}).status_code == 200
+    assert client.put("/api/admin/checkmk-api", headers=admin, json={"enabled": True, "api_url": "http://cmk.example.test/mysite", "user": "strippenwerk", "secret": "s"}).status_code == 200
     return state
 
 
@@ -29,7 +29,7 @@ def test_pending_and_activate(client, admin, cmk):
     assert client.post("/api/checkmk/activate", headers=admin).json()["activated"] is False                       # nichts zu tun
     assert not any(c[1].endswith("activate-changes/invoke") for c in cmk["calls"])
 
-    cmk["changes"] = [{"user_id": "portwerk", "text": "Host angelegt", "time": "2026-11-24T10:00:00"}, {"user_id": "portwerk", "text": "Host angelegt 2"}]
+    cmk["changes"] = [{"user_id": "strippenwerk", "text": "Host angelegt", "time": "2026-11-24T10:00:00"}, {"user_id": "strippenwerk", "text": "Host angelegt 2"}]
     p = client.get("/api/checkmk/pending", headers=admin).json()
     assert (p["count"], p["own"], p["foreign"]) == (2, 2, 0)
     r = client.post("/api/checkmk/activate", headers=admin)
@@ -40,7 +40,7 @@ def test_pending_and_activate(client, admin, cmk):
 
 
 def test_activate_refuses_foreign_changes(client, admin, cmk):
-    cmk["changes"] = [{"user_id": "portwerk", "text": "a"}, {"user_id": "anna", "text": "b"}]
+    cmk["changes"] = [{"user_id": "strippenwerk", "text": "a"}, {"user_id": "anna", "text": "b"}]
     p = client.get("/api/checkmk/pending", headers=admin).json()
     assert (p["own"], p["foreign"]) == (1, 1)
     r = client.post("/api/checkmk/activate", headers=admin)
@@ -49,6 +49,6 @@ def test_activate_refuses_foreign_changes(client, admin, cmk):
 
 
 def test_activate_busy(client, admin, cmk):
-    cmk["changes"] = [{"user_id": "portwerk", "text": "a"}]
+    cmk["changes"] = [{"user_id": "strippenwerk", "text": "a"}]
     cmk["running"] = True
     assert client.post("/api/checkmk/activate", headers=admin).status_code == 409

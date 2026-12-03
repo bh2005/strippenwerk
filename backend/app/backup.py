@@ -1,7 +1,7 @@
 """Sicherung und Wiederherstellung: ZIP mit konsistenter Momentaufnahme der Datenbank (``VACUUM INTO``), TLS-Dateien und Manifest.
 
 Sicherungen liegen in ``<data_dir>/backups`` (nur für den Dienst-Benutzer lesbar – sie enthalten Passwort-Hashes und Zugangsdaten).
-Automatische Sicherungen (``portwerk-auto-…``) werden täglich angelegt und auf eine Höchstzahl begrenzt; manuelle und die vor einer
+Automatische Sicherungen (``strippenwerk-auto-…``) werden täglich angelegt und auf eine Höchstzahl begrenzt; manuelle und die vor einer
 Wiederherstellung angelegten Sicherungen bleiben, bis sie gelöscht werden.
 """
 from __future__ import annotations
@@ -25,7 +25,7 @@ from .config import settings
 
 log = logging.getLogger("opp.backup")
 
-NAME_RE = re.compile(r"^portwerk-(auto|manual|before-restore)-\d{8}-\d{6}(-\d+)?\.zip$")
+NAME_RE = re.compile(r"^(?:strippenwerk|portwerk)-(auto|manual|before-restore)-\d{8}-\d{6}(-\d+)?\.zip$")
 KINDS = {"auto": "automatisch", "manual": "manuell", "before-restore": "vor Wiederherstellung"}
 DEFAULTS = {"backup_auto": "1", "backup_hour": "2", "backup_keep": "14"}
 MAX_DB_BYTES = 2 * 1024 ** 3                 # Obergrenze beim Entpacken (Schutz vor ZIP-Bomben)
@@ -70,7 +70,7 @@ def save_settings(auto: bool, hour: int, keep: int) -> dict:
 # ── Anlegen, Auflisten, Löschen ───────────────────────────────────────────────
 
 def _new_name(kind: str, now: Optional[float] = None) -> Path:
-    base = f"portwerk-{kind}-{time.strftime('%Y%m%d-%H%M%S', time.localtime(now))}"
+    base = f"strippenwerk-{kind}-{time.strftime('%Y%m%d-%H%M%S', time.localtime(now))}"
     p, n = backup_dir() / f"{base}.zip", 1
     while p.exists():
         n += 1
@@ -87,7 +87,7 @@ def create(kind: str = "manual", by: str = "", now: Optional[float] = None) -> d
             c.execute("VACUUM INTO ?", (snap,))
             migrations = [r["name"] for r in c.execute("SELECT name FROM schema_migrations ORDER BY name")]
         from .main import app                                                # spät importieren (Zirkelbezug)
-        manifest = {"app": "portwerk", "version": app.version, "created_at": time.time(), "created_by": by, "kind": kind,
+        manifest = {"app": "strippenwerk", "version": app.version, "created_at": time.time(), "created_by": by, "kind": kind,
                     "migrations": migrations}
         partial = target.with_suffix(".part")
         with zipfile.ZipFile(partial, "w", zipfile.ZIP_DEFLATED) as z:
@@ -223,7 +223,7 @@ def run_auto_if_due(now: Optional[float] = None) -> Optional[dict]:
     if lt.tm_hour < s["hour"]:
         return None
     today = time.strftime("%Y%m%d", lt)
-    if any(b["name"].startswith(f"portwerk-auto-{today}-") for b in list_all()):
+    if any(b["name"].split("-", 1)[1].startswith(f"auto-{today}-") for b in list_all()):
         return None
     b = create("auto", "automatisch", now)
     prune(s["keep"])

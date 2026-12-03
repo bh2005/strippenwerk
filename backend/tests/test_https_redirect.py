@@ -16,7 +16,7 @@ def tls(client, tmp_path, monkeypatch):
     return serving
 
 
-def get(client, path, host="portwerk.example.test:8084"):
+def get(client, path, host="strippenwerk.example.test:8084"):
     return client.get(path, headers={"Host": host}, follow_redirects=False)
 
 
@@ -24,14 +24,14 @@ def test_redirect_to_https_default_port_keeps_path_and_query(client, tls):
     tls(True)
     r = get(client, "/api/stats?site=1&x=a%20b")
     assert r.status_code == 308
-    assert r.headers["location"] == "https://portwerk.example.test/api/stats?site=1&x=a%20b"          # Port des HTTP-Listeners entfällt, 443 ist Standard
+    assert r.headers["location"] == "https://strippenwerk.example.test/api/stats?site=1&x=a%20b"          # Port des HTTP-Listeners entfällt, 443 ist Standard
 
 
 def test_redirect_uses_public_https_port(client, tls, monkeypatch):
     from app import main
     monkeypatch.setattr(main, "PUBLIC_HTTPS_PORT", "8443")
     tls(True)
-    assert get(client, "/").headers["location"] == "https://portwerk.example.test:8443/"
+    assert get(client, "/").headers["location"] == "https://strippenwerk.example.test:8443/"
 
 
 def test_no_redirect_while_https_listener_is_not_running(client, tls):
@@ -57,5 +57,5 @@ def test_redirect_off_by_default(client, tls, monkeypatch):
 def test_ipv6_literal_host_and_post_method(client, tls):
     tls(True)
     assert get(client, "/api/stats", host="[2001:db8::1]:8084").headers["location"] == "https://[2001:db8::1]/api/stats"
-    r = client.post("/auth/login", json={"username": "x", "password": "y"}, headers={"Host": "portwerk.example.test"}, follow_redirects=False)
+    r = client.post("/auth/login", json={"username": "x", "password": "y"}, headers={"Host": "strippenwerk.example.test"}, follow_redirects=False)
     assert r.status_code == 308                       # 308 behält die Methode (POST bleibt POST)

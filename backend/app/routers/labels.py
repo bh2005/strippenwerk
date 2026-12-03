@@ -69,7 +69,7 @@ def labels(
     cable_ids: list[int] = Query([], description="Kabel-IDs"),
     device_id: Optional[int] = Query(None, description="alle Kabel an diesem Gerät"),
     workorder_id: Optional[int] = Query(None, description="Positionen „herstellen“/„umstecken“ eines Auftrags (auch vor der Bestätigung)"),
-    base: Optional[str] = Query(None, description="Adresse der Oberfläche für den QR-Code, z. B. https://portwerk.example"),
+    base: Optional[str] = Query(None, description="Adresse der Oberfläche für den QR-Code, z. B. https://strippenwerk.example"),
     me: Principal = Depends(current_principal),
 ):
     """Etikettendaten mit QR-Code (SVG) – die Oberfläche setzt sie in das gewählte Format."""

@@ -1,7 +1,7 @@
 services:
-  portwerk:
+  strippenwerk:
     build: .
-    image: portwerk:latest
+    image: strippenwerk:latest
     restart: unless-stopped
     ports:
       - "8084:8084"
@@ -12,7 +12,7 @@ services:
       # HTTPS-Listener mit dem in der Verwaltung (Zertifikat) per ACME ausgestellten Zertifikat; leer = aus
       # TLS_PORT: "8443"
       # Start-Admin (nur beim ersten Start, solange es noch keinen Benutzer gibt).
-      # Leer lassen = Zufallspasswort erscheint im Log: docker compose logs portwerk
+      # Leer lassen = Zufallspasswort erscheint im Log: docker compose logs strippenwerk
       OPP_ADMIN_PASSWORD: ${OPP_ADMIN_PASSWORD:-}
     volumes:
       - opp-data:/data

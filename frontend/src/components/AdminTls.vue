@@ -107,7 +107,7 @@ async function issue() {
 async function download() {
   try {
     const blob = await api.tlsCert()
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'portwerk-fullchain.pem'; a.click(); URL.revokeObjectURL(a.href)
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'strippenwerk-fullchain.pem'; a.click(); URL.revokeObjectURL(a.href)
   } catch (e) { err.value = errText(e) }
 }
 

@@ -20,19 +20,19 @@ B=http://checkmk.example.test/mysite/check_mk/api/1.0
 A='Authorization: Bearer admin-user geheim'        # Automation-User mit Adminrechten
 H='Content-Type: application/json'
 
-# 1. Rolle „portwerk“ als Klon der Rolle „user“ anlegen
+# 1. Rolle „strippenwerk“ als Klon der Rolle „user“ anlegen
 curl -X POST -H "$A" -H "$H" $B/domain-types/user_role/collections/all \
-     -d '{"role_id": "user", "new_role_id": "portwerk", "new_alias": "Strippenwerk (Hosts anlegen, keine Aktivierung)"}'
+     -d '{"role_id": "user", "new_role_id": "strippenwerk", "new_alias": "Strippenwerk (Hosts anlegen, keine Aktivierung)"}'
 
 # 2. Rechte: alle Ordner sehen; Aktivieren erlauben (nur eigene Änderungen), Verwerfen entziehen
-curl -X PUT -H "$A" -H "$H" -H 'If-Match: *' $B/objects/user_role/portwerk \
+curl -X PUT -H "$A" -H "$H" -H 'If-Match: *' $B/objects/user_role/strippenwerk \
      -d '{"new_permissions": {"wato.all_folders": "yes", "wato.see_all_folders": "yes", "wato.activate": "yes", "wato.activateforeign": "no", "wato.discard": "no"}}'
 
 # 3. Automation-User mit eigenem Secret
 curl -X POST -H "$A" -H "$H" $B/domain-types/user_config/collections/all \
-     -d '{"username": "portwerk", "fullname": "Strippenwerk (Automation)",
+     -d '{"username": "strippenwerk", "fullname": "Strippenwerk (Automation)",
           "auth_option": {"auth_type": "automation", "secret": "<langes-zufälliges-secret>"},
-          "roles": ["portwerk"], "disable_login": false}'
+          "roles": ["strippenwerk"], "disable_login": false}'
 ```
 
 Die Rolle `user` bringt bereits die Rechte zum Lesen, Anlegen und Bearbeiten von Hosts mit (`wato.use`, `wato.hosts`, `wato.edit_hosts`, `wato.manage_hosts`).
@@ -48,9 +48,9 @@ Verwaltung → **Checkmk** → Abschnitt **REST-API: Hosts prüfen und anlegen**
 |---|---|---|
 | Anbindung aktiv | ☑ | |
 | Adresse der Site (API) | `https://checkmk.example.test/mysite` | ohne `/check_mk/api`; nach Möglichkeit **https** |
-| Automation-User | `portwerk` | |
+| Automation-User | `strippenwerk` | |
 | Secret | (das oben vergebene) | wird nie wieder angezeigt; leer lassen = unverändert |
-| Standardordner für neue Hosts | `/portwerk` | Pfad, im Dialog je Host änderbar |
+| Standardordner für neue Hosts | `/strippenwerk` | Pfad, im Dialog je Host änderbar |
 | Zertifikat prüfen / CA | | nur bei https; eigene CA als PEM einfügbar |
 
 **Verbindung testen** muss „Verbunden: Checkmk 2.x …, N Ordner sichtbar“ melden.
@@ -69,14 +69,14 @@ Was Strippenwerk an die API schickt (Beispiel):
 POST /domain-types/host_config/collections/all?bake_agent=false
 {
   "host_name": "ap-lager-01",
-  "folder": "/portwerk",
+  "folder": "/strippenwerk",
   "attributes": {
     "ipaddress": "192.0.2.10",
     "tag_address_family": "ip-v4-only",
     "tag_agent": "no-agent",
     "tag_snmp_ds": "no-snmp",
     "tag_location": "LOC026",
-    "labels": {"source": "portwerk"}
+    "labels": {"source": "strippenwerk"}
   }
 }
 ```
@@ -102,7 +102,7 @@ Strippenwerk aktiviert **nur**, wenn alle ausstehenden Änderungen vom Strippenw
 („Es gibt 1 fremde ausstehende Änderung(en) von anna – bitte in Checkmk prüfen und dort aktivieren“). Läuft in Checkmk gerade eine Aktivierung, kommt „bitte kurz warten“.
 Die Aktivierung nutzt nie `force_foreign_changes`.
 
-Wer die Hosts wiederfinden will, filtert in Checkmk nach dem Label `source:portwerk` oder nach dem Ordner.
+Wer die Hosts wiederfinden will, filtert in Checkmk nach dem Label `source:strippenwerk` oder nach dem Ordner.
 
 ## Fehlerbilder
 
@@ -118,21 +118,21 @@ Wer die Hosts wiederfinden will, filtert in Checkmk nach dem Label `source:portw
 | Hosts in Checkmk anlegen nur mit globaler Berechtigung | Benutzer ist auf Standorte begrenzt | Aufgabe an einen globalen Benutzer geben |
 | Es gibt N fremde ausstehende Änderung(en) von … | Andere Administratoren haben noch nicht aktivierte Änderungen | in Checkmk prüfen und dort aktivieren |
 | In Checkmk läuft gerade eine Aktivierung | gleichzeitige Aktivierung | kurz warten, erneut versuchen |
-| … lehnt die Berechtigung ab (403) beim Aktivieren | Rolle hat kein `wato.activate` | Recht in der Rolle `portwerk` ergänzen (siehe Abschnitt 1) |
+| … lehnt die Berechtigung ab (403) beim Aktivieren | Rolle hat kein `wato.activate` | Recht in der Rolle `strippenwerk` ergänzen (siehe Abschnitt 1) |
 
 ## API
 
 ```bash
 # Ist der Host in Checkmk vorhanden?
 curl -H "X-Auth-Token: $TOKEN" 'https://opp.example.test/api/checkmk/host?name=ap-lager-01'
-# → {"exists": true, "host_name": "ap-lager-01", "folder": "/portwerk", "ipaddress": "192.0.2.10", "labels": {...}}
+# → {"exists": true, "host_name": "ap-lager-01", "folder": "/strippenwerk", "ipaddress": "192.0.2.10", "labels": {...}}
 
 # Ordner in Checkmk
 curl -H "X-Auth-Token: $TOKEN" https://opp.example.test/api/checkmk/folders
 
 # Ausstehende Änderungen in Checkmk (eigene und fremde)
 curl -H "X-Auth-Token: $TOKEN" https://opp.example.test/api/checkmk/pending
-# → {"count": 2, "own": 2, "foreign": 0, "changes": [{"user": "portwerk", "text": "…", "time": "…"}], "site": "mysite"}
+# → {"count": 2, "own": 2, "foreign": 0, "changes": [{"user": "strippenwerk", "text": "…", "time": "…"}], "site": "mysite"}
 
 # Aktivieren (nur ohne fremde Änderungen; 409 sonst)
 curl -X POST -H "X-Auth-Token: $TOKEN" https://opp.example.test/api/checkmk/activate
@@ -140,7 +140,7 @@ curl -X POST -H "X-Auth-Token: $TOKEN" https://opp.example.test/api/checkmk/acti
 
 # Host anlegen (nur Ping, ausstehende Änderung)
 curl -X POST -H "X-Auth-Token: $TOKEN" -H 'Content-Type: application/json' \
-     -d '{"hostname": "ap-lager-01", "ip": "192.0.2.10", "folder": "/portwerk", "location_tag": "LOC026"}' \
+     -d '{"hostname": "ap-lager-01", "ip": "192.0.2.10", "folder": "/strippenwerk", "location_tag": "LOC026"}' \
      https://opp.example.test/api/checkmk/hosts
-# → {"host_name": "ap-lager-01", "folder": "/portwerk", "ping_only": true, "pending_activation": true, "location_tag": "LOC026"}
+# → {"host_name": "ap-lager-01", "folder": "/strippenwerk", "ping_only": true, "pending_activation": true, "location_tag": "LOC026"}
 ```

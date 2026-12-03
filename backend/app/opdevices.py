@@ -9,7 +9,7 @@ API-Zugang) und ordnet jedes Gerät zu:
 * Typ aus dem Gerätetyp der Vorlage (Switch, Access Point, Firewall …), Katalogmodell über „Hersteller Modell“ oder „Modell“
 
 ``apply`` legt die gewählten Geräte als **geplant** an (Recht: Planer am Standort oder Bereichs-Administrator) (Quelle „openplan“, mit Ports aus dem Katalogmodell, auf der HE, wenn sie frei ist)
-oder verknüpft ein vorhandenes Gerät gleichen Namens. In OpenPlan bekommt der Geräte-Vorgang die Referenz ``portwerk`` mit Link zurück
+oder verknüpft ein vorhandenes Gerät gleichen Namens. In OpenPlan bekommt der Geräte-Vorgang die Referenz ``strippenwerk`` mit Link zurück
 (Fehler dabei stören die Übernahme nicht).
 """
 from __future__ import annotations

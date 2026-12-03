@@ -109,7 +109,7 @@ def project_devices(pid: int, me: Principal = Depends(current_principal)):
 
 @router.post("/api/openplan/projects/{pid}/devices")
 def import_project_devices(pid: int, body: DeviceImportIn, me: Principal = Depends(current_principal)):
-    """Gewählte Geräte als „geplant“ anlegen bzw. vorhandene verknüpfen; Rückverweis ``portwerk`` in OpenPlan."""
+    """Gewählte Geräte als „geplant“ anlegen bzw. vorhandene verknüpfen; Rückverweis ``strippenwerk`` in OpenPlan."""
     _planner(me)
     return opdevices.apply(pid, [i.model_dump() for i in body.items], me)
 
@@ -191,10 +191,11 @@ def unlink(wid: int, me: Principal = Depends(current_principal)):
     w = _order(wid, me)
     cfg = openplan.settings()
     if openplan.is_linked(w) and cfg["enabled"]:
-        try:
-            openplan.request("DELETE", f"/api/tasks/{w['openplan_task']}/refs/{openplan.SYSTEM}", None, cfg)
-        except openplan.OpenPlanError:
-            pass                                                                    # Referenz bleibt dort stehen – unkritisch
+        for system in (openplan.SYSTEM, openplan.LEGACY_SYSTEM):
+            try:
+                openplan.request("DELETE", f"/api/tasks/{w['openplan_task']}/refs/{system}", None, cfg)
+            except openplan.OpenPlanError:
+                pass                                                                # Referenz bleibt dort stehen – unkritisch
     db.execute("""UPDATE workorders SET openplan_project = '', openplan_task = '', openplan_link = '', openplan_status = '', openplan_percent = NULL,
                   openplan_synced_at = NULL, openplan_error = '', updated_at = ? WHERE id = ?""", (time.time(), wid))
     audit.log(me.name, "openplan.unlink", "workorder", wid, w["number"])

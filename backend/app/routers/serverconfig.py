@@ -75,4 +75,4 @@ def download_tls_cert(_: Principal = Depends(require_admin)):
     if not acme_client.CERT_FILE.exists():
         raise HTTPException(404, "Noch kein Zertifikat vorhanden")
     return Response(acme_client.CERT_FILE.read_bytes(), media_type="application/x-pem-file",
-                    headers={"Content-Disposition": 'attachment; filename="portwerk-fullchain.pem"'})
+                    headers={"Content-Disposition": 'attachment; filename="strippenwerk-fullchain.pem"'})

@@ -57,7 +57,9 @@ const FORMATS = {
   a4_48:  { name: 'A4-Bogen 48,5 × 25,4 mm, 4 × 10 (z. B. Zweckform 3657)', w: 48.5, h: 25.4, qr: 16, sheet: true, cols: 4, rows: 10, top: 21.5, left: 8 },
   a4_70:  { name: 'A4-Bogen 70 × 37 mm, 3 × 8 (z. B. Zweckform 3474)', w: 70, h: 37, sheet: true, cols: 3, rows: 8, top: 0.5, left: 0 },
 }
-const KEY = 'portwerk_label_format'
+const KEY = 'strippenwerk_label_format'
+// Einstellung unter dem früheren Namen einmalig übernehmen
+if (!localStorage.getItem(KEY) && localStorage.getItem('portwerk_label_format')) localStorage.setItem(KEY, localStorage.getItem('portwerk_label_format'))
 
 const route = useRoute()
 const raw = ref([]), err = ref(''), loading = ref(true)

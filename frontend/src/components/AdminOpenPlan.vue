@@ -39,7 +39,7 @@
       <legend :class="legend">{{ $t('Rückrichtung (optional): Webhook von OpenPlan') }}</legend>
       <div class="grid sm:grid-cols-2 gap-3">
         <div><label :class="lbl">{{ $t('Adresse dieser Anwendung (für Links in OpenPlan)') }}</label><input v-model="f.own_url" :class="inp" :placeholder="$t('https://opp.example.test')" />
-          <p :class="hint">{{ $t('Leer = öffentliche URL aus den E-Mail-Einstellungen. Den Webhook in OpenPlan auf die Adresse richten, unter der') + ' ' }}<i>{{ $t('OpenPlan') }}</i>{{ ' ' + $t('Strippenwerk erreicht (im Docker-Netz z. B.') + ' ' }}<code>{{ $t('http://portwerk:8084/api/integrations/openplan/webhook') }}</code>).</p></div>
+          <p :class="hint">{{ $t('Leer = öffentliche URL aus den E-Mail-Einstellungen. Den Webhook in OpenPlan auf die Adresse richten, unter der') + ' ' }}<i>{{ $t('OpenPlan') }}</i>{{ ' ' + $t('Strippenwerk erreicht (im Docker-Netz z. B.') + ' ' }}<code>{{ $t('http://strippenwerk:8084/api/integrations/openplan/webhook') }}</code>).</p></div>
         <div><label :class="lbl">{{ $t('Webhook-Geheimnis') }}</label><input v-model="f.webhook_secret" type="password" autocomplete="new-password" :class="inp" :placeholder="meta.webhook_secret_set ? $t('●●●●●● gespeichert') : 'whsec_…'" />
           <label v-if="meta.webhook_secret_set" class="flex items-center gap-2 text-xs text-slate-500 mt-1"><input type="checkbox" v-model="f.clear_webhook_secret" />{{ ' ' + $t('entfernen') }}</label></div>
       </div>

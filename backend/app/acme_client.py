@@ -120,7 +120,7 @@ def fetch_ca_chain(url: str) -> Dict[str, Any]:
     if not url.lower().startswith(("http://", "https://")):
         raise HTTPException(422, "Die URL muss mit http:// oder https:// beginnen")
     try:
-        with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "portwerk"}), timeout=15) as r:
+        with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "strippenwerk"}), timeout=15) as r:
             body = r.read(200_001)
     except (urllib.error.URLError, socket.timeout, ssl.SSLError, ValueError) as e:
         raise HTTPException(502, "Abruf fehlgeschlagen: %s" % getattr(e, "reason", e))

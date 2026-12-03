@@ -1335,7 +1335,7 @@ export const en = {
   "Sicherungen": "Backups",
   "Sicherungen auf": "Backups on",
   "Sicherungen auf dem Server": "Backups on the server",
-  "Sicherungen/portwerk": "backups/portwerk",
+  "Sicherungen/strippenwerk": "backups/strippenwerk",
   "Sicherungsziel bearbeiten": "Edit backup target",
   "Sicherungsziel hinzufügen": "Add backup target",
   "Sicherungsziel „{n}“ entfernen?": "Remove backup target “{n}”?",
