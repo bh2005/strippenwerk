@@ -39,6 +39,10 @@
             <div><label :class="lbl">{{ $t('Einbauseite') }}</label><select v-model="form.mount_side" :class="inp" :disabled="!canWrite"><option value="front">{{ $t('Vorderseite') }}</option><option value="rear">{{ $t('Rückseite') }}</option><option v-if="form.orientation === 'horizontal'" value="both">{{ $t('beide Seiten') }}</option></select></div>
             <div v-if="form.orientation === 'vertical'"><label :class="lbl">{{ $t('Seitenkanal') }}</label><select v-model="form.side_slot" :class="inp" :disabled="!canWrite"><option value="left">{{ $t('links') }}</option><option value="right">{{ $t('rechts') }}</option></select></div>
           </div>
+          <div v-if="['transformer', 'distribution', 'fuse'].includes(form.type)" class="grid grid-cols-2 gap-2">
+            <div><label :class="lbl">{{ $t('Nennleistung (kVA)') }}</label><input v-model.number="form.rated_kva" type="number" min="0" step="any" :class="inp" :disabled="!canWrite" /></div>
+            <div><label :class="lbl">{{ $t('Geplante Last (kVA)') }}</label><input v-model.number="form.load_kva" type="number" min="0" step="any" :class="inp" :disabled="!canWrite" /></div>
+          </div>
           <div class="md:col-span-3"><label :class="lbl">{{ $t('Notiz') }}</label><input v-model="form.note" :class="inp" :disabled="!canWrite" /></div>
         </div>
         <div v-if="canWrite" class="mt-3 text-right"><button :class="btnPrimary" @click="save">{{ $t('Speichern') }}</button></div>
@@ -161,6 +165,8 @@
       </div>
     </template>
 
+    <JournalPanel v-if="d?.id" object-type="device" :object-id="d.id" />
+
     <CableHistoryPanel :open="hist.open" :device-id="d?.id" :port-id="hist.port?.id ?? null" :hostname="d?.hostname || ''" :port-name="hist.port?.name || ''"
                        @close="hist.open = false" @all-ports="hist.port = null" />
 
@@ -266,6 +272,7 @@
 </template>
 
 <script setup>
+import JournalPanel from '../components/JournalPanel.vue'
 import { t } from '../i18n.js'
 import { computed, ref, reactive, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -376,14 +383,14 @@ async function completeCable(p) {
   const c = p.cable
   try {
     await api.updateCable(c.id, { cable_type: c.cable_type, cable_label: c.cable_label, fiber_count: c.fiber_count, length_m: c.length_m, color: c.color,
-      installed_at: c.installed_at, measurement_ref: c.measurement_ref, measurement_ok: c.measurement_ok, note: c.note, provisional: false })
+      installed_at: c.installed_at, measurement_ref: c.measurement_ref, measurement_ok: c.measurement_ok, note: c.note, parallel_count: c.parallel_count, core_count: c.core_count, cross_section_mm2: c.cross_section_mm2, provisional: false })
     await load()
   } catch (e) { error.value = errText(e) }
 }
 function startCable(p) { cableWiz.value = { deviceId: d.value.id, portId: p ? p.id : null } }
 async function cableDone(r) { cableWiz.value = null; msgErr.value = false; msg.value = r.workorder ? t('Kabel als Position in {n} angelegt.', { n: r.workorder.number }) : t('Kabel angelegt.'); await load() }
 
-const FIELDS = ['hostname', 'type', 'vendor', 'model', 'serial', 'mgmt_ip', 'location_id', 'rack_position', 'height_u', 'status', 'note', 'mount_side', 'orientation', 'side_slot']
+const FIELDS = ['hostname', 'type', 'vendor', 'model', 'serial', 'mgmt_ip', 'location_id', 'rack_position', 'height_u', 'status', 'note', 'mount_side', 'orientation', 'side_slot', 'rated_kva', 'load_kva']
 
 const TRUNK_TYPES = ['pbx', 'sbc', 'voice_gateway', 'gateway', 'router', 'firewall']       // Geräte, an denen SIP-Trunks hängen können
 const trunks = ref([]), numbers = ref([])
@@ -403,7 +410,7 @@ async function load() {
 async function save() {
   msg.value = ''
   try {
-    const body = { ...form, rack_position: form.rack_position || null, height_u: form.height_u || 1 }
+    const body = { ...form, rack_position: form.rack_position || null, height_u: form.height_u || 1, rated_kva: form.rated_kva === '' ? null : form.rated_kva, load_kva: form.load_kva === '' ? null : form.load_kva }
     await api.updateDevice(d.value.id, body)
     msgErr.value = false; msg.value = 'Gespeichert'
     await load()

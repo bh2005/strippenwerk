@@ -8,12 +8,12 @@ from pydantic import BaseModel, Field
 DEVICE_TYPES = ("switch", "router", "firewall", "ap", "server", "patchpanel", "outlet", "endpoint",
                 "pdu", "ups", "timeserver", "media_converter", "cable_mgmt", "blank_panel", "shelf",
                 "plc", "hmi", "io_module", "drive", "gateway", "power_supply",
-                "pbx", "sbc", "voice_gateway", "dect_base", "phone", "other")
+                "pbx", "sbc", "voice_gateway", "dect_base", "phone", "transformer", "distribution", "fuse", "other")
 DEVICE_STATUS = ("planned", "active", "retired")
 LOCATION_KINDS = ("building", "floor", "room", "machine", "vehicle", "rack", "wallrack", "cabinet")
 CONTAINER_KINDS = ("rack", "wallrack", "cabinet")             # nehmen Geräte auf und können eine HE-Teilung (rack_units) haben
 PORT_MEDIA = ("RJ45", "SFP", "SFP+", "SFP28", "QSFP", "LWL", "BNC", "RJ11", "RS232", "RS485",
-              "C13", "C14", "Schuko",
+              "C13", "C14", "Schuko", "Klemme",                         # Klemme/Schiene: Abgänge und Einspeisungen (Starkstrom)
               "UP0E", "S0", "S2M", "a/b", "TAE", "LSA",                # Telefonie: HiPath-Schnittstellen, TAE-Dose, LSA-Leiste (Verteiler)
               "other")
 SOURCES = ("manual", "csv", "json", "api", "checkmk", "openplan")
@@ -35,6 +35,21 @@ class LocationIn(BaseModel):
     rack_units: Optional[int] = Field(default=None, ge=1, le=100)
     note: str = ""
     ident: str = Field(default="", max_length=80)    # Anlagen-/Maschinennummer, Kennzeichen, Schrankbezeichnung
+    model: str = Field(default="", max_length=160)   # gewähltes Gehäusemodell aus dem Katalog (Text), z. B. "Rittal TS IT 42 HE 800×2000×1000"
+
+
+class EnclosureModelIn(BaseModel):
+    """Gehäusemodell im Katalog: Rack, Wandgehäuse oder Schaltschrank mit HE und Maßen (mm)."""
+    vendor: str = Field(default="", max_length=80)
+    series: str = Field(default="", max_length=80)
+    model: str = Field(min_length=1, max_length=160)
+    kind: str = "rack"                               # rack | wallrack | cabinet
+    rack_units: Optional[int] = Field(default=None, ge=1, le=100)
+    width_mm: Optional[int] = Field(default=None, ge=1, le=5000)
+    height_mm: Optional[int] = Field(default=None, ge=1, le=5000)
+    depth_mm: Optional[int] = Field(default=None, ge=1, le=5000)
+    note: str = Field(default="", max_length=500)
+    active: bool = True
 
 
 class MoveIn(BaseModel):
@@ -43,6 +58,7 @@ class MoveIn(BaseModel):
 
 
 class DeviceIn(BaseModel):
+    use_reserved: bool = False                      # für andere Zwecke reservierte HE trotzdem belegen (Reservierung wird freigegeben)
     hostname: str = Field(min_length=1, max_length=120)
     type: str = "switch"
     vendor: str = ""
@@ -59,6 +75,8 @@ class DeviceIn(BaseModel):
     mount_side: str = "both"                    # front | rear | both – beim Update nur geändert, wenn mitgesendet
     orientation: str = "horizontal"             # horizontal (19 Zoll, HE) | vertical (hochkant im Seitenkanal)
     side_slot: str = ""                         # bei vertical: left | right
+    rated_kva: Optional[float] = Field(default=None, ge=0, le=1000000)   # Energie: Nennleistung (Kapazität) in kVA – beim Update nur geändert, wenn mitgesendet
+    load_kva: Optional[float] = Field(default=None, ge=0, le=1000000)    # Energie: geplante Last in kVA – beim Update nur geändert, wenn mitgesendet
 
 
 class PortIn(BaseModel):
@@ -98,6 +116,9 @@ class CableIn(BaseModel):
     measurement_ref: str = ""
     measurement_ok: Optional[bool] = None       # None=nicht gemessen, True=bestanden, False=nicht bestanden
     note: str = ""
+    parallel_count: Optional[int] = Field(default=None, ge=1)       # Aufbau (Starkstrom): Anzahl parallele Kabel, Adern je Kabel, Querschnitt
+    core_count: Optional[int] = Field(default=None, ge=1)
+    cross_section_mm2: Optional[float] = Field(default=None, gt=0)
     provisional: Optional[bool] = None          # nur beim Aktualisieren: False = Strecke ist vollständig dokumentiert (None = unverändert)
 
 
@@ -142,6 +163,9 @@ class WorkItemIn(BaseModel):
     cable_label:  str = ""
     cable_type:   str = "other"
     fiber_count:  Optional[int] = Field(default=None, ge=1)
+    parallel_count: Optional[int] = Field(default=None, ge=1)       # Aufbau (Starkstrom): Anzahl parallel, Adern je Kabel, Querschnitt
+    core_count: Optional[int] = Field(default=None, ge=1)
+    cross_section_mm2: Optional[float] = Field(default=None, gt=0)
     length_m:     Optional[float] = Field(default=None, ge=0)
     color:        str = ""
     note:         str = ""
@@ -164,7 +188,7 @@ class UserCreate(BaseModel):
     password: str
     roles: list[str] = Field(default_factory=lambda: ["viewer"])   # globale Rollen (leer = nur Bereichs-Rechte)
     scopes: list[ScopeIn] = Field(default_factory=list)           # Rollen nur für bestimmte Standorte
-    areas: list[str] = Field(default_factory=list)                # Sonderbereiche: wan, telephony (nur globale Admins vergeben)
+    areas: list[str] = Field(default_factory=list)                # Sonderbereiche: wan, telephony, energy, ot (nur globale Admins vergeben)
     full_name: str = ""
     email: str = ""
 
@@ -196,7 +220,7 @@ class TokenCreate(BaseModel):
     name: str = Field(min_length=1, max_length=80)
     scope: str = "read"                          # read | write
     expires_days: Optional[int] = Field(default=None, ge=1, le=3650)
-    areas: list[str] = Field(default_factory=list)  # Sonderbereiche: wan, telephony
+    areas: list[str] = Field(default_factory=list)  # Sonderbereiche: wan, telephony, energy, ot
 
 
 class PortGroup(BaseModel):
@@ -302,6 +326,9 @@ class UplinkIn(BaseModel):
     cable_type: str = "Cat6"
     cable_label: str = ""
     fiber_count: Optional[int] = Field(default=None, ge=1)
+    parallel_count: Optional[int] = Field(default=None, ge=1)       # Aufbau (Starkstrom): Anzahl parallel, Adern je Kabel, Querschnitt
+    core_count: Optional[int] = Field(default=None, ge=1)
+    cross_section_mm2: Optional[float] = Field(default=None, gt=0)
     length_m: Optional[float] = Field(default=None, ge=0)
     color: str = ""
     note: str = ""
@@ -344,6 +371,9 @@ class CableWizardIn(BaseModel):
     cable_type: str = "Cat6"
     cable_label: str = Field(default="", max_length=120)
     fiber_count: Optional[int] = Field(default=None, ge=1)          # Fasern/Adern/Paare, je nach Kabelart
+    parallel_count: Optional[int] = Field(default=None, ge=1)       # Aufbau (Starkstrom): Anzahl parallel, Adern je Kabel, Querschnitt
+    core_count: Optional[int] = Field(default=None, ge=1)
+    cross_section_mm2: Optional[float] = Field(default=None, gt=0)
     length_m: Optional[float] = Field(default=None, ge=0)
     color: str = ""
     installed_at: Optional[str] = None                              # YYYY-MM-DD (nur bei mode=direct)
@@ -395,6 +425,9 @@ class BulkCablesIn(BaseModel):
     pairs: list[BulkPair] = Field(min_length=1, max_length=1000)
     cable_type: str = "Cat6A"
     fiber_count: Optional[int] = Field(default=None, ge=1)
+    parallel_count: Optional[int] = Field(default=None, ge=1)       # Aufbau (Starkstrom): Anzahl parallel, Adern je Kabel, Querschnitt
+    core_count: Optional[int] = Field(default=None, ge=1)
+    cross_section_mm2: Optional[float] = Field(default=None, gt=0)
     length_m: Optional[float] = Field(default=None, ge=0)
     color: str = ""
     note: str = ""
@@ -402,6 +435,7 @@ class BulkCablesIn(BaseModel):
     remove_old: bool = False                        # belegte Ports: alte Patches zurückbauen
     workorder_id: Optional[int] = None
     workorder_title: str = ""
+    bundle_id: Optional[int] = None                 # neue Kabel gleich einem Kabelbündel zuordnen
     dry_run: bool = False
 
 

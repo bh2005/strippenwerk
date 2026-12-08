@@ -1,0 +1,89 @@
+"""Schreibsperre für Energie-Objekte: ohne Freigabe 403, mit Freigabe/Admin erlaubt."""
+from conftest import make_token
+
+
+def _dev(client, h, name, typ, room, medium="Klemme"):
+    r = client.post("/api/devices", headers=h, json={"hostname": name, "type": typ, "location_id": room})
+    d = r.json()["id"] if r.status_code in (200, 201) else None
+    ports = [client.post(f"/api/devices/{d}/ports", headers=h, json={"name": f"L{i}", "medium": medium}).json()["id"] for i in (1, 2)] if d else []
+    return r, d, ports
+
+
+def test_guard_blocks_without_area(client, admin):
+    s = client.post("/api/sites", headers=admin, json={"code": "EG", "name": "EG"}).json()
+    room = client.post("/api/locations", headers=admin, json={"site_id": s["id"], "kind": "room", "name": "R"}).json()["id"]
+    _, tr, tp = _dev(client, admin, "TR-G1", "transformer", room)
+    _, uv, up = _dev(client, admin, "UV-G1", "distribution", room)
+    _, sw, sp = _dev(client, admin, "SW-G1", "switch", room, "RJ45")
+    _, sw2, sp2 = _dev(client, admin, "SW-G2", "switch", room, "RJ45")
+    c = client.put(f"/api/ports/{tp[0]}/cable", headers=admin, json={"port_b_id": up[0], "cable_label": "K-S", "cable_type": "NYY-J"})
+    assert c.status_code in (200, 201), c.text
+    th = make_token(client, admin, "write")                   # ohne Bereich energy
+    # Energie-Gerät anlegen/ändern/löschen, Kabel umpatchen: gesperrt
+    assert _dev(client, th, "TR-G2", "transformer", room)[0].status_code == 403
+    assert client.delete(f"/api/devices/{tr}", headers=th).status_code == 403
+    assert client.put(f"/api/ports/{tp[0]}/cable", headers=th, json={"port_b_id": up[1], "cable_label": "X", "cable_type": "NYY-J"}).status_code == 403
+    assert client.delete(f"/api/ports/{tp[0]}", headers=th).status_code == 403
+    # normale IT-Arbeit bleibt möglich
+    assert _dev(client, th, "SW-G3", "switch", room, "RJ45")[0].status_code in (200, 201)
+    assert client.put(f"/api/ports/{sp[0]}/cable", headers=th, json={"port_b_id": sp2[0], "cable_label": "K-L", "cable_type": "Cat6"}).status_code in (200, 201)
+    # Admin und Zugang mit Freigabe dürfen
+    r = client.post("/api/tokens", headers=admin, json={"name": "mit", "scope": "write", "areas": ["energy"]})
+    eh = {"Authorization": "Bearer " + r.json()["token"]}
+    assert client.put(f"/api/ports/{tp[0]}/cable", headers=eh, json={"port_b_id": None}).status_code in (200, 204)
+    assert client.delete(f"/api/devices/{tr}", headers=admin).status_code in (200, 204)
+
+
+def test_energy_capacity(client, admin):
+    s = client.post("/api/sites", headers=admin, json={"code": "EK", "name": "EK"}).json()
+    room = client.post("/api/locations", headers=admin, json={"site_id": s["id"], "kind": "room", "name": "R"}).json()["id"]
+    _, tr, tp = _dev(client, admin, "Trafo1", "transformer", room)
+    _, uv, up = _dev(client, admin, "UV1", "distribution", room)
+    r = client.put(f"/api/devices/{tr}", headers=admin, json={"hostname": "Trafo1", "type": "transformer", "location_id": room, "rated_kva": 10})
+    assert r.status_code == 200, r.text
+    client.put(f"/api/devices/{uv}", headers=admin, json={"hostname": "UV1", "type": "distribution", "location_id": room, "load_kva": 7})
+    client.put(f"/api/ports/{tp[0]}/cable", headers=admin, json={"port_b_id": up[0], "cable_label": "K", "cable_type": "NYY-J"})
+    cap = {c["hostname"]: c for c in client.get("/api/energy/capacity", headers=admin).json()}
+    assert cap["Trafo1"]["planned_kva"] == 7 and cap["Trafo1"]["free_kva"] == 3 and cap["Trafo1"]["used_pct"] == 70
+    assert cap["Trafo1"]["children"][0]["hostname"] == "UV1" and cap["UV1"]["rated_kva"] is None
+    # kVA bleibt beim Update ohne Feld erhalten
+    client.put(f"/api/devices/{tr}", headers=admin, json={"hostname": "Trafo1", "type": "transformer", "location_id": room, "note": "x"})
+    assert client.get(f"/api/devices/{tr}", headers=admin).json()["rated_kva"] == 10
+
+
+def test_cablelist_by_site(client, admin):
+    ids = []
+    for code in ("S1", "S2"):
+        s = client.post("/api/sites", headers=admin, json={"code": code, "name": code}).json()
+        room = client.post("/api/locations", headers=admin, json={"site_id": s["id"], "kind": "room", "name": "R"}).json()["id"]
+        _, _, p1 = _dev(client, admin, f"pp-{code}-a", "patchpanel", room, "RJ45")
+        _, _, p2 = _dev(client, admin, f"pp-{code}-b", "patchpanel", room, "RJ45")
+        client.put(f"/api/ports/{p1[0]}/cable", headers=admin, json={"port_b_id": p2[0], "cable_label": f"K-{code}", "cable_type": "Cat6"})
+        ids.append(s["id"])
+    allc = client.get("/api/cables", headers=admin, params={"fixed": True}).json()
+    assert {c["cable_label"] for c in allc} == {"K-S1", "K-S2"} and {c["site_a"] for c in allc} == {"S1", "S2"}
+    one = client.get("/api/cables", headers=admin, params={"fixed": True, "site_id": ids[0]}).json()
+    assert [c["cable_label"] for c in one] == ["K-S1"]
+    csv = client.get("/api/cables/export.csv", headers=admin, params={"site_id": ids[1]})
+    assert "K-S2" in csv.text and "K-S1" not in csv.text and "Standort A" in csv.text
+
+
+def test_ot_area_and_guard(client, admin):
+    s = client.post("/api/sites", headers=admin, json={"code": "OT1", "name": "OT1"}).json()
+    room = client.post("/api/locations", headers=admin, json={"site_id": s["id"], "kind": "room", "name": "Halle"}).json()["id"]
+    _, plc, pp = _dev(client, admin, "SPS-1", "plc", room, "RJ45")
+    _, sw, sp = _dev(client, admin, "SW-OT", "switch", room, "RJ45")
+    c = client.put(f"/api/ports/{pp[0]}/cable", headers=admin, json={"port_b_id": sp[0], "cable_label": "K-PN", "cable_type": "Profinet"})
+    assert c.status_code in (200, 201), c.text
+    th = make_token(client, admin, "write")
+    assert client.get("/api/ot/equipment", headers=th).status_code == 403
+    assert [d["hostname"] for d in client.get("/api/ot/equipment", headers=admin).json()] == ["SPS-1"]
+    assert [x["cable_label"] for x in client.get("/api/ot/cables", headers=admin).json()] == ["K-PN"]
+    assert _dev(client, th, "SPS-2", "plc", room, "RJ45")[0].status_code == 403
+    assert client.put(f"/api/ports/{pp[0]}/cable", headers=th, json={"port_b_id": sp[1], "cable_label": "X", "cable_type": "Profinet"}).status_code == 403
+    assert _dev(client, th, "SW-OT2", "switch", room, "RJ45")[0].status_code in (200, 201)       # IT bleibt frei
+    r = client.post("/api/tokens", headers=admin, json={"name": "ot", "scope": "write", "areas": ["ot"]})
+    oh = {"Authorization": "Bearer " + r.json()["token"]}
+    assert client.get("/api/ot/equipment", headers=oh).status_code == 200
+    assert client.put(f"/api/ports/{pp[0]}/cable", headers=oh, json={"port_b_id": sp[1], "cable_label": "K-PN", "cable_type": "Profinet"}).status_code in (200, 201)
+    assert client.post("/api/devices", headers=oh, json={"hostname": "TR-X", "type": "transformer", "location_id": room}).status_code == 403   # Energie bleibt getrennt

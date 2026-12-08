@@ -5,6 +5,8 @@ import LoginView from './views/LoginView.vue'
 import Dashboard from './views/Dashboard.vue'
 import Sites from './views/Sites.vue'
 import Wan from './views/Wan.vue'
+import Energy from './views/Energy.vue'
+import Ot from './views/Ot.vue'
 import Telephony from './views/Telephony.vue'
 import Compare from './views/Compare.vue'
 import Devices from './views/Devices.vue'
@@ -20,6 +22,8 @@ import PatchList from './views/PatchList.vue'
 import LabelPrint from './views/LabelPrint.vue'
 import CableLookup from './views/CableLookup.vue'
 import Reservations from './views/Reservations.vue'
+import Bundles from './views/Bundles.vue'
+import CableList from './views/CableList.vue'
 import Capacity from './views/Capacity.vue'
 import Cleanup from './views/Cleanup.vue'
 import TimeTravel from './views/TimeTravel.vue'
@@ -42,6 +46,8 @@ const router = createRouter({
     { path: '/devices/:id', component: DeviceDetail },
     { path: '/racks',       component: Racks },
     { path: '/wan',         component: Wan },
+    { path: '/energy',      component: Energy },
+    { path: '/ot',          component: Ot },
     { path: '/telephony',   component: Telephony },
     { path: '/compare',     component: Compare },
     { path: '/catalog',     component: Catalog },
@@ -50,6 +56,8 @@ const router = createRouter({
     { path: '/patchlist',   component: PatchList },
     { path: '/labels',      component: LabelPrint },
     { path: '/reservations', component: Reservations },
+    { path: '/bundles', component: Bundles },
+    { path: '/cablelist', component: CableList },
     { path: '/capacity',    component: Capacity },
     { path: '/cleanup',     component: Cleanup },
     { path: '/timetravel',  component: TimeTravel },

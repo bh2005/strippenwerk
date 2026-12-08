@@ -1,6 +1,6 @@
 # Strippenwerk – Ideen und offene Punkte
 
-Stand: 2026-11-26. Ursprünglich ein Abgleich von [docs/konzept.md](docs/konzept.md) mit dem Code (22.11.2026); die Punkte sind seitdem großteils umgesetzt.
+Stand: 2026-12-10. Ursprünglich ein Abgleich von [docs/konzept.md](docs/konzept.md) mit dem Code (22.11.2026); die Punkte sind seitdem großteils umgesetzt.
 
 ## Offen
 
@@ -17,6 +17,26 @@ Stand: 2026-11-26. Ursprünglich ein Abgleich von [docs/konzept.md](docs/konzept
   Historisiert sind nur Verbindungen; Zeitreise und „Pfad am Datum“ zeigen Orte und Durchschleifungen mit dem heutigen Stand.
 - **Sicherungsziel SFTP**
   Externe Ziele gibt es für Verzeichnis (NAS), S3 und WebDAV; SFTP bräuchte ein zusätzliches Paket (`paramiko`).
+- **NetBox-Anbindung per API** (nach dem Datei-Upload, 0.32.0)
+  Direktabruf aus der NetBox-REST-API mit Token statt Upload, regelmäßig und idempotent (wie der Checkmk-Import). Außerdem: Module, Konsolen- und Stromports,
+  Kabel mit mehreren Terminierungen je Seite, Zuordnung von Rollen/Standorten in der Oberfläche statt als JSON, Export „Current view“ mit lesbaren Spaltenüberschriften.
+- **Gebäudetechnik als weiterer Sonderbereich** (optional)
+  Wie Energie und OT mit eigener Freigabe und Schreibsperre; nur sinnvoll, wenn Gebäudeleittechnik, Zutritt oder Brandmeldeanlagen im Werkzeug geführt werden sollen.
+- **OT-Bereich schärfen**
+  Industrie-Switches (z. B. SCALANCE) und Gateways zählen bisher als normale Switches/Gateways und sind nicht gesperrt; für die Sperre bräuchte es einen eigenen Gerätetyp.
+  Dazu Feldbus-Topologie (Linie/Ring), Zuordnung Steuerung ↔ Anlage/Maschine.
+- **Energie erweitern**
+  Leistungsplanung nur nach kVA; offen sind Einspeisung/Redundanz (zwei Quellen je Verteiler), Auslastung je Phase, Sicherungs-Selektivität und eine Warnung beim Anlegen
+  von Last über der Nennleistung. Die Speiserichtung ergibt sich aus Gerätetyp und Seite A; ein ausdrückliches „gespeist von“ wäre eindeutiger.
+- **Schreibsperre sichtbar machen**
+  Energie- und OT-Sperre antworten mit 403; in der Oberfläche fehlen Hinweise an gesperrten Geräten und Schaltflächen (ausgegraut mit Begründung), und die Assistenten
+  prüfen die Freigabe erst beim Speichern.
+- **Gespeicherte Filter und Export-Vorlagen** (aus dem NetBox-Vergleich)
+  Standardansichten für Kabelliste, Energie und OT sowie wiederkehrende CSV/PDF-Exporte.
+- **Daten gegen Datenblätter prüfen**
+  Maße der Rittal-Gehäuse und Port-Vorlagen der Siemens-Geräte (SIMATIC, SCALANCE, ET 200SP) wurden aus dem Kopf angelegt; vor dem produktiven Einsatz gegen die Datenblätter abgleichen.
+- **Pull Request für `feature/he-reservierung`**
+  Der Branch (Bündel, Journal, Energie, OT, README, NetBox-Import) liegt auf GitHub, ein PR nach `main` ist noch nicht angelegt.
 
 ## Umgesetzt
 

@@ -1,37 +1,58 @@
 <template>
   <aside
-    class="flex flex-col bg-ks-700 h-screen flex-shrink-0 transition-all duration-200 overflow-hidden z-40"
-    :class="collapsed ? 'w-14' : 'w-56'"
+    class="flex flex-col h-screen flex-shrink-0 transition-all duration-200 overflow-hidden z-40 border-r text-sm
+           bg-ks-700 border-ks-800 text-white/65"
+    :class="collapsed ? 'w-14' : 'w-64'"
   >
-    <!-- Kopf -->
-    <div class="flex items-center gap-2 h-14 px-2 border-b border-white/10 flex-shrink-0">
-      <button @click="collapsed = !collapsed"
-        class="p-1.5 rounded text-white/60 hover:text-white hover:bg-white/10 transition-colors flex-shrink-0"
-        :title="collapsed ? $t('Aufklappen') : $t('Einklappen')">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
-        </svg>
-      </button>
-      <img src="/logo.svg" alt="" class="w-7 h-7 flex-shrink-0" />
-      <div v-show="!collapsed" class="leading-tight min-w-0 overflow-hidden">
-        <div class="text-white font-bold text-sm tracking-wide whitespace-nowrap">Strippenwerk</div>
-        <div class="text-white/50 text-[10px] italic tracking-wide whitespace-nowrap" :title="$t('Patchplanung – Soll und Ist der Verkabelung')">– so isses.</div>
+    <!-- Kopf: Logo + Name, Einklappen -->
+    <div class="flex flex-col gap-3 p-3 pb-2 flex-shrink-0">
+      <div class="flex items-center gap-2.5">
+        <img src="/logo.svg" alt="" class="w-7 h-7 flex-shrink-0" />
+        <div v-show="!collapsed" class="leading-tight min-w-0 overflow-hidden me-auto">
+          <div class="text-white font-bold tracking-wide text-[0.9375rem] whitespace-nowrap">Strippenwerk</div>
+          <div class="text-white/50 text-[10px] italic whitespace-nowrap" :title="$t('Patchplanung – Soll und Ist der Verkabelung')">– so isses.</div>
+        </div>
+        <button @click="collapsed = !collapsed"
+          class="p-1.5 rounded-md text-white/60 hover:text-white hover:bg-white/10 transition-colors flex-shrink-0"
+          :class="collapsed ? 'hidden' : ''" :title="$t('Einklappen')">
+          <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></svg>
+        </button>
       </div>
-    </div>
+      <button v-if="collapsed" @click="collapsed = false" class="mx-auto p-1.5 rounded-md text-white/60 hover:text-white hover:bg-white/10" :title="$t('Aufklappen')">
+        <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></svg>
+      </button>
 
-    <!-- Schnellsuche -->
-    <div class="px-1.5 pt-2">
+      <!-- Schnellsuche -->
       <button @click="$emit('open-search')" :title="$t('Suche (Strg+K oder /)')"
-        class="w-full flex items-center gap-2 rounded-lg bg-white/10 hover:bg-white/20 text-white/70 hover:text-white transition-colors px-2.5 py-1.5 text-sm">
-        <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
+        class="flex items-center gap-2 rounded-lg border border-white/15 bg-white/10 hover:bg-white/20 text-white/70 hover:text-white transition-colors p-1.5 ps-2">
+        <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
         <span v-show="!collapsed" class="flex-1 text-left whitespace-nowrap">{{ $t('Suchen …') }}</span>
-        <kbd v-show="!collapsed" class="text-[10px] text-white/40 border border-white/20 rounded px-1">{{ $t('Strg K') }}</kbd>
+        <span v-show="!collapsed" class="inline-flex gap-0.5">
+          <kbd class="text-[11px] rounded-md border border-white/20 text-white/50 px-1.5">Strg</kbd>
+          <kbd class="text-[11px] rounded-md border border-white/20 text-white/50 px-1.5">K</kbd>
+        </span>
       </button>
     </div>
 
-    <!-- Navigation -->
-    <nav class="flex-1 overflow-y-auto overflow-x-hidden py-2 space-y-0.5 px-1.5">
-      <NavLink v-for="link in visibleLinks" :key="link.to" :link="link" :collapsed="collapsed" />
+    <!-- Navigation: gruppiert, Gruppen einklappbar -->
+    <nav class="flex-1 overflow-y-auto overflow-x-hidden p-3 pt-1 flex flex-col gap-0.5">
+      <template v-if="collapsed">
+        <NavLink v-for="link in flatLinks" :key="link.to" :link="link" :collapsed="true" />
+      </template>
+      <template v-else v-for="item in tree" :key="item.key">
+        <NavLink v-if="!item.children" :link="item.link" :collapsed="false" />
+        <div v-else>
+          <button type="button" @click="toggleGroup(item.key)" :aria-expanded="isOpen(item.key)"
+            class="relative flex w-full items-center gap-2 rounded-lg p-2 ps-2 text-start transition-colors hover:bg-white/10 hover:text-white"
+            :class="hasActive(item) && !isOpen(item.key) ? 'text-white font-medium' : ''">
+            <span class="flex-1 truncate">{{ item.label }}</span>
+            <svg class="w-4 h-4 flex-shrink-0 transition-transform" :class="isOpen(item.key) ? 'rotate-90' : ''" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 6l6 6-6 6"/></svg>
+          </button>
+          <div v-show="isOpen(item.key)" class="relative ms-2.5 ps-1 flex flex-col gap-0.5 before:content-[''] before:absolute before:w-px before:inset-y-1 before:left-0 before:bg-white/20">
+            <NavLink v-for="link in item.children" :key="link.to" :link="link" :collapsed="false" nested />
+          </div>
+        </div>
+      </template>
     </nav>
 
     <!-- Unten -->
@@ -52,7 +73,7 @@
           :title="$t('Hilfe (F1)')">?</button>
 
         <button @click="$emit('open-profile')"
-          class="p-1.5 rounded text-white/50 hover:text-white hover:bg-white/10 transition-colors"
+          class="p-1.5 rounded text-white/60 hover:text-white hover:bg-white/10 transition-colors"
           :title="$t('Mein Profil – Passwort ändern')">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -61,7 +82,7 @@
         </button>
 
         <button @click="doLogout"
-          class="p-1.5 rounded text-white/50 hover:text-white hover:bg-white/10 transition-colors" :title="$t('Abmelden')">
+          class="p-1.5 rounded text-white/60 hover:text-white hover:bg-white/10 transition-colors" :title="$t('Abmelden')">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
               d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
@@ -80,7 +101,7 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRouter, useRoute } from 'vue-router'
 import NavLink from './SidebarNavLink.vue'
 import { canSee, api, clearToken, isAdmin, hasRole, canAdministerUsers, getUser } from '../api.js'
 import { roleLabel } from '../ui.js'
@@ -106,6 +127,8 @@ const IC = {
   compare: 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z',
   phone:  'M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z',
   wan:    'M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z',
+  energy: 'M13 10V3L4 14h7v7l9-11h-7z',
+  ot: 'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z M15 12a3 3 0 11-6 0 3 3 0 016 0z',
   reserve: 'M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z',
   order:  'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4',
   import: 'M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12',
@@ -123,8 +146,12 @@ const allLinks = [
   { to: '/compare',     label: 'Soll/Ist',    icon: IC.compare, desc: 'Dokumentierte Verkabelung gegen LLDP/CDP-Nachbarn abgleichen' },
   { to: '/cleanup',     label: 'Aufräumen',   icon: IC.cleanup, desc: 'Vorläufige Kabel, tote Patchungen, abgelaufene Reservierungen, liegengebliebene Aufträge' },
   { to: '/wan',         label: 'WAN',         icon: IC.wan,    desc: 'WAN-Verbindungen: Provider, Leitungen, Verträge', area: 'wan' },
+  { to: '/energy',      label: 'Energie',     icon: IC.energy, desc: 'Einspeisungen, Transformatoren, Verteiler, USV, Sicherungen und Starkstromkabel', area: 'energy' },
+  { to: '/ot',          label: 'OT / Anlagennetz', icon: IC.ot, desc: 'Steuerungen, Bedienpanels, I/O-Module, Antriebe und Industrie-Verkabelung', area: 'ot' },
   { to: '/telephony',   label: 'Telefonie',   icon: IC.phone,  desc: 'SIP-Trunks: Provider, Kanäle, Rufnummern, SBC und TK-Anlage', area: 'telephony' },
   { to: '/catalog',     label: 'Katalog',     icon: IC.catalog, desc: 'Gerätemodelle mit Port-Vorlagen und Kabelarten' },
+  { to: '/cablelist', label: 'Kabelliste', icon: IC.catalog, desc: 'Kabelbündel und feste Kabel, ohne Patchkabel' },
+  { to: '/bundles', label: 'Kabelbündel', icon: IC.reserve, desc: 'Trunks und Leerrohre gruppieren', roleAny: ['planer','freigeber','techniker','viewer','admin'] },
   { to: '/reservations', label: 'Reservierungen', icon: IC.reserve, desc: 'Ports für Projekte freihalten', roleAny: ['planer','freigeber','techniker','viewer','admin'] },
   { to: '/workorders',  label: 'Patchaufträge', icon: IC.order, desc: 'Patchaufträge planen, freigeben und ausführen', roleAny: ['planer','freigeber','techniker','viewer','admin'] },
   { to: '/import',      label: 'Import',      icon: IC.import, desc: 'Geräte und Ports aus CSV, JSON oder Checkmk importieren', adminOnly: true },
@@ -137,6 +164,36 @@ const visibleLinks = computed(() => allLinks.filter(l => {
   if (l.roleAny)   return isAdmin() || hasRole(...l.roleAny)
   return true
 }).map(l => ({ ...l, label: t(l.label), desc: t(l.desc) })))
+const flatLinks = visibleLinks
+
+// Gruppierung wie in der NetBox-Doku: Gruppen mit Untereinträgen, einklappbar (Zustand bleibt im Browser erhalten)
+const GROUPS = [
+  { key: 'dash',   links: ['/dashboard'] },
+  { key: 'infra',  label: 'Infrastruktur', links: ['/sites', '/racks', '/devices', '/catalog', '/vlans'] },
+  { key: 'cabling', label: 'Verkabelung',  links: ['/cablelist', '/bundles', '/compare', '/timetravel'] },
+  { key: 'plan',   label: 'Planung',       links: ['/reservations', '/workorders', '/capacity'] },
+  { key: 'nets',   label: 'Netze',         links: ['/wan', '/telephony', '/energy', '/ot'] },
+  { key: 'ops',    label: 'Betrieb',       links: ['/cleanup', '/import', '/admin'] },
+]
+const tree = computed(() => GROUPS.map(g => {
+  const links = g.links.map(to => visibleLinks.value.find(l => l.to === to)).filter(Boolean)
+  if (!links.length) return null
+  return g.label ? { key: g.key, label: t(g.label), children: links } : { key: g.key, link: links[0] }
+}).filter(Boolean))
+
+const route = useRoute()
+const openGroups = ref(JSON.parse(localStorage.getItem('opp_nav_open') || '{}'))
+const inGroup = (item) => (item.children || []).some(l => route.path === l.to || route.path.startsWith(l.to + '/'))
+const hasActive = inGroup
+// Die Gruppe der aktuellen Seite ist immer aufgeklappt, andere nach gespeichertem Zustand (Standard: offen)
+const isOpen = (key) => {
+  const item = tree.value.find(i => i.key === key)
+  return (item && inGroup(item)) || openGroups.value[key] !== false
+}
+function toggleGroup(key) {
+  openGroups.value = { ...openGroups.value, [key]: !isOpen(key) }
+  localStorage.setItem('opp_nav_open', JSON.stringify(openGroups.value))
+}
 
 function toggleTheme() {
   isDark.value = !isDark.value

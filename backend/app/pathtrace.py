@@ -8,6 +8,7 @@ from typing import Optional
 
 from . import access, db, portcfg, reservations
 from .auth import Principal
+from .cablespec import spec_text
 from .compare import THROUGH_TYPES, norm_port, short_host
 
 MAX_STEPS = 60
@@ -48,7 +49,7 @@ def _walk(start: dict, first: str, at: Optional[float] = None) -> tuple[list, st
             link = {"kind": "cable", "cable_id": c["id"], "label": c["cable_label"], "type": c["cable_type"] if c["cable_type"] != "other" else "",
                     "cable_type": c["cable_type"], "length_m": c["length_m"], "color": c["color"], "measurement_ok": c["measurement_ok"], "workorder_id": c["workorder_id"],
                     "fiber_count": c.get("fiber_count"), "installed_at": c.get("installed_at"), "measurement_ref": c.get("measurement_ref") or "",
-                    "note": c.get("note") or "", "provisional": bool(c.get("provisional"))}
+                    "note": c.get("note") or "", "spec": spec_text(c.get("parallel_count"), c.get("core_count"), c.get("cross_section_mm2")), "parallel_count": c.get("parallel_count"), "core_count": c.get("core_count"), "cross_section_mm2": c.get("cross_section_mm2"), "provisional": bool(c.get("provisional"))}
         if not nxt or nxt["id"] in seen:
             return out, "loop"
         seen.add(nxt["id"])

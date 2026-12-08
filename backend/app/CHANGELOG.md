@@ -2,6 +2,39 @@
 
 Format: `## <Version> – <Datum>`, darunter je Änderung eine Zeile `- Titel: Beschreibung`. Neueste Version zuerst. Wird in der Verwaltung unter „Releases“ angezeigt.
 
+## 0.32.0 – 2026-12-10
+- NetBox-Import per Datei-Upload (Import → NetBox): Export „All data (CSV)“ oder API-JSON von Geräten, Racks, Gerätetypen, Interfaces, Front-/Rear-Ports und Kabeln; mehrere Dateien auf einmal, Art wird an den Spalten erkannt. Geräte, Ports, Racks mit Einbauposition, Patchfeld-Vorder-/Rückseiten und Kabel (Kabelart, Farbe, Länge, vorläufig bei „planned“) in einer Transaktion mit Trockenlauf, atomar und idempotent; vorhandene Kabel werden nie überschrieben. Gerätetyp und Standort lassen sich zuordnen. API-Anbindung folgt später. Beschreibung: docs/netbox-import.md.
+
+## 0.31.0 – 2026-12-09
+- OT / Anlagennetz: neuer Sonderbereich unter „Netze“ (Freigabe unter Verwaltung → Benutzer/API-Zugänge → „Zusätzliche Bereiche“, globale Administratoren immer). Ansichten: Einrichtungen (Steuerungen/SPS, Bedienpanels/HMI, I/O-Module, Antriebe mit Standort, Ort, IP, Portbelegung, Journal) und Industrie-Kabel (Kabelarten Profinet/Profibus sowie Kabel mit einem Ende an solchen Geräten), je mit Standortfilter und CSV-Export.
+- OT-Schreibsperre: Anlegen, Ändern und Löschen von Steuerungen, Panels, I/O-Modulen und Antrieben sowie ihrer Ports, Kabel und Auftragspositionen ist nur mit der Freigabe für OT möglich (Datenbank-Trigger wie bei Energie, 403 ohne Freigabe). Switches und IT-Geräte bleiben frei, auch wenn sie an einer Steuerung hängen – gesperrt ist nur das Kabel zur Steuerung. Energie und OT sind getrennte Freigaben.
+- Neue Kabelarten: Profinet (Kupfer) und Profibus (Seriell/Signal).
+
+## 0.30.0 – 2026-12-09
+- Energie-Schreibsperre: Änderungen an Transformatoren, Verteilern und Sicherungen (Anlegen, Ändern, Löschen, Ports) sowie an Kabeln und Auftragspositionen, die an solchen Geräten enden, sind im gesamten System nur noch mit der Freigabe für den Bereich Energie möglich (globale Administratoren immer). Die Sperre greift als Datenbank-Trigger und gilt damit für Oberfläche, API, Assistenten, Aufträge, Importe und Abgleich; ohne Freigabe antwortet die API mit 403. IT-Geräte, Patchkabel, USV, PDU und Netzkabel bleiben unberührt.
+- Energie-Leistungsplanung: Trafo, Verteiler und Sicherung haben Nennleistung und geplante Last in kVA (am Gerät pflegbar). Aus den Kabeln ergibt sich die Speiserichtung (Trafo → Verteiler → Sicherung); die Last der Abgänge wird dem speisenden Gerät angerechnet, z. B. Trafo 10 kVA mit UV1 7 kVA → 3 kVA frei. Anzeige im Reiter „Leistung (kVA)“ der Energie-Seite (mit Balken und Warnstufen) und als Abschnitt „Energie (kVA)“ in der Kapazitätsplanung.
+- Kabellisten nach Standort: Filter „Standort“, Gruppierung nach Standort, Spalte Standort (bei Kabeln zwischen Standorten „A ↔ B“) und CSV-Export je Standort; ebenso bei den Starkstromkabeln der Energie-Seite.
+
+## 0.29.0 – 2026-12-09
+- Energie: neuer Sonderbereich unter „Netze“ (wie WAN und Telefonie nur für ausdrücklich freigeschaltete Benutzer und API-Zugänge sowie globale Administratoren; Freigabe unter Verwaltung → Benutzer bzw. API-Zugang → „Zusätzliche Bereiche“). Zwei lesende Ansichten: „Einrichtungen“ (Transformator, Verteiler, Sicherung, USV, PDU, Netzteil mit Standort, Ort und Portbelegung) und „Starkstromkabel“ (Kabelarten der Kategorie Strom und Kabel zwischen Trafo, Verteilern und Sicherungen, mit Aufbau). Filter nach Standort, Typ und Suche, CSV-Export, Journal mit Zähler je Zeile. Der Standort-Scope gilt zusätzlich. **Achtung:** Bisherige Benutzer ohne Administratorrolle sehen Energie erst nach der Freigabe.
+
+## 0.28.1 – 2026-12-09
+- Journal für Kabel: in der Kabelliste öffnet „Journal“ je Zeile eine Seitenleiste mit den Einträgen des Kabels, ein Zähler zeigt deren Anzahl (nur in der Kabelliste); im Pfad-Editor steht das Journal beim Bearbeiten eines Kabels.
+
+## 0.28.0 – 2026-12-09
+- Journal: an Geräten und Locations (Standortverwaltung → Location bearbeiten) lassen sich Journal-Einträge mit Art (Info, Erfolg, Warnung, Fehler) anlegen, mit Autor und Zeit. Schreiben dürfen Planer, Freigeber, Techniker und Administratoren des Standorts; löschen die eigenen Einträge und Administratoren. Die API unterstützt zusätzlich Kabel (`/api/journal`).
+- Gerätekatalog: zu jedem Gerätetyp gibt es jetzt ein generisches Gerät (Router, Firewall, Server, Access Point, Dose, Endgerät, USV, Zeitserver, Medienkonverter, TK-Anlage, SBC, Sprach-Gateway, DECT, Telefon, Transformator, Verteiler, Sonstiges). Neuer Gerätetyp „Sicherung / Schutzschalter“ mit Vorlagen für Leitungsschutz 1-/3-polig, FI, NH-Lasttrenner und Motorschutz. Siemens: SIMATIC S7-1200 (1214C/1215C), S7-1500 (1511-1 PN, 1516-3 PN/DP), ET 200SP IM 155-6 PN, LOGO! 8, SCALANCE XB005/XB008 und KTP700 Basic. Typen und Ports sind Richtwerte; Variante und Artikelnummer ergänzt du am Modell.
+- Industrie-Vorlagen mit Klemmen: Frequenzumrichter (Netz L1–L3, PE, Motor T1–T3), Netzteil 24 V (Netz L/N/PE, +24 V, 0 V) sowie SPS und I/O-Modul (24-V-Versorgung). Wurde eine Vorlage schon geändert, bleibt sie unverändert.
+
+## 0.27.0 – 2026-12-08
+- Kabelbündel: Kabel lassen sich unter einem Namen mit Beschreibung bündeln (Trunk, Leerrohr). Neue Ansicht „Kabelbündel“; Zuordnung dort oder direkt in der Massenverkabelung. Ein Kabel gehört zu höchstens einem Bündel.
+- HE-Reservierungen im Rack: Höheneinheiten (Einbauseite vorn/hinten/beide) lassen sich für ein Projekt oder einen Auftrag freihalten, optional befristet. Beim Einbauen eines Geräts in reservierte HE kommt eine Rückfrage; mit Bestätigung wird trotzdem eingebaut und die Reservierung freigegeben (Audit-Log). Verwaltung unter „Reservierungen“.
+- Kabelliste: neue Liste mit Kabelbündeln und fest verlegten Kabeln (beide Enden an Patchfeld oder Dose, Starkstrom immer), ohne Patchkabel zu aktiven Geräten. Filter nach Suche, Kabelart und Umfang, CSV-Export.
+- Starkstrom: Kabelaufbau als Zahlen (Anzahl parallel, Adern je Kabel, Querschnitt in mm²), angezeigt als „3x (1×300 mm²)“; ein Bündel zeigt die Summe seiner Kabel. Neue Gerätetypen „Transformator“ und „Verteiler / Einspeisung“, Port-Art „Klemme“, Kabelarten NYY-J, N2XY und NA2XY. Der Aufbau wird beim Bearbeiten eines Kabels gesetzt.
+- Kabelaufbau in den Anlege-Assistenten: Kabel-Assistent, Massenverkabelung, Geräte-Assistent (Uplink) und Patchauftrag-Positionen haben bei Stromkabeln die Felder Anzahl parallel, Adern und Querschnitt; sie wandern mit dem Auftrag ins fertige Kabel.
+- Racks und Schränke: neuer Katalog „Racks & Schränke“ mit Rittal-Vorlagen (TS IT und VX IT 42/47 HE in 600/800 mm Breite und 800/1000/1200 mm Tiefe, Netzwerk-Wandgehäuse 6–15 HE, TS 8 und VX25 Schaltschränke). Beim Anlegen einer Location wählst du ein Modell, HE und Name werden übernommen, das Modell steht in der Standortliste. Eigene Gehäuse lassen sich ergänzen; Maße sind Richtwerte.
+- Navigation: Die linke Seitenleiste ist jetzt gruppiert (Infrastruktur, Verkabelung, Planung, Netze, Betrieb) mit einklappbaren Gruppen; die Gruppe der aktuellen Seite bleibt offen.
+
 ## 0.26.0 – 2026-12-03
 - Technische Namen auf Strippenwerk umgestellt: Sicherungsdateien heißen `strippenwerk-…zip` (vorhandene `portwerk-…` werden weiter angezeigt, wiederhergestellt und beim Aufräumen mitgezählt), Compose-Dienst und Image `strippenwerk`, Referenz `strippenwerk` in OpenPlan, Label `source=strippenwerk` für neu in Checkmk angelegte Hosts.
 - **Beim Aktualisieren beachten:** OpenPlan zuerst auf 0.17.6 bringen, sonst lehnt es die neue Referenz ab. Mit Docker Compose einmal `docker compose up -d --build --remove-orphans` aufrufen, damit der alte Dienst `portwerk` entfernt wird. Der Name des Daten-Volumes richtet sich nach dem Projektordner; wird der Ordner umbenannt, vorher die Daten übernehmen. Umgebungsvariablen `OPP_*` bleiben.

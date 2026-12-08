@@ -15,7 +15,7 @@ from .. import access, audit, cablelog, db, portcfg, reservations, workplace
 from ..access import require_writer
 from ..auth import Principal, current_principal
 from ..schemas import CONTAINER_KINDS, DEVICE_TYPES, PASSIVE_TYPES, BulkCablesIn, BulkParseIn, CableWizardIn, PortListSpec, WorkplaceIn, DeviceIn, DeviceWizardIn, PortGroup, SiteWizardIn
-from .. import rackmount
+from .. import rackmount, rackres
 from . import masterdata, workorders
 from .catalog import MAX_TEMPLATE_PORTS, check_cable_type
 
@@ -167,8 +167,11 @@ def rack_slots(location_id: int, height_u: int = 1, mount_side: str = "both", or
     for d in devs:
         d["pending_removal"] = d["id"] in leaving
     h = max(1, height_u)
-    free = [p for p in range(1, units - h + 2) if not rackmount.rack_conflicts(loc, orientation, mount_side, side_slot, p, h)]
-    return {"rack_units": units, "devices": devs, "free_starts": free, "height_u": h}
+    free = [p for p in range(1, units - h + 2) if not rackmount.rack_conflicts(loc, orientation, mount_side, side_slot, p, h)
+            and (orientation != "horizontal" or not rackres.overlapping(location_id, mount_side, p, h))]
+    res = [{"id": r["id"], "position": r["position"], "height_u": r["height_u"], "mount_side": r["mount_side"], "purpose": r["purpose"],
+            "reserved_by": r["reserved_by"], "until": r["until"]} for r in rackres.active(location_id)]
+    return {"rack_units": units, "devices": devs, "free_starts": free, "height_u": h, "reservations": res}
 
 
 def _groups(body: DeviceWizardIn, model: Optional[dict]) -> list[PortGroup]:
@@ -265,12 +268,15 @@ def device_wizard(body: DeviceWizardIn, me: Principal = Depends(current_principa
                                         [{"id": d["id"], "hostname": d["hostname"], "type": d["type"], "rack_position": d["rack_position"],
                                           "height_u": d["height_u"], "orientation": d["orientation"], "mount_side": d["mount_side"],
                                           "side_slot": d["side_slot"]} for d in overlaps])
+    if loc["kind"] in CONTAINER_KINDS:                          # Logikprüfung 1b: HE für etwas anderes reserviert?
+        rackres.check(loc["id"], orientation, mount_side, position, height, use_reserved=body.use_reserved, by=me.name,
+                      workorder_id=body.workorder_id, dry_run=body.dry_run)
     for d in overlaps:                                          # Rückbau braucht Schreibrecht am Standort des alten Geräts
         if not (me.has_at(site, "planer") if wo_mode else access.can_write_site(me, site)):
             raise HTTPException(403, "Keine Berechtigung für diesen Standort")
     masterdata._check_device(DeviceIn(hostname=hostname, type=body.type, height_u=height, location_id=body.location_id,
                                       rack_position=position, status=status, orientation=orientation, mount_side=mount_side, side_slot=side_slot),
-                             ignore_ids=tuple(d["id"] for d in overlaps))
+                             ignore_ids=tuple(d["id"] for d in overlaps), skip_rack_reservations=True)
 
     # Hostname: Ersetzt das neue Gerät ein altes mit gleichem Namen (Rückbau ist geplant bzw. beschlossen), trägt es bis zum
     # Rückbau einen vorläufigen Namen und übernimmt den Wunschnamen danach automatisch.
@@ -370,6 +376,7 @@ def device_wizard(body: DeviceWizardIn, me: Principal = Depends(current_principa
             for up, target in link_rows:
                 workorders._add_item_raw(wid, "connect", port_a_id=own_ids[up.port_name], port_b_id=target["id"], cable_label=up.cable_label.strip(),
                                          cable_type=up.cable_type, fiber_count=up.fiber_count, length_m=up.length_m, color=up.color.strip(),
+                                         parallel_count=up.parallel_count, core_count=up.core_count, cross_section_mm2=up.cross_section_mm2,
                                          note=up.note.strip())
             w_row = db.row("SELECT * FROM workorders WHERE id = ?", (wid,))
             if overlaps:
@@ -394,10 +401,11 @@ def device_wizard(body: DeviceWizardIn, me: Principal = Depends(current_principa
                 lo, hi = (own_id, target["id"]) if own_id < target["id"] else (target["id"], own_id)
                 cid = db.execute(
                     """INSERT INTO cables(port_a_id, port_b_id, cable_label, cable_type, fiber_count, length_m, color, installed_at,
-                                          measurement_ref, measurement_ok, note, created_by, created_at)
-                       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                                          measurement_ref, measurement_ok, note, created_by, created_at,
+                                          parallel_count, core_count, cross_section_mm2)
+                       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                     (lo, hi, up.cable_label.strip(), up.cable_type, up.fiber_count, up.length_m, up.color.strip(), None,
-                     "", None, up.note.strip(), me.name, now))
+                     "", None, up.note.strip(), me.name, now, up.parallel_count, up.core_count, up.cross_section_mm2))
                 cable_ids.append(cid)
     except Exception:
         if new_wo_id:
@@ -436,7 +444,7 @@ def _auto_name(dtype: str, loc: dict, position: Optional[int], orientation: str 
 CATEGORY_MEDIA = {
     "copper": {"RJ45", "SFP", "SFP+", "SFP28", "QSFP"},            # inkl. DAC
     "fiber":  {"LWL", "SFP", "SFP+", "SFP28", "QSFP"},
-    "power":  {"C13", "C14", "Schuko"},
+    "power":  {"C13", "C14", "Schuko", "Klemme"},
     "coax":   {"BNC"},
     "serial": {"RS232", "RS485", "RJ45", "RJ11"},
     "telco":  {"RJ11", "RJ45", "UP0E", "S0", "S2M", "a/b", "TAE", "LSA"},
@@ -538,7 +546,8 @@ def cable_wizard(body: CableWizardIn, me: Principal = Depends(current_principal)
                     (workorders._next_number(), title, f"{ctype}: {a['hostname']}:{a['name']} ↔ {b['hostname']}:{b['name']}", "draft", "normal",
                      loc_id, "", "", "", "", me.name, now, now))
             workorders._add_item_raw(wid, "connect", port_a_id=a["id"], port_b_id=b["id"], cable_label=label, cable_type=ctype,
-                                     fiber_count=count, length_m=body.length_m, color=body.color.strip(), note=body.note.strip())
+                                     fiber_count=count, length_m=body.length_m, color=body.color.strip(), note=body.note.strip(),
+                                     parallel_count=body.parallel_count, core_count=body.core_count, cross_section_mm2=body.cross_section_mm2)
             if conflicts:
                 workorders.schedule_cable_removal(me, db.row("SELECT * FROM workorders WHERE id = ?", (wid,)), conflicts)
             w = db.row("SELECT id, number, title, depends_on FROM workorders WHERE id = ?", (wid,))
@@ -552,9 +561,11 @@ def cable_wizard(body: CableWizardIn, me: Principal = Depends(current_principal)
             lo, hi = (a["id"], b["id"]) if a["id"] < b["id"] else (b["id"], a["id"])
             cable_id = db.execute(
                 """INSERT INTO cables(port_a_id, port_b_id, cable_label, cable_type, fiber_count, length_m, color, installed_at,
-                                      measurement_ref, measurement_ok, note, created_by, created_at)
-                   VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)""",
-                (lo, hi, label, ctype, count, body.length_m, body.color.strip(), body.installed_at, "", None, body.note.strip(), me.name, now))
+                                      measurement_ref, measurement_ok, note, created_by, created_at,
+                                      parallel_count, core_count, cross_section_mm2)
+                   VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                (lo, hi, label, ctype, count, body.length_m, body.color.strip(), body.installed_at, "", None, body.note.strip(), me.name, now,
+                 body.parallel_count, body.core_count, body.cross_section_mm2))
     except Exception:
         if new_wo_id:
             db.execute("DELETE FROM workorders WHERE id = ?", (new_wo_id,))
@@ -676,6 +687,8 @@ def bulk_cables(body: BulkCablesIn, me: Principal = Depends(current_principal)):
     if body.mode not in ("direct", "workorder"):
         raise HTTPException(400, "Umsetzung: direct oder workorder")
     wo_mode = body.mode == "workorder"
+    if body.bundle_id is not None and not db.row("SELECT 1 AS x FROM cable_bundles WHERE id = ?", (body.bundle_id,)):
+        raise HTTPException(404, "Kabelbündel nicht gefunden")
     ctype = check_cable_type(body.cable_type)
     ct = db.row("SELECT * FROM cable_types WHERE name = ?", (ctype,))
     count = body.fiber_count if ct["count_label"] else None
@@ -780,9 +793,11 @@ def bulk_cables(body: BulkCablesIn, me: Principal = Depends(current_principal)):
             with db.transaction() as c:
                 n = c.execute("SELECT COUNT(*) AS n FROM workitems WHERE workorder_id = ?", (wid,)).fetchone()["n"]
                 for k, p in enumerate(pairs):
-                    c.execute("""INSERT INTO workitems(workorder_id, action, port_a_id, port_b_id, cable_label, cable_type, fiber_count, length_m, color, note, idx)
-                                 VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
-                              (wid, "connect", p.port_a_id, p.port_b_id, p.cable_label.strip(), ctype, count, body.length_m, body.color.strip(), body.note.strip(), n + k))
+                    c.execute("""INSERT INTO workitems(workorder_id, action, port_a_id, port_b_id, cable_label, cable_type, fiber_count, length_m, color, note, idx, bundle_id,
+                                                      parallel_count, core_count, cross_section_mm2)
+                                 VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                              (wid, "connect", p.port_a_id, p.port_b_id, p.cable_label.strip(), ctype, count, body.length_m, body.color.strip(), body.note.strip(), n + k, body.bundle_id,
+                               body.parallel_count, body.core_count, body.cross_section_mm2))
                 c.execute("UPDATE workorders SET updated_at = ? WHERE id = ?", (now, wid))
             if conflicts:
                 workorders.schedule_cable_removal(me, db.row("SELECT * FROM workorders WHERE id = ?", (wid,)), conflicts)
@@ -798,9 +813,11 @@ def bulk_cables(body: BulkCablesIn, me: Principal = Depends(current_principal)):
                     lo, hi = sorted((p.port_a_id, p.port_b_id))
                     cable_ids.append(c.execute(
                         """INSERT INTO cables(port_a_id, port_b_id, cable_label, cable_type, fiber_count, length_m, color, installed_at,
-                                              measurement_ref, measurement_ok, note, created_by, created_at)
-                           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)""",
-                        (lo, hi, p.cable_label.strip(), ctype, count, body.length_m, body.color.strip(), None, "", None, body.note.strip(), me.name, now)).lastrowid)
+                                              measurement_ref, measurement_ok, note, created_by, created_at, bundle_id,
+                                              parallel_count, core_count, cross_section_mm2)
+                           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                        (lo, hi, p.cable_label.strip(), ctype, count, body.length_m, body.color.strip(), None, "", None, body.note.strip(), me.name, now, body.bundle_id,
+                         body.parallel_count, body.core_count, body.cross_section_mm2)).lastrowid)
     except Exception:
         if new_wo_id:
             db.execute("DELETE FROM workorders WHERE id = ?", (new_wo_id,))

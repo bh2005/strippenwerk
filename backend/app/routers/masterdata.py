@@ -11,6 +11,8 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 
 from .. import access, audit, cablelog, db, portcfg, reservations
 from ..access import require_writer
+from .. import rackres
+from ..cablespec import spec_text
 from ..rackmount import check_mount, describe, pending_removal_device_ids, rack_conflicts
 from ..auth import Principal, current_principal, require_master_write
 from .catalog import check_cable_type
@@ -141,8 +143,8 @@ def list_locations(site_id: Optional[int] = None, me: Principal = Depends(curren
 def create_location(body: LocationIn, me: Principal = Depends(require_writer)):
     access.require_write(me, body.site_id)
     _check_location(body)
-    lid = db.execute("INSERT INTO locations(site_id, parent_id, kind, name, rack_units, note, ident) VALUES (?,?,?,?,?,?,?)",
-                     (body.site_id, body.parent_id, body.kind, body.name.strip(), body.rack_units, body.note.strip(), body.ident.strip()))
+    lid = db.execute("INSERT INTO locations(site_id, parent_id, kind, name, rack_units, note, ident, model) VALUES (?,?,?,?,?,?,?,?)",
+                     (body.site_id, body.parent_id, body.kind, body.name.strip(), body.rack_units, body.note.strip(), body.ident.strip(), body.model.strip()))
     audit.log(me.name, "location.create", "location", lid, f"{body.kind} {body.name}")
     return {**db.row("SELECT * FROM locations WHERE id = ?", (lid,)), "path": location_path(lid)}
 
@@ -155,8 +157,8 @@ def update_location(lid: int, body: LocationIn, me: Principal = Depends(require_
     access.require_write(me, cur["site_id"])
     access.require_write(me, body.site_id)
     _check_location(body, own_id=lid)
-    db.execute("UPDATE locations SET site_id=?, parent_id=?, kind=?, name=?, rack_units=?, note=?, ident=? WHERE id=?",
-               (body.site_id, body.parent_id, body.kind, body.name.strip(), body.rack_units, body.note.strip(), body.ident.strip(), lid))
+    db.execute("UPDATE locations SET site_id=?, parent_id=?, kind=?, name=?, rack_units=?, note=?, ident=?, model=? WHERE id=?",
+               (body.site_id, body.parent_id, body.kind, body.name.strip(), body.rack_units, body.note.strip(), body.ident.strip(), body.model.strip(), lid))
     audit.log(me.name, "location.update", "location", lid, body.name)
     return {**db.row("SELECT * FROM locations WHERE id = ?", (lid,)), "path": location_path(lid)}
 
@@ -264,7 +266,7 @@ def _model_or_400(model_id: Optional[int]) -> Optional[dict]:
     return m
 
 
-def _check_device(body: DeviceIn, own_id: Optional[int] = None, ignore_ids: tuple = ()) -> None:
+def _check_device(body: DeviceIn, own_id: Optional[int] = None, ignore_ids: tuple = (), by: str = "", skip_rack_reservations: bool = False) -> None:
     _one_of(body.type, DEVICE_TYPES, "Typ")
     _one_of(body.status, DEVICE_STATUS, "Status")
     body.side_slot = check_mount(body.orientation, body.mount_side, body.side_slot)
@@ -291,6 +293,8 @@ def _check_device(body: DeviceIn, own_id: Optional[int] = None, ignore_ids: tupl
             if body.orientation == "vertical":
                 raise HTTPException(409, f"Der Seitenkanal ist an dieser Stelle belegt durch {describe(o)}")
             raise HTTPException(409, f"HE {body.rack_position}–{body.rack_position + body.height_u - 1} überschneidet sich mit {describe(o)}")
+        if not skip_rack_reservations:
+            rackres.check(loc["id"], body.orientation, body.mount_side, body.rack_position, body.height_u, use_reserved=body.use_reserved, by=by)
 
 
 @router.get("/devices/{did}")
@@ -307,7 +311,7 @@ def get_device(did: int, me: Principal = Depends(current_principal)):
 @router.post("/devices", status_code=201)
 def create_device(body: DeviceIn, me: Principal = Depends(require_writer)):
     access.require_write(me, access.site_of_location(body.location_id))
-    _check_device(body)
+    _check_device(body, by=me.name)
     model = _model_or_400(body.model_id)
     vendor = body.vendor.strip() or (model["vendor"] if model else "")
     model_name = body.model.strip() or (model["model"] if model else "")
@@ -315,11 +319,11 @@ def create_device(body: DeviceIn, me: Principal = Depends(require_writer)):
     try:
         did = db.execute(
             """INSERT INTO devices(hostname, type, vendor, model, serial, mgmt_ip, location_id, rack_position, height_u, status,
-                                   source, note, model_id, mount_side, orientation, side_slot, created_at, updated_at)
-               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                                   source, note, model_id, mount_side, orientation, side_slot, rated_kva, load_kva, created_at, updated_at)
+               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
             (body.hostname.strip(), body.type, vendor, model_name, body.serial.strip(), body.mgmt_ip.strip(),
              body.location_id, body.rack_position, body.height_u, body.status, "manual", body.note.strip(),
-             body.model_id, body.mount_side, body.orientation, body.side_slot, now, now))
+             body.model_id, body.mount_side, body.orientation, body.side_slot, body.rated_kva, body.load_kva, now, now))
     except sqlite3.IntegrityError:
         raise HTTPException(409, f"Ein Gerät mit dem Hostnamen '{body.hostname}' existiert bereits")
     audit.log(me.name, "device.create", "device", did, body.hostname)
@@ -336,10 +340,10 @@ def update_device(did: int, body: DeviceIn, me: Principal = Depends(require_writ
         raise HTTPException(404, "Gerät nicht gefunden")
     access.require_write(me, access.site_of_location(cur["location_id"]))           # bisheriger Standort
     access.require_write(me, access.site_of_location(body.location_id))              # Ziel-Standort (Verschieben)
-    for f in ("mount_side", "orientation", "side_slot"):                      # nicht mitgesendete Felder bleiben unverändert
+    for f in ("mount_side", "orientation", "side_slot", "rated_kva", "load_kva"):                      # nicht mitgesendete Felder bleiben unverändert
         if f not in body.model_fields_set:
             setattr(body, f, cur[f])
-    _check_device(body, own_id=did)
+    _check_device(body, own_id=did, by=me.name)
     _model_or_400(body.model_id)
     if "model_id" in body.model_fields_set:
         model_id = body.model_id
@@ -348,9 +352,9 @@ def update_device(did: int, body: DeviceIn, me: Principal = Depends(require_writ
     try:
         db.execute(
             """UPDATE devices SET hostname=?, type=?, vendor=?, model=?, serial=?, mgmt_ip=?, location_id=?, rack_position=?,
-                                  height_u=?, status=?, note=?, model_id=?, mount_side=?, orientation=?, side_slot=?, updated_at=? WHERE id=?""",
+                                  height_u=?, status=?, note=?, model_id=?, mount_side=?, orientation=?, side_slot=?, rated_kva=?, load_kva=?, updated_at=? WHERE id=?""",
             (body.hostname.strip(), body.type, body.vendor.strip(), body.model.strip(), body.serial.strip(), body.mgmt_ip.strip(),
-             body.location_id, body.rack_position, body.height_u, body.status, body.note.strip(), model_id, body.mount_side, body.orientation, body.side_slot, time.time(), did))
+             body.location_id, body.rack_position, body.height_u, body.status, body.note.strip(), model_id, body.mount_side, body.orientation, body.side_slot, body.rated_kva, body.load_kva, time.time(), did))
     except sqlite3.IntegrityError:
         raise HTTPException(409, f"Ein Gerät mit dem Hostnamen '{body.hostname}' existiert bereits")
     audit.log(me.name, "device.update", "device", did, body.hostname)
@@ -405,6 +409,8 @@ def _port_with_cable(port: dict) -> dict:
             "measurement_ref": cable["measurement_ref"],
             "measurement_ok": None if cable["measurement_ok"] is None else bool(cable["measurement_ok"]),
             "note": cable["note"],
+            "spec": spec_text(cable["parallel_count"], cable["core_count"], cable["cross_section_mm2"]),
+            "parallel_count": cable["parallel_count"], "core_count": cable["core_count"], "cross_section_mm2": cable["cross_section_mm2"],
             "provisional": bool(cable["provisional"]),
             "port_id": other["id"],
             "port_name": other["name"],
@@ -584,6 +590,11 @@ def list_cables(
     measurement_ok: Optional[str] = None,
     q: Optional[str] = None,
     provisional: Optional[bool] = None,
+    bundle_id: Optional[int] = None,
+    fixed: Optional[bool] = None,
+    power: Optional[bool] = None,
+    ot: Optional[bool] = None,
+    site_id: Optional[int] = None,
     me: Principal = Depends(current_principal),
 ):
     """Alle Kabel (für Bereichs-Benutzer: Kabel, von denen mindestens ein Ende im eigenen Standort liegt), optional gefiltert."""
@@ -602,6 +613,19 @@ def list_cables(
         where.append("c.measurement_ok IS NULL")
     if provisional is not None:
         where.append("c.provisional = ?"); args.append(int(provisional))
+    if bundle_id is not None:
+        where.append("c.bundle_id = ?"); args.append(bundle_id)
+    if fixed:                                                               # Kabelliste: Bündel + feste Kabel, keine Patchkabel
+        where.append("(c.bundle_id IS NOT NULL OR (da.type IN ('patchpanel', 'outlet') AND db_.type IN ('patchpanel', 'outlet'))"
+                     " OR c.cable_type IN (SELECT name FROM cable_types WHERE category = 'power'))")      # Starkstrom ist immer fest verlegt
+    if power:                                                               # Energie: Starkstromkabel (Kabelart Kategorie Strom) oder zwischen Energie-Einrichtungen
+        where.append("(c.cable_type IN (SELECT name FROM cable_types WHERE category = 'power')"
+                     " OR (da.type IN ('transformer', 'distribution', 'fuse') AND db_.type IN ('transformer', 'distribution', 'fuse')))")
+    if ot:                                                                  # OT: Industrie-Kabelarten oder Ende an Steuerung/Panel/I/O/Antrieb
+        where.append("(c.cable_type IN ('Profinet', 'Profibus')"
+                     " OR da.type IN ('plc', 'hmi', 'io_module', 'drive') OR db_.type IN ('plc', 'hmi', 'io_module', 'drive'))")
+    if site_id:                                                             # Kabel, von denen mindestens ein Ende am Standort liegt
+        where.append("(la.site_id = ? OR lb.site_id = ?)"); args += [site_id, site_id]
     if q:
         where.append("(c.cable_label LIKE ? OR c.note LIKE ? OR c.measurement_ref LIKE ?)")
         args += [f"%{q}%", f"%{q}%", f"%{q}%"]
@@ -609,17 +633,42 @@ def list_cables(
     rows = db.rows(
         f"""SELECT c.*,
                    pa.name AS port_a_name, da.hostname AS device_a_hostname, da.id AS device_a_id,
-                   pb.name AS port_b_name, db_.hostname AS device_b_hostname, db_.id AS device_b_id
+                   pb.name AS port_b_name, db_.hostname AS device_b_hostname, db_.id AS device_b_id,
+                   cb.name AS bundle_name, sa.code AS site_a_code, sb.code AS site_b_code,
+                   (SELECT COUNT(*) FROM journal_entries j WHERE j.object_type = 'cable' AND j.object_id = c.id) AS journal_count
             FROM cables c
+            LEFT JOIN cable_bundles cb ON cb.id = c.bundle_id
             JOIN ports pa ON pa.id = c.port_a_id
             JOIN devices da ON da.id = pa.device_id
             JOIN ports pb ON pb.id = c.port_b_id
             JOIN devices db_ ON db_.id = pb.device_id
+            LEFT JOIN locations la ON la.id = da.location_id LEFT JOIN sites sa ON sa.id = la.site_id
+            LEFT JOIN locations lb ON lb.id = db_.location_id LEFT JOIN sites sb ON sb.id = lb.site_id
             {w}
             ORDER BY c.cable_label COLLATE NOCASE, c.id""",
         tuple(args),
     )
-    return [_cable_out(r) for r in rows]
+    return [{**_cable_out(r), "journal_count": r["journal_count"], "site_a": r["site_a_code"] or "", "site_b": r["site_b_code"] or ""} for r in rows]
+
+
+@router.get("/cables/export.csv")
+def export_cables_csv(fixed: bool = True, site_id: Optional[int] = None, me: Principal = Depends(current_principal)):
+    """Kabelliste als CSV (Standard: nur Bündel und feste Kabel, ohne Patchkabel)."""
+    import csv, io
+    from fastapi.responses import Response
+    def cell(x):
+        x = "" if x is None else str(x)
+        return "'" + x if x[:1] in ("=", "+", "-", "@") else x
+    buf = io.StringIO()
+    w = csv.writer(buf, delimiter=";")
+    w.writerow(["Standort A", "Standort B", "Kabel", "Bündel", "Typ", "Aufbau", "Fasern/Adern", "Länge (m)", "Farbe", "Von Gerät", "Von Port", "Nach Gerät", "Nach Port", "Installiert", "Messung", "Messprotokoll", "Vorläufig", "Notiz"])
+    for c in list_cables(fixed=fixed or None, site_id=site_id, me=me):
+        m = {None: "", True: "ok", False: "nicht ok"}[c["measurement_ok"]]
+        w.writerow([cell(x) for x in (c["site_a"], c["site_b"], c["cable_label"], c["bundle_name"] or "", c["cable_type"], c["spec"], c["fiber_count"], c["length_m"], c["color"],
+                                      c["port_a"]["device_hostname"], c["port_a"]["name"], c["port_b"]["device_hostname"], c["port_b"]["name"],
+                                      c["installed_at"], m, c["measurement_ref"], "ja" if c["provisional"] else "", c["note"])])
+    name = "kabelliste" + (f"-{site_id}" if site_id else "")
+    return Response("﻿" + buf.getvalue(), media_type="text/csv; charset=utf-8", headers={"Content-Disposition": f'attachment; filename="{name}.csv"'})
 
 
 def _cable_out(c: dict) -> dict:
@@ -634,6 +683,8 @@ def _cable_out(c: dict) -> dict:
         "measurement_ref": c["measurement_ref"],
         "measurement_ok": None if c["measurement_ok"] is None else bool(c["measurement_ok"]),
         "note": c["note"],
+        "spec": spec_text(c.get("parallel_count"), c.get("core_count"), c.get("cross_section_mm2")),
+        "parallel_count": c.get("parallel_count"), "core_count": c.get("core_count"), "cross_section_mm2": c.get("cross_section_mm2"),
         "provisional": bool(c.get("provisional")),
         "created_by": c["created_by"],
         "created_at": c["created_at"],
@@ -642,6 +693,8 @@ def _cable_out(c: dict) -> dict:
         "port_b": {"id": c["port_b_id"], "name": c["port_b_name"],
                    "device_id": c["device_b_id"], "device_hostname": c["device_b_hostname"]},
         "workorder_id": c.get("workorder_id"),
+        "bundle_id": c.get("bundle_id"),
+        "bundle_name": c.get("bundle_name"),
     }
 
 
@@ -656,19 +709,20 @@ def update_cable(cid: int, body: CableIn, me: Principal = Depends(require_writer
     body.cable_type = check_cable_type(body.cable_type)
     db.execute(
         """UPDATE cables SET cable_label=?, cable_type=?, fiber_count=?, length_m=?, color=?,
-                             installed_at=?, measurement_ref=?, measurement_ok=?, note=?,
+                             installed_at=?, measurement_ref=?, measurement_ok=?, note=?, parallel_count=?, core_count=?, cross_section_mm2=?,
                              provisional=COALESCE(?, provisional) WHERE id=?""",
         (body.cable_label.strip(), body.cable_type, body.fiber_count, body.length_m,
          body.color.strip(), body.installed_at, body.measurement_ref.strip(),
          None if body.measurement_ok is None else int(body.measurement_ok),
-         body.note.strip(), None if body.provisional is None else int(body.provisional), cid),
+         body.note.strip(), body.parallel_count, body.core_count, body.cross_section_mm2, None if body.provisional is None else int(body.provisional), cid),
     )
     audit.log(me.name, "cable.update", "cable", cid, body.cable_label)
     row = db.row(
         """SELECT c.*,
                   pa.name AS port_a_name, da.hostname AS device_a_hostname, da.id AS device_a_id,
-                  pb.name AS port_b_name, db_.hostname AS device_b_hostname, db_.id AS device_b_id
-           FROM cables c
+                  pb.name AS port_b_name, db_.hostname AS device_b_hostname, db_.id AS device_b_id,
+                  cb.name AS bundle_name
+           FROM cables c LEFT JOIN cable_bundles cb ON cb.id = c.bundle_id
            JOIN ports pa ON pa.id = c.port_a_id JOIN devices da ON da.id = pa.device_id
            JOIN ports pb ON pb.id = c.port_b_id JOIN devices db_ ON db_.id = pb.device_id
            WHERE c.id = ?""", (cid,))
@@ -698,13 +752,14 @@ def set_cable(pid: int, body: CableIn, me: Principal = Depends(require_writer)):
         a, b = (pid, q["id"]) if pid < q["id"] else (q["id"], pid)
         db.execute(
             """INSERT INTO cables(port_a_id, port_b_id, cable_label, cable_type, fiber_count, length_m,
-                                  color, installed_at, measurement_ref, measurement_ok, note, created_by, created_at)
-               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                                  color, installed_at, measurement_ref, measurement_ok, note, created_by, created_at,
+                                  parallel_count, core_count, cross_section_mm2)
+               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
             (a, b, body.cable_label.strip(), body.cable_type, body.fiber_count, body.length_m,
              body.color.strip(), body.installed_at,
              body.measurement_ref.strip(),
              None if body.measurement_ok is None else int(body.measurement_ok),
-             body.note.strip(), me.name, time.time()),
+             body.note.strip(), me.name, time.time(), body.parallel_count, body.core_count, body.cross_section_mm2),
         )
     audit.log(me.name, "cable.set", "port", pid, f"-> {body.port_b_id} [{body.cable_label}]")
     return _port_with_cable(db.row("SELECT * FROM ports WHERE id = ?", (pid,)))

@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
-from .. import access, audit, checkmk, compare, db, importer, verify, vlancompare
+from .. import access, audit, checkmk, compare, db, importer, netbox_import, verify, vlancompare
 from ..auth import Principal, current_principal, require_master_write
 
 router = APIRouter(prefix="/api/import", tags=["import"])
@@ -126,6 +126,44 @@ async def csv_import(file: UploadFile = File(...), kind: str = Form("devices"), 
     audit.log(me.name, "import.csv", "import", result["run_id"],
               f"{kind} {'Trockenlauf ' if dry_run else ''}{result['stats']} angewendet={result['applied']}")
     return {**result, "mapping": used}
+
+
+@router.post("/netbox")
+async def netbox_upload(files: list[UploadFile] = File(...), dry_run: bool = Form(True), atomic: bool = Form(True),
+                        create_locations: bool = Form(True), type_map: str = Form(""), site_map: str = Form(""), delimiter: str = Form(""),
+                        me: Principal = Depends(require_master_write)):
+    """NetBox-Daten per Datei-Upload (CSV „All data“ oder API-JSON; mehrere Dateien: Geräte, Racks, Gerätetypen, Interfaces, Front-/Rear-Ports, Kabel).
+    Standard: Trockenlauf. ``type_map`` {"Rolle oder Gerätetyp": "strippenwerk-typ"} und ``site_map`` {"NetBox-Standort": "Code"} sind optional (JSON)."""
+    loaded: list[tuple[str, bytes]] = []
+    for f in files:
+        raw = await f.read(MAX_UPLOAD + 1)
+        if len(raw) > MAX_UPLOAD:
+            raise HTTPException(413, f"{f.filename}: Datei zu groß (höchstens 10 MB)")
+        loaded.append((f.filename or "datei", raw))
+    try:
+        maps = []
+        for label, txt in (("type_map", type_map), ("site_map", site_map)):
+            m = json.loads(txt) if txt.strip() else {}
+            if not isinstance(m, dict):
+                raise ValueError(f"{label} muss ein JSON-Objekt sein")
+            maps.append(m)
+        bad = [v for v in maps[0].values() if v not in importer.DEVICE_TYPES]
+        if bad:
+            raise ValueError(f"type_map: ungültiger Typ '{bad[0]}' (erlaubt: {', '.join(importer.DEVICE_TYPES)})")
+        data, info = netbox_import.load_files(loaded, delimiter)
+        if "devices" not in data:
+            raise ValueError("Keine Geräte-Datei erkannt (Spalten name, device_type, role, site …) – ohne Geräte gibt es nichts zu importieren")
+        codes = {}
+        for s in db.rows("SELECT code, name FROM sites"):
+            codes[s["name"].strip().lower()] = s["code"]
+            codes[s["code"].strip().lower()] = s["code"]
+        plan = netbox_import.Plan(data, maps[0], maps[1], codes)
+    except (ValueError, json.JSONDecodeError) as e:
+        raise HTTPException(400, str(e))
+    result = importer.run(plan.records, "netbox", me.name, dry_run, atomic, create_locations, post=plan.post(me.name))
+    audit.log(me.name, "import.netbox", "import", result["run_id"],
+              f"{'Trockenlauf ' if dry_run else ''}{result['stats']} Dateien={len(info)} angewendet={result['applied']}")
+    return {**result, "files": info}
 
 
 @router.post("/json")

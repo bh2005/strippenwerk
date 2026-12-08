@@ -19,6 +19,7 @@ from .. import absences, access, audit, cablelog, db, notifications, openplan, p
 from . import siptrunks, wan
 from ..auth import Principal, current_principal
 from .catalog import check_cable_type
+from ..cablespec import spec_text
 from ..schemas import (PRIORITIES, WORKITEM_ACTIONS, WORKITEM_STATUSES,
                        WORKORDER_STATUSES, WorkItemExec, WorkItemIn, WorkOrderIn)
 
@@ -373,6 +374,8 @@ def _item_out(item: dict) -> dict:
         "cable_label":  item["cable_label"],
         "cable_type":   item["cable_type"],
         "fiber_count":  item["fiber_count"],
+        "parallel_count": item["parallel_count"], "core_count": item["core_count"], "cross_section_mm2": item["cross_section_mm2"],
+        "spec":         spec_text(item["parallel_count"], item["core_count"], item["cross_section_mm2"]),
         "length_m":     item["length_m"],
         "color":        item["color"],
         "note":         item["note"],
@@ -488,10 +491,11 @@ def _apply_workorder(w: dict, me: Principal) -> None:
             db.execute(
                 """INSERT INTO cables(port_a_id, port_b_id, cable_label, cable_type, fiber_count, length_m,
                                       color, installed_at, measurement_ref, measurement_ok, note,
-                                      created_by, created_at, workorder_id)
-                   VALUES (?,?,?,?,?,?,?,NULL,'',NULL,?,?,?,?)""",
+                                      created_by, created_at, workorder_id, bundle_id, parallel_count, core_count, cross_section_mm2)
+                   VALUES (?,?,?,?,?,?,?,NULL,'',NULL,?,?,?,?,?,?,?,?)""",
                 (lo, hi, item["cable_label"], item["cable_type"], item["fiber_count"], item["length_m"],
-                 item["color"], item["note"], me.name, time.time(), w["id"]),
+                 item["color"], item["note"], me.name, time.time(), w["id"], item["bundle_id"],
+                 item["parallel_count"], item["core_count"], item["cross_section_mm2"]),
             )
 
         elif action.startswith("wan_"):
@@ -520,10 +524,11 @@ def _apply_workorder(w: dict, me: Principal) -> None:
             db.execute(
                 """INSERT INTO cables(port_a_id, port_b_id, cable_label, cable_type, fiber_count, length_m,
                                       color, installed_at, measurement_ref, measurement_ok, note,
-                                      created_by, created_at, workorder_id)
-                   VALUES (?,?,?,?,?,?,?,NULL,'',NULL,?,?,?,?)""",
+                                      created_by, created_at, workorder_id, parallel_count, core_count, cross_section_mm2)
+                   VALUES (?,?,?,?,?,?,?,NULL,'',NULL,?,?,?,?,?,?,?)""",
                 (lo, hi, item["cable_label"], item["cable_type"], item["fiber_count"], item["length_m"],
-                 item["color"], item["note"], me.name, time.time(), w["id"]),
+                 item["color"], item["note"], me.name, time.time(), w["id"],
+                 item["parallel_count"], item["core_count"], item["cross_section_mm2"]),
             )
 
         if item["cfg"] and item["cfg_port_id"] and action in ("connect", "move", "configure"):
@@ -712,12 +717,12 @@ def add_item(wid: int, body: WorkItemIn, me: Principal = Depends(current_princip
     iid = db.execute(
         """INSERT INTO workitems(workorder_id, action, device_id, port_a_id, port_b_id, old_port_b_id,
                                   cable_label, cable_type, fiber_count, length_m, color, note, idx, wan_link_id, wan_patch, cfg, cfg_port_id,
-                                  sip_trunk_id)
-           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                                  sip_trunk_id, parallel_count, core_count, cross_section_mm2)
+           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
         (wid, body.action, body.device_id, body.port_a_id, body.port_b_id, body.old_port_b_id,
          body.cable_label.strip(), body.cable_type, body.fiber_count, body.length_m,
          body.color.strip(), body.note.strip(), body.idx, body.wan_link_id if body.action.startswith("wan_") else None, wan_patch, cfg, cfg_port,
-         body.sip_trunk_id if body.action.startswith("trunk_") else None),
+         body.sip_trunk_id if body.action.startswith("trunk_") else None, body.parallel_count, body.core_count, body.cross_section_mm2),
     )
     db.execute("UPDATE workorders SET updated_at = ? WHERE id = ?", (time.time(), wid))
     audit.log(me.name, "workitem.add", "workorder", wid, f"item {iid}")
@@ -743,11 +748,12 @@ def update_item(wid: int, iid: int, body: WorkItemIn, me: Principal = Depends(cu
     db.execute(
         """UPDATE workitems SET action=?, device_id=?, port_a_id=?, port_b_id=?, old_port_b_id=?,
                                 cable_label=?, cable_type=?, fiber_count=?, length_m=?,
-                                color=?, note=?, idx=?, wan_link_id=?, wan_patch=?, cfg=?, cfg_port_id=?, sip_trunk_id=? WHERE id=?""",
+                                color=?, note=?, idx=?, wan_link_id=?, wan_patch=?, cfg=?, cfg_port_id=?, sip_trunk_id=?,
+                                parallel_count=?, core_count=?, cross_section_mm2=? WHERE id=?""",
         (body.action, body.device_id, body.port_a_id, body.port_b_id, body.old_port_b_id,
          body.cable_label.strip(), body.cable_type, body.fiber_count, body.length_m,
          body.color.strip(), body.note.strip(), body.idx, body.wan_link_id if body.action.startswith("wan_") else None, wan_patch, cfg, cfg_port,
-         body.sip_trunk_id if body.action.startswith("trunk_") else None, iid),
+         body.sip_trunk_id if body.action.startswith("trunk_") else None, body.parallel_count, body.core_count, body.cross_section_mm2, iid),
     )
     db.execute("UPDATE workorders SET updated_at = ? WHERE id = ?", (time.time(), wid))
     audit.log(me.name, "workitem.update", "workorder", wid, f"item {iid}")

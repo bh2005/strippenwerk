@@ -194,7 +194,7 @@ const absenceFor = ref(null)
 const tabs = globalAdmin ? [['users', t('Benutzer')], ['tokens', t('API-Zugänge')], ['ldap', 'AD / LDAP'], ['tls', t('Zertifikat (ACME)')], ['backup', t('Sicherung')], ['mail', t('E-Mail')], ['checkmk', 'Checkmk'], ['openplan', 'OpenPlan'], ['audit', 'Audit-Log'], ['releases', t('Releases')]] : [['users', t('Benutzer')]]
 const sites = ref([])
 const siteChoices = () => globalAdmin ? sites.value : sites.value.filter(s => siteAdminIds().includes(s.id))
-const AREAS = [['wan', 'WAN', 'WAN-Verbindungen, Provider-Verträge'], ['telephony', 'Telefonie', 'SIP-Trunks, Rufnummern']]
+const AREAS = [['wan', 'WAN', 'WAN-Verbindungen, Provider-Verträge'], ['telephony', 'Telefonie', 'SIP-Trunks, Rufnummern'], ['energy', 'Energie', 'Einspeisungen, Verteiler, Starkstromkabel'], ['ot', 'OT / Anlagennetz', 'Steuerungen, Antriebe, Industrie-Kabel']]
 const areaLabel = a => t((AREAS.find(x => x[0] === a) || [a, a])[1])
 const scopeText = s => `${roleLabel(s.role)} @ ${s.site_code}`
 const tab = ref('users')

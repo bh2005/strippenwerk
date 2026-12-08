@@ -1,30 +1,50 @@
 # Strippenwerk
 
-Verwaltung und Planung von **Verkabelung/Patchungen** (Switchport ↔ Patchfeld ↔ Dose ↔ Endgerät) im Browser.
-Schlank (ein Container: FastAPI + SQLite, Vue 3 + Tailwind), deutsche Oberfläche.
+Verwaltung und Planung von **Verkabelung und Patchungen** im Browser: vom Switchport über Patchfeld und Dose bis zum Endgerät, dazu Starkstrom,
+Anlagennetz, WAN und Telefonie. Schlank gebaut (ein Container: FastAPI + SQLite, Vue 3 + Tailwind), deutsche Oberfläche mit englischer Übersetzung.
 
-**Schwerpunkt ist der Ablauf, nicht die Bestandsliste:** Patchauftrag planen → freigeben → ausführen → bestätigen, mit Historie.
-Per **Soll/Ist-Abgleich** (LLDP/CDP aus Checkmk) wird geprüft, ob die dokumentierte Verbindung wirklich so steckt. Eine feste Schnittstelle zu
+**Schwerpunkt ist der Ablauf, nicht die Bestandsliste:** Patchauftrag planen → freigeben → ausführen → bestätigen, mit lückenloser Historie.
+Der **Soll/Ist-Abgleich** (LLDP/CDP aus Checkmk) prüft, ob die dokumentierte Verbindung wirklich so steckt. Eine feste Schnittstelle zu
 [OpenPlan](https://github.com/bh2005/openplan) verbindet Patchaufträge mit der Projektplanung.
 
-> **Stand:** Etappen 1–3 des [Konzepts](docs/konzept.md) sind umgesetzt, aus Etappe 4 die Beschriftungsetiketten; 267 Backend-Tests.
-> Offene Ideen: [Ideen.md](Ideen.md).
+> **Stand:** Version 0.31.0, 407 Backend-Tests. Etappen 1–3 des [Konzepts](docs/konzept.md) sind umgesetzt, dazu große Teile von Etappe 4.
+> Änderungen je Version: `backend/app/CHANGELOG.md` (auch in der Verwaltung unter „Releases“). Offene Ideen: [Ideen.md](Ideen.md).
 
 ## Funktionen
 
 **Bestand**
-- Standorte, Gebäude/Etagen/Räume, Racks mit Höheneinheiten (vorne/hinten, hochkant, Hutschiene), Rack-Ansicht
-- Geräte mit Ports, Patchfelder mit Vorder-/Rückseite, Dosen; Gerätekatalog und Assistenten (Gerät, Kabel, Massenverkabelung, Standort)
-- **Import** aus Checkmk (Inventar inkl. LLDP/CDP-Nachbarn, per Skript), CSV (mit Spaltenzuordnung), JSON und API – Trockenlauf, atomar, idempotent
-- WAN-Leitungsverzeichnis (Provider, Leitungs-ID, Bandbreite, Vertrag)
+- Standorte, Gebäude/Etagen/Räume, **Racks und Schränke** mit Höheneinheiten (vorne/hinten, hochkant, Hutschiene), Rack-Ansicht, HE-Reservierungen;
+  Katalog gängiger Gehäuse (z. B. Rittal) mit Maßen
+- Geräte mit Ports, Patchfelder mit Vorder-/Rückseite, Dosen, Cluster (z. B. HA-Paare); **Gerätekatalog** mit Port-Vorlagen, je Gerätetyp ein generisches
+  Gerät, Industrie-Vorlagen (SPS, Frequenzumrichter, Netzteile, Sicherungen) mit Klemmen
+- Assistenten für Gerät, Kabel, Massenverkabelung und Standort; **Autorouting** plant fehlende Patchungen zwischen zwei Ports
+- **Import** aus Checkmk (Inventar inkl. LLDP/CDP-Nachbarn, per Skript), **NetBox** (Datei-Upload: Geräte, Racks, Ports, Kabel – [docs/netbox-import.md](docs/netbox-import.md)), CSV (mit Spaltenzuordnung), JSON und API – Trockenlauf, atomar, idempotent
+- **Journal:** Notizen mit Art (Info, Erfolg, Warnung, Fehler), Autor und Zeit an Geräten, Locations und Kabeln
+- VLAN-Katalog und Portprofile (Dokumentation der Port-Konfiguration, mit Historie)
+
+**Kabel und Strecken**
 - **Verbindungs-Historie:** jede Verbindung mit Zeitraum, wer/welcher Auftrag sie hergestellt und getrennt hat
 - **Zeitreise:** Stand der Verkabelung zu einem Zeitpunkt, Vergleich zweier Zeitpunkte (neu, entfernt, umgesteckt, zwischenzeitlich)
-- **Pfad-Tracer:** ganze Strecke über Patchfelder und Dosen als Grafik, mit Kabelfarben und LLDP-Abgleich der Enden – auch für einen früheren Zeitpunkt
-- **Kapazität:** freie/belegte/verplante/reservierte Ports je Kategorie und freie HE je Rack, Engpässe unter einer Schwelle
+- **Pfad-Tracer und Strecken-Editor:** ganze Strecke über Patchfelder und Dosen als Grafik, mit Kabelfarben und LLDP-Abgleich der Enden; Stationen einfügen und entfernen
+- **Kabelliste:** Bündel und fest verlegte Kabel (ohne Patchkabel) mit Aufbau, Länge, Messung und Journal; Filter nach Kabelart und **Standort**,
+  Gruppierung nach Standort, CSV-Export
+- **Kabelbündel:** Trunks und Leerrohre gruppieren; Zuordnung in der Bündel-Ansicht oder direkt in der Massenverkabelung
+- **Starkstromkabel** mit Aufbau als Zahlen, z. B. `3x (1×300 mm²)` (parallel, Adern, Querschnitt)
+- **Kapazität:** freie/belegte/verplante/reservierte Ports je Kategorie und freie HE je Rack, Engpässe unter einer Schwelle; für Energie zusätzlich kVA
 - **Port-Reservierungen:** Ports für Projekte freihalten; doppelt verplante Ports lösen eine Rückfrage aus
+- **Aufräumen:** vorläufige Kabel, tote Patchungen, abgelaufene Reservierungen, liegengebliebene Aufträge
+
+**Sonderbereiche** (Menü „Netze“; nur für ausdrücklich freigegebene Benutzer und API-Zugänge sowie globale Administratoren)
+- **WAN:** Leitungsverzeichnis mit Provider, Leitungs-ID, Bandbreite, Vertrag
+- **Telefonie:** SIP-Trunks, Kanäle, Rufnummern, SBC und TK-Anlage; Einrichten, Ändern und Kündigen laufen als Positionen in Patchaufträgen
+- **Energie:** Transformatoren, Verteiler, Sicherungen, USV, PDU und Starkstromkabel; **Leistungsplanung in kVA** (Nennleistung des Trafos gegen die geplante
+  Last der angeschlossenen Verteiler, Restleistung je Speisepunkt)
+- **OT / Anlagennetz:** Steuerungen, Bedienpanels, I/O-Module, Antriebe und Industrie-Verkabelung (PROFINET, PROFIBUS)
+- **Schreibsperre:** Änderungen an Energie- und OT-Geräten und an ihren Kabeln sind im ganzen System – Oberfläche, API, Assistenten, Aufträge, Importe –
+  nur mit der jeweiligen Freigabe möglich (Datenbank-Trigger, Antwort 403). Wer nur Netzwerkports pflegt, kann so keine Trafo-Abgänge oder SPS umstecken.
 
 **Ablauf**
-- **Patchaufträge** (herstellen, trennen, umstecken, Gerät ein-/ausbauen, WAN) mit Konfliktprüfung, automatischem Rückbau-Auftrag bei belegten Ports und Historie
+- **Patchaufträge** (herstellen, trennen, umstecken, Gerät ein-/ausbauen, WAN, SIP-Trunk) mit Konfliktprüfung, automatischem Rückbau-Auftrag bei belegten Ports und Historie
 - **Vier-Augen-Prinzip:** wer anlegt/einreicht, gibt nicht frei; wer ausführt, bestätigt nicht – Administratoren können mit Begründung übersteuern (Audit-Log)
 - **Arbeitsanweisung als PDF** (nach Ort gruppiert, Höheneinheit, Abhak-Kästchen, Unterschriftenfeld, QR-Code), CSV, Patchliste über mehrere Aufträge, Versand per E-Mail
 - **Kabeletiketten mit QR-Code** (Band 12/19/24 mm, A4-Bögen); der Code führt zur Kabelseite – auch vor der Bestätigung und nach dem Umstecken
@@ -33,10 +53,10 @@ Per **Soll/Ist-Abgleich** (LLDP/CDP aus Checkmk) wird geprüft, ob die dokumenti
 - **OpenPlan:** Aufträge als Vorgänge im Projektplan, Status- und Fortschrittsabgleich, Webhook zurück ([docs/openplan.md](docs/openplan.md))
 
 **Verwaltung**
-- Benutzer und Rollen (Administrator, Planer, Freigeber, Techniker, Betrachter), auch je Standort; lokal und AD/LDAP
-- API-Zugänge (Tokens), Audit-Log, E-Mail (SMTP), Server-Zertifikat per ACME
+- Benutzer und Rollen (Administrator, Planer, Freigeber, Techniker, Betrachter), auch je Standort; lokal und AD/LDAP; Sonderbereiche je Benutzer oder API-Zugang freischaltbar
+- API-Zugänge (Tokens), Audit-Log mit Suche und Filtern, E-Mail (SMTP), Server-Zertifikat per ACME
 - **Sicherung und Wiederherstellung** (täglich automatisch, Download, Wiederherstellen mit Prüfung)
-- Hilfe-Panel (`F1`), Handbuch, Schnellsuche (`Strg+K`), Dark Mode
+- Hilfe-Panel (`F1`), Handbuch, Schnellsuche (`Strg+K`), Dark Mode, Sidebar mit gruppierten, einklappbaren Menüs
 
 ## Betrieb mit Docker
 
@@ -93,6 +113,7 @@ und baut die Oberfläche.
 - [docs/workflows/](docs/workflows/README.md) – Abläufe mit Beispielen: Soll/Ist-Abgleich, Checkmk-Anbindung, Verbindungs-Historie, Releases
 - [docs/checkmk-import.md](docs/checkmk-import.md) – Import aus Checkmk
 - [docs/openplan.md](docs/openplan.md) – Anbindung an OpenPlan
+- [docs/netbox-vergleich.md](docs/netbox-vergleich.md) – Vergleich mit NetBox: was übernommen wurde und was bewusst nicht
 - [Ideen.md](Ideen.md) – umgesetzte und offene Ideen
 - In der Anwendung: Hilfe-Panel (`F1`) und Handbuch
 

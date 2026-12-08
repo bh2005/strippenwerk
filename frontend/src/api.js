@@ -65,7 +65,7 @@ export function errText(e, fallback = 'Fehler') {
 /** Rückfrage-Antwort des Servers („Port belegt“, „HE belegt“): liefert {code, message, conflicts} oder null. */
 export function conflictOf(e) {
   const d = e?.response?.data?.detail
-  return e?.response?.status === 409 && d && typeof d === 'object' && ['port_busy', 'slot_busy', 'port_reserved'].includes(d.code) ? { ...d, message: tApi(d.message) } : null
+  return e?.response?.status === 409 && d && typeof d === 'object' && ['port_busy', 'slot_busy', 'port_reserved', 'rack_reserved'].includes(d.code) ? { ...d, message: tApi(d.message) } : null
 }
 
 const get  = (url, params) => http.get(url, { params }).then(r => r.data)
@@ -137,6 +137,10 @@ export const api = {
   setPortConfig:    (id, b) => put(`/api/ports/${id}/config`, b),
   portConfigHistory: id => get(`/api/ports/${id}/config-history`),
   reservePorts:        body => post('/api/reservations', body),
+  rackReservations:    params => get('/api/rack-reservations', params),
+  createRackReservation: body => post('/api/rack-reservations', body),
+  updateRackReservation: (id, body) => put(`/api/rack-reservations/${id}`, body),
+  deleteRackReservation: id => del(`/api/rack-reservations/${id}`),
   updateReservation:   (id, body) => put(`/api/reservations/${id}`, body),
   releaseReservation:  id => del(`/api/reservations/${id}`),
   releaseReservations: ids => post('/api/reservations/release', { ids }),
@@ -149,6 +153,13 @@ export const api = {
   workplaceWizard:  b => post('/api/wizards/workplace', b),
   portList:         spec => post('/api/wizards/port-list', spec),
   bulkCables:       b => post('/api/wizards/bulk-cables', b),
+  bundles:          () => get('/api/bundles'),
+  bundle:           id => get(`/api/bundles/${id}`),
+  createBundle:     b => post('/api/bundles', b),
+  updateBundle:     (id, b) => put(`/api/bundles/${id}`, b),
+  deleteBundle:     id => del(`/api/bundles/${id}`),
+  addBundleCables:  (id, cable_ids) => post(`/api/bundles/${id}/cables`, { cable_ids }),
+  removeBundleCables: (id, cable_ids) => post(`/api/bundles/${id}/cables/remove`, { cable_ids }),
   bulkParse:        text => post('/api/wizards/bulk-cables/parse', { text }),
   bulkItems:        (wid, b) => post(`/api/workorders/${wid}/items/bulk`, b),
   exportWorkorder:  id => http.get(`/api/workorders/${id}/export`, { responseType: 'blob' }).then(r => r.data),
@@ -160,6 +171,18 @@ export const api = {
   siteWizard:       b => post('/api/wizards/site', b),
 
   // Katalog: Kabelarten und Gerätemodelle
+  energyEquipment:  params => get('/api/energy/equipment', params),
+  energyCables:     params => get('/api/energy/cables', params),
+  otEquipment:      params => get('/api/ot/equipment', params),
+  otCables:         params => get('/api/ot/cables', params),
+  energyCapacity:   params => get('/api/energy/capacity', params),
+  journal:          (object_type, object_id) => get('/api/journal', { object_type, object_id }),
+  addJournal:       b => post('/api/journal', b),
+  deleteJournal:    id => del(`/api/journal/${id}`),
+  enclosureModels:  params => get('/api/enclosure-models', params),
+  createEnclosure:  b => post('/api/enclosure-models', b),
+  updateEnclosure:  (id, b) => put(`/api/enclosure-models/${id}`, b),
+  deleteEnclosure:  id => del(`/api/enclosure-models/${id}`),
   cableTypes:       all => get('/api/cable-types', all ? { all: true } : {}),
   createCableType:  b => post('/api/cable-types', b),
   updateCableType:  (id, b) => put(`/api/cable-types/${id}`, b),
@@ -239,6 +262,14 @@ export const api = {
     return post('/api/import/csv', f)
   },
   jsonImport:     b => post('/api/import/json', b),
+  netboxImport:   (files, opts) => {
+    const f = new FormData()
+    for (const x of files) f.append('files', x)
+    f.append('dry_run', String(opts.dry_run)); f.append('atomic', String(opts.atomic)); f.append('create_locations', String(opts.create_locations))
+    if (opts.type_map) f.append('type_map', opts.type_map)
+    if (opts.site_map) f.append('site_map', opts.site_map)
+    return post('/api/import/netbox', f)
+  },
   importRuns:     () => get('/api/import/runs'),
 
   // Verwaltung

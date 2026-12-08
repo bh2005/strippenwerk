@@ -10,7 +10,7 @@ export function loadCheckmk(force = false) {
   return loaded
 }
 
-const PASSIVE = ['patchpanel', 'outlet', 'cable_mgmt', 'blank_panel', 'shelf', 'power_supply']
+const PASSIVE = ['patchpanel', 'outlet', 'cable_mgmt', 'blank_panel', 'shelf', 'power_supply', 'fuse', 'transformer', 'distribution']
 
 // Adresse der Host-Ansicht oder '' (nicht eingerichtet, passives Gerät, bzw. nicht aus Checkmk importiert und „nur importierte“ gewählt)
 export function checkmkUrl(device) {

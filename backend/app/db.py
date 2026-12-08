@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import contextlib
+import contextvars
 import os
 import sqlite3
 import threading
@@ -12,6 +13,13 @@ from typing import Iterator, Optional
 from .config import settings
 
 _lock = threading.RLock()
+
+# Energie-Sperre: wird pro Anfrage von der Middleware gesetzt (True = Schreibzugriff auf Energie-Objekte verboten).
+# Außerhalb einer Anfrage (Start, Migrationen, Hintergrundjobs, Tests) bleibt der Standard False -> nichts wird gesperrt.
+energy_blocked_var: contextvars.ContextVar[bool] = contextvars.ContextVar("energy_blocked", default=False)
+ot_blocked_var: contextvars.ContextVar[bool] = contextvars.ContextVar("ot_blocked", default=False)
+OT_MSG = "Änderungen an Steuerungen, Antrieben, Bedienpanels und I/O-Modulen erfordern die Freigabe für den Bereich OT / Anlagennetz"
+ENERGY_MSG = "Änderungen an Energie-Einrichtungen und Starkstromkabeln erfordern die Freigabe für den Bereich Energie"
 MIGRATIONS_DIR = Path(__file__).resolve().parent.parent / "migrations"
 
 
@@ -26,9 +34,19 @@ def conn() -> Iterator[sqlite3.Connection]:
     c = sqlite3.connect(db_path(), timeout=15)
     c.row_factory = sqlite3.Row
     c.execute("PRAGMA foreign_keys = ON")
+    c.create_function("energy_blocked", 0, lambda: 1 if energy_blocked_var.get() else 0)
+    c.create_function("ot_blocked", 0, lambda: 1 if ot_blocked_var.get() else 0)
     try:
         with c:
             yield c
+    except sqlite3.IntegrityError as e:
+        if "ENERGY_FORBIDDEN" in str(e):
+            from fastapi import HTTPException
+            raise HTTPException(403, ENERGY_MSG) from None
+        if "OT_FORBIDDEN" in str(e):
+            from fastapi import HTTPException
+            raise HTTPException(403, OT_MSG) from None
+        raise
     finally:
         c.close()
 

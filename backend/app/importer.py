@@ -297,7 +297,7 @@ def _apply_one(c: sqlite3.Connection, rec: dict, source: str, create_locations: 
 
 
 def run(records: list[dict], source: str, actor: str = "", dry_run: bool = False, atomic: bool = True,
-        create_locations: bool = True) -> dict:
+        create_locations: bool = True, post=None) -> dict:
     """Wendet Geräte-Datensätze an. Rückgabe: {run_id, dry_run, applied, stats, items}."""
     started = time.time()
     items: list[dict] = []
@@ -315,6 +315,7 @@ def run(records: list[dict], source: str, actor: str = "", dry_run: bool = False
             normalized.append((i, None, str(e)))
 
     applied = False
+    extra = None
     with db._lock:
         try:
             with db.conn() as c:
@@ -333,7 +334,15 @@ def run(records: list[dict], source: str, actor: str = "", dry_run: bool = False
                     except (ValueError, sqlite3.IntegrityError) as e:
                         c.execute("ROLLBACK TO rec"); c.execute("RELEASE rec")
                         stats["errors"] += 1
-                        items.append({"row": i, "hostname": n["hostname"], "outcome": "error", "message": str(e)})
+                        msg = str(e)
+                        if "ENERGY_FORBIDDEN" in msg:
+                            msg = db.ENERGY_MSG
+                        elif "OT_FORBIDDEN" in msg:
+                            msg = db.OT_MSG
+                        items.append({"row": i, "hostname": n["hostname"], "outcome": "error", "message": msg})
+                if post is not None:                   # Nachbearbeitung in derselben Transaktion (z. B. NetBox: Racks, Kabel)
+                    extra = post(c, started)
+                    stats["errors"] += int(extra.get("errors", 0))
                 if dry_run or (atomic and stats["errors"]):
                     raise _Rollback()
                 applied = True
@@ -345,5 +354,8 @@ def run(records: list[dict], source: str, actor: str = "", dry_run: bool = False
     import json as _json
     run_id = db.execute("INSERT INTO import_runs(source, started_at, finished_at, dry_run, actor, stats, log) VALUES (?,?,?,?,?,?,?)",
                         (source, started, time.time(), 1 if dry_run else 0, actor, _json.dumps({**stats, "applied": applied}), log))
-    return {"run_id": run_id, "dry_run": dry_run, "applied": applied, "atomic": atomic, "stats": stats,
-            "items": items[:MAX_ITEMS_IN_RESULT], "truncated": len(items) > MAX_ITEMS_IN_RESULT}
+    out = {"run_id": run_id, "dry_run": dry_run, "applied": applied, "atomic": atomic, "stats": stats,
+           "items": items[:MAX_ITEMS_IN_RESULT], "truncated": len(items) > MAX_ITEMS_IN_RESULT}
+    if extra is not None:
+        out["extra"] = extra
+    return out

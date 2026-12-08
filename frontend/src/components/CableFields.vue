@@ -6,6 +6,11 @@
         <select v-model="f.cable_type" :class="inp"><option v-for="t in cableTypes" :key="t.name" :value="t.name">{{ t.name }}</option></select></div>
       <div v-if="countLabel(f.cable_type)"><label :class="lbl">{{ countLabel(f.cable_type) }}</label>
         <input v-model.number="f.fiber_count" type="number" min="1" :class="inp" placeholder="z.B. 4" /></div>
+      <div class="col-span-2 grid grid-cols-3 gap-3">
+        <div><label :class="lbl">{{ $t('Anzahl parallel') }}</label><input v-model.number="f.parallel_count" type="number" min="1" :class="inp" placeholder="z.B. 3" /></div>
+        <div><label :class="lbl">{{ $t('Adern je Kabel') }}</label><input v-model.number="f.core_count" type="number" min="1" :class="inp" placeholder="z.B. 1" /></div>
+        <div><label :class="lbl">{{ $t('Querschnitt (mm²)') }}</label><input v-model.number="f.cross_section_mm2" type="number" min="0" step="any" :class="inp" placeholder="z.B. 300" /></div>
+      </div>
       <div><label :class="lbl">{{ $t('Länge (m)') }}</label><input v-model.number="f.length_m" type="number" min="0" step="0.5" :class="inp" placeholder="z.B. 15.5" /></div>
       <div><label :class="lbl">{{ $t('Farbe') }}</label><input v-model="f.color" :class="inp" :placeholder="$t('z.B. blau')" /></div>
       <div><label :class="lbl">{{ $t('Verlegt am') }}</label><input v-model="f.installed_at" type="date" :class="inp" /></div>

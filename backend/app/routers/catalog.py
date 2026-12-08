@@ -11,7 +11,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from .. import audit, db
 from ..auth import Principal, current_principal, require_admin, require_master_write
 from ..rackmount import check_mount
-from ..schemas import CABLE_CATEGORIES, DEVICE_TYPES, PORT_MEDIA, CableTypeIn, DeviceModelIn
+from ..schemas import CABLE_CATEGORIES, CONTAINER_KINDS, DEVICE_TYPES, PORT_MEDIA, CableTypeIn, DeviceModelIn, EnclosureModelIn
 
 router = APIRouter(prefix="/api", tags=["katalog"])
 
@@ -183,4 +183,77 @@ def delete_model(mid: int, me: Principal = Depends(require_master_write)):
         raise HTTPException(409, "Das Modell wird von Geräten verwendet und kann nur deaktiviert werden")
     db.execute("DELETE FROM device_models WHERE id = ?", (mid,))
     audit.log(me.name, "model.delete", "device_model", mid, f"{r['vendor']} {r['model']}")
+    return {"ok": True}
+
+
+# ── Gehäuse (Racks, Wandgehäuse, Schaltschränke) ───────────────────────────────
+
+def _enclosure_out(r: dict) -> dict:
+    r = dict(r)
+    r["active"] = bool(r["active"])
+    r["builtin"] = bool(r["builtin"])
+    dims = [r["width_mm"], r["height_mm"], r["depth_mm"]]
+    r["dimensions"] = "×".join(str(x) for x in dims) + " mm" if all(dims) else ""
+    r["label"] = " ".join(x for x in (r["vendor"], r["model"]) if x)
+    return r
+
+
+def _check_enclosure(body: EnclosureModelIn) -> None:
+    if body.kind not in CONTAINER_KINDS:
+        raise HTTPException(400, f"Art '{body.kind}' ist ungültig (erlaubt: {', '.join(CONTAINER_KINDS)})")
+    if body.kind != "cabinet" and not body.rack_units:
+        raise HTTPException(400, "Racks und Wandgehäuse brauchen eine Höhe in HE")
+
+
+@router.get("/enclosure-models")
+def list_enclosures(kind: str = "", all: bool = False, _: Principal = Depends(current_principal)):
+    where, args = [], []
+    if kind:
+        where.append("kind = ?"); args.append(kind)
+    if not all:
+        where.append("active = 1")
+    rows = db.rows("SELECT * FROM enclosure_models" + (" WHERE " + " AND ".join(where) if where else "")
+                   + " ORDER BY vendor, series, kind, rack_units, width_mm, depth_mm, model", tuple(args))
+    return [_enclosure_out(r) for r in rows]
+
+
+@router.post("/enclosure-models", status_code=201)
+def create_enclosure(body: EnclosureModelIn, me: Principal = Depends(require_master_write)):
+    _check_enclosure(body)
+    try:
+        mid = db.execute("""INSERT INTO enclosure_models(vendor, series, model, kind, rack_units, width_mm, height_mm, depth_mm, note, active)
+                            VALUES (?,?,?,?,?,?,?,?,?,?)""",
+                         (body.vendor.strip(), body.series.strip(), body.model.strip(), body.kind, body.rack_units, body.width_mm,
+                          body.height_mm, body.depth_mm, body.note.strip(), int(body.active)))
+    except sqlite3.IntegrityError:
+        raise HTTPException(409, "Ein Gehäuse mit diesem Hersteller und Namen gibt es schon")
+    audit.log(me.name, "enclosure.create", "enclosure_model", mid, f"{body.vendor} {body.model}")
+    return _enclosure_out(db.row("SELECT * FROM enclosure_models WHERE id = ?", (mid,)))
+
+
+@router.put("/enclosure-models/{mid}")
+def update_enclosure(mid: int, body: EnclosureModelIn, me: Principal = Depends(require_master_write)):
+    if not db.row("SELECT 1 AS x FROM enclosure_models WHERE id = ?", (mid,)):
+        raise HTTPException(404, "Gehäuse nicht gefunden")
+    _check_enclosure(body)
+    try:
+        db.execute("""UPDATE enclosure_models SET vendor=?, series=?, model=?, kind=?, rack_units=?, width_mm=?, height_mm=?, depth_mm=?, note=?, active=?
+                      WHERE id=?""",
+                   (body.vendor.strip(), body.series.strip(), body.model.strip(), body.kind, body.rack_units, body.width_mm,
+                    body.height_mm, body.depth_mm, body.note.strip(), int(body.active), mid))
+    except sqlite3.IntegrityError:
+        raise HTTPException(409, "Ein Gehäuse mit diesem Hersteller und Namen gibt es schon")
+    audit.log(me.name, "enclosure.update", "enclosure_model", mid, f"{body.vendor} {body.model}")
+    return _enclosure_out(db.row("SELECT * FROM enclosure_models WHERE id = ?", (mid,)))
+
+
+@router.delete("/enclosure-models/{mid}")
+def delete_enclosure(mid: int, me: Principal = Depends(require_master_write)):
+    r = db.row("SELECT * FROM enclosure_models WHERE id = ?", (mid,))
+    if not r:
+        raise HTTPException(404, "Gehäuse nicht gefunden")
+    if r["builtin"]:
+        raise HTTPException(409, "Mitgelieferte Gehäuse lassen sich nur deaktivieren")
+    db.execute("DELETE FROM enclosure_models WHERE id = ?", (mid,))
+    audit.log(me.name, "enclosure.delete", "enclosure_model", mid, f"{r['vendor']} {r['model']}")
     return {"ok": True}

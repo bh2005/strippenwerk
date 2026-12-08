@@ -123,6 +123,7 @@
             <div><label :class="lbl">{{ $t('Kabelnummer') }}</label><input v-model="uplink.cable_label" :class="inp" /></div>
             <div><label :class="lbl">{{ $t('Länge (m)') }}</label><input v-model.number="uplink.length_m" type="number" min="0" step="0.5" :class="inp" /></div>
             <div v-if="countLabel(uplink.cable_type)"><label :class="lbl">{{ countLabel(uplink.cable_type) }}</label><input v-model.number="uplink.fiber_count" type="number" min="1" :class="inp" /></div>
+            <CableSpecInputs :model-value="uplink" :cable-type="uplink.cable_type" />
             <div><label :class="lbl">{{ $t('Farbe') }}</label><input v-model="uplink.color" :class="inp" /></div>
           </div>
         </template>
@@ -148,10 +149,10 @@
 
       <!-- Rückfrage bei Konflikt -->
       <div v-if="conflict" class="rounded-lg border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/20 p-3 space-y-2">
-        <p class="text-sm font-medium text-amber-800 dark:text-amber-300">{{ conflict.code === 'slot_busy' ? $t('Die Höheneinheiten sind belegt') : conflict.code === 'port_reserved' ? $t('Zielport reserviert bzw. schon verplant') : (conflict.conflicts.length > 1 ? $t('{n} Zielports sind belegt', { n: conflict.conflicts.length }) : $t('Der Zielport ist belegt')) }}</p>
+        <p class="text-sm font-medium text-amber-800 dark:text-amber-300">{{ conflict.code === 'slot_busy' ? $t('Die Höheneinheiten sind belegt') : conflict.code === 'rack_reserved' ? $t('Höheneinheiten reserviert') : conflict.code === 'port_reserved' ? $t('Zielport reserviert bzw. schon verplant') : (conflict.conflicts.length > 1 ? $t('{n} Zielports sind belegt', { n: conflict.conflicts.length }) : $t('Der Zielport ist belegt')) }}</p>
         <p class="text-sm text-amber-900 dark:text-amber-200">{{ conflict.message }}</p>
         <div class="flex gap-2">
-          <button :class="btnPrimary" @click="resolveConflict(true)">{{ conflict.code === 'port_reserved' ? $t('Ja, trotzdem verwenden') : $t('Ja, zurückbauen') }}</button>
+          <button :class="btnPrimary" @click="resolveConflict(true)">{{ ['port_reserved', 'rack_reserved'].includes(conflict.code) ? $t('Ja, trotzdem verwenden') : $t('Ja, zurückbauen') }}</button>
           <button :class="btnGhost" @click="resolveConflict(false)">{{ $t('Nein, andere Wahl treffen') }}</button>
         </div>
       </div>
@@ -183,6 +184,7 @@
 </template>
 
 <script setup>
+import CableSpecInputs from './CableSpecInputs.vue'
 import { t } from '../i18n.js'
 import { ref, reactive, computed, watch, onMounted } from 'vue'
 import ModalDialog from './ModalDialog.vue'
@@ -230,7 +232,7 @@ const form = reactive({
   mount_side: props.kind === 'vertical' ? (props.mountSide || 'rear') : (['placeholder', 'patchpanel'].includes(props.kind) ? (props.mountSide || 'front') : 'both'),
   side_slot: props.kind === 'vertical' ? (props.sideSlot || 'left') : '',
 })
-const uplink = reactive({ port_name: '', target_port_id: null, cable_type: 'Cat6', cable_label: '', length_m: null, fiber_count: null, color: '', note: '' })
+const uplink = reactive({ port_name: '', target_port_id: null, cable_type: 'Cat6', cable_label: '', length_m: null, fiber_count: null, parallel_count: null, core_count: null, cross_section_mm2: null, color: '', note: '' })
 
 const passive = computed(() => PASSIVE_TYPES.includes(form.type))
 const mappings = ref([])
@@ -357,11 +359,11 @@ async function resolveConflict(yes) {
   const c = conflict.value
   if (!yes) {                                              // andere Wahl: zurück zur Position bzw. zum Zielport
     conflict.value = null
-    step.value = c.code === 'slot_busy' ? 1 : Array.from({ length: STEPS.value.length }, (_, i) => keyOf(i)).indexOf('cable')
+    step.value = ['slot_busy', 'rack_reserved'].includes(c.code) ? 1 : Array.from({ length: STEPS.value.length }, (_, i) => keyOf(i)).indexOf('cable')
     return
   }
   if (c.code === 'slot_busy') form.replace_devices = true
-  else if (c.code === 'port_reserved') form.use_reserved = true
+  else if (['port_reserved', 'rack_reserved'].includes(c.code)) form.use_reserved = true
   else form.remove_old = true
   conflict.value = null
   await check()

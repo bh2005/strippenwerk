@@ -52,6 +52,7 @@
             <span class="text-slate-800 dark:text-slate-100">{{ n.name }}</span>
             <span v-if="n.ident" class="text-xs font-mono text-slate-500">{{ n.ident }}</span>
             <span v-if="n.rack_units" class="text-xs text-slate-400">{{ n.rack_units }} {{ $t('HE') }}</span>
+            <span v-if="n.model" class="text-xs text-slate-400">{{ n.model }}</span>
             <router-link v-if="n.devices" :to="{ path: '/devices', query: { location_id: n.id } }" class="text-xs text-ks-600 dark:text-ks-400 hover:underline">{{ $t('{n} Geräte', { n: n.devices }) }}</router-link>
             <span v-if="canWrite" class="ml-auto flex gap-3">
               <button :class="btnLink" @click="openLoc(n)">{{ $t('Bearbeiten') }}</button>
@@ -97,9 +98,15 @@
       <div><label :class="lbl">{{ $t('Übergeordnet') }}</label>
         <select v-model="locForm.parent_id" :class="inp"><option :value="null">{{ $t('(oberste Ebene)') }}</option>
           <option v-for="n in parentChoices" :key="n.id" :value="n.id">{{ '– '.repeat(n.depth) }}{{ n.name }}</option></select></div>
+      <div v-if="CONTAINER_KINDS.includes(locForm.kind) && kindEnclosures.length"><label :class="lbl">{{ $t('Modell aus dem Katalog') }}</label>
+        <select :value="locForm.model" :class="inp" @change="pickEnclosure($event.target.value)"><option value="">{{ $t('– kein Modell / frei –') }}</option>
+          <optgroup v-for="[ser, list] in enclosureGroups" :key="ser" :label="ser">
+            <option v-for="e in list" :key="e.id" :value="e.label">{{ e.model }}{{ e.rack_units ? ' · ' + e.rack_units + ' ' + $t('HE') : '' }}{{ e.dimensions ? ' · ' + e.dimensions : '' }}</option></optgroup>
+          <option v-if="locForm.model && !kindEnclosures.some(e => e.label === locForm.model)" :value="locForm.model">{{ locForm.model }}</option></select></div>
       <div v-if="CONTAINER_KINDS.includes(locForm.kind)"><label :class="lbl">{{ $t('Höheneinheiten (HE)') }}{{ locForm.kind === 'cabinet' ? ' – ' + $t('optional') : '' }}</label><input v-model.number="locForm.rack_units" type="number" min="1" max="100" :class="inp" :placeholder="locForm.kind === 'cabinet' ? $t('leer = keine HE-Teilung (Hutschiene/Montageplatte)') : ''" /></div>
       <div v-if="['machine', 'vehicle', 'cabinet', 'wallrack', 'rack'].includes(locForm.kind)"><label :class="lbl">{{ locForm.kind === 'vehicle' ? $t('Kennzeichen / Fahrzeugnummer') : locForm.kind === 'machine' ? $t('Anlagen-/Maschinennummer') : $t('Bezeichnung / Nummer') }}</label><input v-model="locForm.ident" :class="inp" /></div>
       <div><label :class="lbl">{{ $t('Notiz') }}</label><input v-model="locForm.note" :class="inp" /></div>
+      <JournalPanel v-if="locForm.id" object-type="location" :object-id="locForm.id" />
       <template #footer>
         <button @click="locForm = null" :class="btnGhost">{{ $t('Abbrechen') }}</button>
         <button @click="saveLoc" :class="btnPrimary" :disabled="!locForm.name">{{ $t('Speichern') }}</button>
@@ -114,6 +121,7 @@ import { ref, computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import ModalDialog from '../components/ModalDialog.vue'
 import SiteWizard from '../components/SiteWizard.vue'
+import JournalPanel from '../components/JournalPanel.vue'
 import { api, errText, canWriteMaster } from '../api.js'
 import { inp, lbl, card, btnPrimary, btnGhost, btnDanger, btnLink, LOCATION_KINDS, CONTAINER_KINDS, MOVABLE_KINDS, kindLabel } from '../ui.js'
 
@@ -192,14 +200,27 @@ async function removeSite() {
   try { await api.deleteSite(sel.value.id); await load() } catch (e) { error.value = errText(e) }
 }
 
+const enclosures = ref([])
+const kindEnclosures = computed(() => enclosures.value.filter(e => e.kind === locForm.value?.kind))
+const enclosureGroups = computed(() => {
+  const g = new Map()
+  for (const e of kindEnclosures.value) { const k = [e.vendor, e.series].filter(Boolean).join(' ') || '–'; if (!g.has(k)) g.set(k, []); g.get(k).push(e) }
+  return [...g]
+})
+function pickEnclosure(label) {
+  const f = locForm.value; f.model = label
+  const e = enclosures.value.find(x => x.label === label)
+  if (e) { f.rack_units = e.rack_units; if (!f.name.trim()) f.name = e.model }
+}
 function openLoc(edit, parent) {
   formError.value = ''
-  locForm.value = edit ? { ...edit } : { site_id: sel.value.id, parent_id: parent?.id ?? null, kind: parent ? ({ building: 'floor', floor: 'room', room: 'machine', machine: 'cabinet', vehicle: 'cabinet' }[parent.kind] || 'room') : 'building', name: '', rack_units: null, note: '', ident: '' }
+  if (!enclosures.value.length) api.enclosureModels().then(l => { enclosures.value = l }).catch(() => {})
+  locForm.value = edit ? { ...edit } : { site_id: sel.value.id, parent_id: parent?.id ?? null, kind: parent ? ({ building: 'floor', floor: 'room', room: 'machine', machine: 'cabinet', vehicle: 'cabinet' }[parent.kind] || 'room') : 'building', name: '', rack_units: null, note: '', ident: '', model: '' }
 }
 async function saveLoc() {
   try {
     const f = { ...locForm.value }
-    if (!CONTAINER_KINDS.includes(f.kind)) f.rack_units = null
+    if (!CONTAINER_KINDS.includes(f.kind)) { f.rack_units = null; f.model = '' }
     f.id ? await api.updateLocation(f.id, f) : await api.createLocation(f)
     locForm.value = null; await load(sel.value.id)
   } catch (e) { formError.value = errText(e) }
