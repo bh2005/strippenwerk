@@ -1964,4 +1964,10 @@ export const en = {
   "Energie (kVA)": "Energy (kVA)",
   "Einrichtung": "Facility",
   "Nennleistung und geplante Last pflegst du am Gerät (Trafo, Verteiler, Sicherung). Die Last eines Abgangs wird dem speisenden Gerät angerechnet; die Speiserichtung folgt den Kabeln (Trafo → Verteiler → Sicherung).": "Maintain rated power and planned load on the device (transformer, distribution, fuse). The load of a feeder is charged to the feeding device; the feed direction follows the cables (transformer → distribution → fuse).",
+  "OT / Anlagennetz": "OT / plant network",
+  "Industrie-Kabel": "Industrial cables",
+  "Steuerungen, Bedienpanels, I/O-Module, Antriebe und Industrie-Verkabelung (PROFINET, PROFIBUS). Die Ansichten sind lesend; geändert wird über Geräte, Kabel und Patchaufträge – nur mit der Freigabe für diesen Bereich.": "Controllers, operator panels, I/O modules, drives and industrial cabling (PROFINET, PROFIBUS). The views are read-only; changes are made via devices, cables and patch orders – only with the permission for this area.",
+  "Steuerungen, Bedienpanels, I/O-Module, Antriebe und Industrie-Verkabelung": "Controllers, operator panels, I/O modules, drives and industrial cabling",
+  "Steuerungen, Antriebe, Industrie-Kabel": "Controllers, drives, industrial cables",
+  "IP": "IP",
 }

@@ -593,6 +593,7 @@ def list_cables(
     bundle_id: Optional[int] = None,
     fixed: Optional[bool] = None,
     power: Optional[bool] = None,
+    ot: Optional[bool] = None,
     site_id: Optional[int] = None,
     me: Principal = Depends(current_principal),
 ):
@@ -620,6 +621,9 @@ def list_cables(
     if power:                                                               # Energie: Starkstromkabel (Kabelart Kategorie Strom) oder zwischen Energie-Einrichtungen
         where.append("(c.cable_type IN (SELECT name FROM cable_types WHERE category = 'power')"
                      " OR (da.type IN ('transformer', 'distribution', 'fuse') AND db_.type IN ('transformer', 'distribution', 'fuse')))")
+    if ot:                                                                  # OT: Industrie-Kabelarten oder Ende an Steuerung/Panel/I/O/Antrieb
+        where.append("(c.cable_type IN ('Profinet', 'Profibus')"
+                     " OR da.type IN ('plc', 'hmi', 'io_module', 'drive') OR db_.type IN ('plc', 'hmi', 'io_module', 'drive'))")
     if site_id:                                                             # Kabel, von denen mindestens ein Ende am Standort liegt
         where.append("(la.site_id = ? OR lb.site_id = ?)"); args += [site_id, site_id]
     if q:

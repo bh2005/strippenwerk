@@ -66,3 +66,24 @@ def test_cablelist_by_site(client, admin):
     assert [c["cable_label"] for c in one] == ["K-S1"]
     csv = client.get("/api/cables/export.csv", headers=admin, params={"site_id": ids[1]})
     assert "K-S2" in csv.text and "K-S1" not in csv.text and "Standort A" in csv.text
+
+
+def test_ot_area_and_guard(client, admin):
+    s = client.post("/api/sites", headers=admin, json={"code": "OT1", "name": "OT1"}).json()
+    room = client.post("/api/locations", headers=admin, json={"site_id": s["id"], "kind": "room", "name": "Halle"}).json()["id"]
+    _, plc, pp = _dev(client, admin, "SPS-1", "plc", room, "RJ45")
+    _, sw, sp = _dev(client, admin, "SW-OT", "switch", room, "RJ45")
+    c = client.put(f"/api/ports/{pp[0]}/cable", headers=admin, json={"port_b_id": sp[0], "cable_label": "K-PN", "cable_type": "Profinet"})
+    assert c.status_code in (200, 201), c.text
+    th = make_token(client, admin, "write")
+    assert client.get("/api/ot/equipment", headers=th).status_code == 403
+    assert [d["hostname"] for d in client.get("/api/ot/equipment", headers=admin).json()] == ["SPS-1"]
+    assert [x["cable_label"] for x in client.get("/api/ot/cables", headers=admin).json()] == ["K-PN"]
+    assert _dev(client, th, "SPS-2", "plc", room, "RJ45")[0].status_code == 403
+    assert client.put(f"/api/ports/{pp[0]}/cable", headers=th, json={"port_b_id": sp[1], "cable_label": "X", "cable_type": "Profinet"}).status_code == 403
+    assert _dev(client, th, "SW-OT2", "switch", room, "RJ45")[0].status_code in (200, 201)       # IT bleibt frei
+    r = client.post("/api/tokens", headers=admin, json={"name": "ot", "scope": "write", "areas": ["ot"]})
+    oh = {"Authorization": "Bearer " + r.json()["token"]}
+    assert client.get("/api/ot/equipment", headers=oh).status_code == 200
+    assert client.put(f"/api/ports/{pp[0]}/cable", headers=oh, json={"port_b_id": sp[1], "cable_label": "K-PN", "cable_type": "Profinet"}).status_code in (200, 201)
+    assert client.post("/api/devices", headers=oh, json={"hostname": "TR-X", "type": "transformer", "location_id": room}).status_code == 403   # Energie bleibt getrennt

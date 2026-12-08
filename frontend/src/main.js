@@ -6,6 +6,7 @@ import Dashboard from './views/Dashboard.vue'
 import Sites from './views/Sites.vue'
 import Wan from './views/Wan.vue'
 import Energy from './views/Energy.vue'
+import Ot from './views/Ot.vue'
 import Telephony from './views/Telephony.vue'
 import Compare from './views/Compare.vue'
 import Devices from './views/Devices.vue'
@@ -46,6 +47,7 @@ const router = createRouter({
     { path: '/racks',       component: Racks },
     { path: '/wan',         component: Wan },
     { path: '/energy',      component: Energy },
+    { path: '/ot',          component: Ot },
     { path: '/telephony',   component: Telephony },
     { path: '/compare',     component: Compare },
     { path: '/catalog',     component: Catalog },

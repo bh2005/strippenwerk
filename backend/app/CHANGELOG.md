@@ -2,6 +2,11 @@
 
 Format: `## <Version> – <Datum>`, darunter je Änderung eine Zeile `- Titel: Beschreibung`. Neueste Version zuerst. Wird in der Verwaltung unter „Releases“ angezeigt.
 
+## 0.31.0 – 2026-12-09
+- OT / Anlagennetz: neuer Sonderbereich unter „Netze“ (Freigabe unter Verwaltung → Benutzer/API-Zugänge → „Zusätzliche Bereiche“, globale Administratoren immer). Ansichten: Einrichtungen (Steuerungen/SPS, Bedienpanels/HMI, I/O-Module, Antriebe mit Standort, Ort, IP, Portbelegung, Journal) und Industrie-Kabel (Kabelarten Profinet/Profibus sowie Kabel mit einem Ende an solchen Geräten), je mit Standortfilter und CSV-Export.
+- OT-Schreibsperre: Anlegen, Ändern und Löschen von Steuerungen, Panels, I/O-Modulen und Antrieben sowie ihrer Ports, Kabel und Auftragspositionen ist nur mit der Freigabe für OT möglich (Datenbank-Trigger wie bei Energie, 403 ohne Freigabe). Switches und IT-Geräte bleiben frei, auch wenn sie an einer Steuerung hängen – gesperrt ist nur das Kabel zur Steuerung. Energie und OT sind getrennte Freigaben.
+- Neue Kabelarten: Profinet (Kupfer) und Profibus (Seriell/Signal).
+
 ## 0.30.0 – 2026-12-09
 - Energie-Schreibsperre: Änderungen an Transformatoren, Verteilern und Sicherungen (Anlegen, Ändern, Löschen, Ports) sowie an Kabeln und Auftragspositionen, die an solchen Geräten enden, sind im gesamten System nur noch mit der Freigabe für den Bereich Energie möglich (globale Administratoren immer). Die Sperre greift als Datenbank-Trigger und gilt damit für Oberfläche, API, Assistenten, Aufträge, Importe und Abgleich; ohne Freigabe antwortet die API mit 403. IT-Geräte, Patchkabel, USV, PDU und Netzkabel bleiben unberührt.
 - Energie-Leistungsplanung: Trafo, Verteiler und Sicherung haben Nennleistung und geplante Last in kVA (am Gerät pflegbar). Aus den Kabeln ergibt sich die Speiserichtung (Trafo → Verteiler → Sicherung); die Last der Abgänge wird dem speisenden Gerät angerechnet, z. B. Trafo 10 kVA mit UV1 7 kVA → 3 kVA frei. Anzeige im Reiter „Leistung (kVA)“ der Energie-Seite (mit Balken und Warnstufen) und als Abschnitt „Energie (kVA)“ in der Kapazitätsplanung.

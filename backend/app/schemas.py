@@ -188,7 +188,7 @@ class UserCreate(BaseModel):
     password: str
     roles: list[str] = Field(default_factory=lambda: ["viewer"])   # globale Rollen (leer = nur Bereichs-Rechte)
     scopes: list[ScopeIn] = Field(default_factory=list)           # Rollen nur für bestimmte Standorte
-    areas: list[str] = Field(default_factory=list)                # Sonderbereiche: wan, telephony, energy (nur globale Admins vergeben)
+    areas: list[str] = Field(default_factory=list)                # Sonderbereiche: wan, telephony, energy, ot (nur globale Admins vergeben)
     full_name: str = ""
     email: str = ""
 
@@ -220,7 +220,7 @@ class TokenCreate(BaseModel):
     name: str = Field(min_length=1, max_length=80)
     scope: str = "read"                          # read | write
     expires_days: Optional[int] = Field(default=None, ge=1, le=3650)
-    areas: list[str] = Field(default_factory=list)  # Sonderbereiche: wan, telephony, energy
+    areas: list[str] = Field(default_factory=list)  # Sonderbereiche: wan, telephony, energy, ot
 
 
 class PortGroup(BaseModel):
