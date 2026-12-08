@@ -623,7 +623,8 @@ def list_cables(
         f"""SELECT c.*,
                    pa.name AS port_a_name, da.hostname AS device_a_hostname, da.id AS device_a_id,
                    pb.name AS port_b_name, db_.hostname AS device_b_hostname, db_.id AS device_b_id,
-                   cb.name AS bundle_name
+                   cb.name AS bundle_name,
+                   (SELECT COUNT(*) FROM journal_entries j WHERE j.object_type = 'cable' AND j.object_id = c.id) AS journal_count
             FROM cables c
             LEFT JOIN cable_bundles cb ON cb.id = c.bundle_id
             JOIN ports pa ON pa.id = c.port_a_id
@@ -634,7 +635,7 @@ def list_cables(
             ORDER BY c.cable_label COLLATE NOCASE, c.id""",
         tuple(args),
     )
-    return [_cable_out(r) for r in rows]
+    return [{**_cable_out(r), "journal_count": r["journal_count"]} for r in rows]
 
 
 @router.get("/cables/export.csv")

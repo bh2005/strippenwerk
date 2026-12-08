@@ -53,3 +53,5 @@ def test_journal_on_cable(client, admin):
     assert r.status_code == 201
     got = client.get("/api/journal", headers=admin, params={"object_type": "cable", "object_id": cid}).json()
     assert got["can_write"] and got["entries"][0]["comment"] == "Dämpfung zu hoch"
+    lst = client.get("/api/cables", headers=admin).json()
+    assert next(c for c in lst if c["id"] == cid)["journal_count"] == 1

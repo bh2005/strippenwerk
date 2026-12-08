@@ -36,14 +36,14 @@
             <td :class="td" class="text-xs"><router-link :to="'/devices/' + c.port_a.device_id" class="hover:underline">{{ c.port_a.device_hostname }}</router-link>:{{ c.port_a.name }}</td>
             <td :class="td" class="text-xs"><router-link :to="'/devices/' + c.port_b.device_id" class="hover:underline">{{ c.port_b.device_hostname }}</router-link>:{{ c.port_b.name }}</td>
             <td :class="td" class="text-xs">{{ c.measurement_ok === null ? '–' : (c.measurement_ok ? 'ok' : $t('nicht ok')) }}<span v-if="c.measurement_ref" class="text-slate-400"> · {{ c.measurement_ref }}</span></td>
-            <td :class="td" class="text-right"><button :class="btnLink" @click="journalFor = c">{{ $t('Journal') }}</button></td>
+            <td :class="td" class="text-right"><button :class="btnLink" :title="$t('Journal-Einträge dieses Kabels')" @click="journalFor = c">{{ $t('Journal') }}<span v-if="c.journal_count" class="ml-1 inline-block min-w-[1.25rem] rounded-full bg-ks-600 px-1 text-center text-[10px] font-semibold text-white">{{ c.journal_count }}</span></button></td>
           </tr>
           <tr v-if="!shown.length"><td colspan="9" :class="td" class="text-slate-400">{{ $t('Keine Kabel.') }}</td></tr>
         </tbody>
       </table>
     </div>
 
-    <SidePanel :open="!!journalFor" :title="$t('Journal') + ' – ' + (journalFor?.cable_label || '#' + journalFor?.id)" @close="journalFor = null">
+    <SidePanel :open="!!journalFor" :title="$t('Journal') + ' – ' + (journalFor?.cable_label || '#' + journalFor?.id)" @close="journalFor = null; load()">
       <p v-if="journalFor" class="text-xs text-slate-500">{{ journalFor.port_a.device_hostname }}:{{ journalFor.port_a.name }} ↔ {{ journalFor.port_b.device_hostname }}:{{ journalFor.port_b.name }}</p>
       <JournalPanel v-if="journalFor" object-type="cable" :object-id="journalFor.id" />
     </SidePanel>

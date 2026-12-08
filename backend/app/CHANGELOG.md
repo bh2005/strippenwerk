@@ -3,7 +3,7 @@
 Format: `## <Version> – <Datum>`, darunter je Änderung eine Zeile `- Titel: Beschreibung`. Neueste Version zuerst. Wird in der Verwaltung unter „Releases“ angezeigt.
 
 ## 0.28.1 – 2026-12-09
-- Journal für Kabel: in der Kabelliste öffnet „Journal“ je Zeile eine Seitenleiste mit den Einträgen des Kabels; im Pfad-Editor steht das Journal beim Bearbeiten eines Kabels.
+- Journal für Kabel: in der Kabelliste öffnet „Journal“ je Zeile eine Seitenleiste mit den Einträgen des Kabels, ein Zähler zeigt deren Anzahl (nur in der Kabelliste); im Pfad-Editor steht das Journal beim Bearbeiten eines Kabels.
 
 ## 0.28.0 – 2026-12-09
 - Journal: an Geräten und Locations (Standortverwaltung → Location bearbeiten) lassen sich Journal-Einträge mit Art (Info, Erfolg, Warnung, Fehler) anlegen, mit Autor und Zeit. Schreiben dürfen Planer, Freigeber, Techniker und Administratoren des Standorts; löschen die eigenen Einträge und Administratoren. Die API unterstützt zusätzlich Kabel (`/api/journal`).
