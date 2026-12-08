@@ -2,6 +2,9 @@
 
 Format: `## <Version> – <Datum>`, darunter je Änderung eine Zeile `- Titel: Beschreibung`. Neueste Version zuerst. Wird in der Verwaltung unter „Releases“ angezeigt.
 
+## 0.32.0 – 2026-12-10
+- NetBox-Import per Datei-Upload (Import → NetBox): Export „All data (CSV)“ oder API-JSON von Geräten, Racks, Gerätetypen, Interfaces, Front-/Rear-Ports und Kabeln; mehrere Dateien auf einmal, Art wird an den Spalten erkannt. Geräte, Ports, Racks mit Einbauposition, Patchfeld-Vorder-/Rückseiten und Kabel (Kabelart, Farbe, Länge, vorläufig bei „planned“) in einer Transaktion mit Trockenlauf, atomar und idempotent; vorhandene Kabel werden nie überschrieben. Gerätetyp und Standort lassen sich zuordnen. API-Anbindung folgt später. Beschreibung: docs/netbox-import.md.
+
 ## 0.31.0 – 2026-12-09
 - OT / Anlagennetz: neuer Sonderbereich unter „Netze“ (Freigabe unter Verwaltung → Benutzer/API-Zugänge → „Zusätzliche Bereiche“, globale Administratoren immer). Ansichten: Einrichtungen (Steuerungen/SPS, Bedienpanels/HMI, I/O-Module, Antriebe mit Standort, Ort, IP, Portbelegung, Journal) und Industrie-Kabel (Kabelarten Profinet/Profibus sowie Kabel mit einem Ende an solchen Geräten), je mit Standortfilter und CSV-Export.
 - OT-Schreibsperre: Anlegen, Ändern und Löschen von Steuerungen, Panels, I/O-Modulen und Antrieben sowie ihrer Ports, Kabel und Auftragspositionen ist nur mit der Freigabe für OT möglich (Datenbank-Trigger wie bei Energie, 403 ohne Freigabe). Switches und IT-Geräte bleiben frei, auch wenn sie an einer Steuerung hängen – gesperrt ist nur das Kabel zur Steuerung. Energie und OT sind getrennte Freigaben.

@@ -63,6 +63,33 @@
       </div>
     </div>
 
+    <!-- NetBox -->
+    <div v-if="tab === 'netbox'" :class="card" class="p-4 space-y-4">
+      <p class="text-sm text-slate-600 dark:text-slate-300">{{ $t('Importiert Daten aus NetBox per Datei-Upload: den NetBox-Export „All data (CSV)“ oder JSON-Antworten der REST-API. Mehrere Dateien auf einmal wählen – die Art jeder Datei wird an den Spalten erkannt.') }}</p>
+      <ul class="text-xs text-slate-500 dark:text-slate-400 list-disc pl-5 space-y-0.5">
+        <li>{{ $t('Geräte (Pflicht), Racks, Gerätetypen (für die Höhe in HE), Interfaces, Front- und Rear-Ports, Kabel.') }}</li>
+        <li>{{ $t('Vorhandene Geräte werden über den Namen aktualisiert, vorhandene Kabel nie überschrieben. Nicht übernommen: IPAM, Virtualisierung, Mandanten.') }}</li>
+        <li>{{ $t('Empfohlen: erst „Trockenlauf“, dann „Importieren“.') }}</li>
+      </ul>
+      <div class="flex flex-wrap items-end gap-4">
+        <div><label :class="lbl">{{ $t('Dateien') }}</label><input type="file" multiple accept=".csv,.txt,.json,text/csv,application/json" @change="pickNb" class="text-sm" /></div>
+        <span v-if="nb.files.length" class="text-xs text-slate-400 pb-2">{{ $t('{n} Datei(en) gewählt', { n: nb.files.length }) }}</span>
+      </div>
+      <details class="text-sm">
+        <summary class="cursor-pointer text-slate-600 dark:text-slate-300">{{ $t('Zuordnungen (optional)') }}</summary>
+        <div class="grid md:grid-cols-2 gap-3 mt-2">
+          <div><label :class="lbl">{{ $t('Gerätetypen: Rolle oder Modell → Typ (JSON)') }}</label>
+            <textarea v-model="nb.typeMap" rows="3" :class="inp" class="font-mono text-xs" placeholder='{"Zeitgeber": "timeserver"}'></textarea></div>
+          <div><label :class="lbl">{{ $t('Standorte: NetBox-Name → Standort-Code (JSON)') }}</label>
+            <textarea v-model="nb.siteMap" rows="3" :class="inp" class="font-mono text-xs" placeholder='{"Werk Nord": "LOC001"}'></textarea></div>
+        </div>
+      </details>
+      <div class="flex gap-2">
+        <button :class="btnGhost" :disabled="busy || !nb.files.length" @click="runNb(true)">{{ $t('Trockenlauf') }}</button>
+        <button :class="btnPrimary" :disabled="busy || !nb.files.length" @click="runNb(false)">{{ $t('Importieren') }}</button>
+      </div>
+    </div>
+
     <!-- Checkmk -->
     <div v-if="tab === 'checkmk'" :class="card" class="p-4 space-y-3 text-sm text-slate-600 dark:text-slate-300">
       <p>{{ $t('Der Checkmk-Import läuft über ein kleines Skript, das das HW/SW-Inventar der Hosts liest und an diese Anwendung sendet. Der Aufruf ist idempotent und kann regelmäßig laufen (z. B. per Cron).') }}</p>
@@ -109,6 +136,12 @@
           <td :class="td" class="text-slate-500">{{ it.message || (it.changes ? JSON.stringify(it.changes) : '') }}</td></tr></tbody>
       </table></div>
       <p v-if="result.truncated" class="text-xs text-slate-400">{{ $t('Die Liste ist gekürzt.') }}</p>
+      <div v-if="result.files" class="text-xs text-slate-500">{{ $t('Erkannte Dateien:') }} {{ result.files.map(f => `${f.file} (${nbKind[f.kind] || f.kind}, ${f.rows})`).join(' · ') }}</div>
+      <div v-if="result.extra" class="space-y-2">
+        <p class="text-sm text-slate-600 dark:text-slate-300">{{ $t('{r} Racks · {p} Einbaupositionen · {v} Patchfeld-Paare · Kabel: {c} neu, {u} gleich, {e} Fehler', { r: result.extra.racks, p: result.extra.positions, v: result.extra.peers, c: result.extra.cables.created, u: result.extra.cables.unchanged, e: result.extra.cables.errors }) }}</p>
+        <ul v-if="result.extra.items.length" class="text-xs text-red-500 dark:text-red-400 list-disc pl-5 max-h-48 overflow-y-auto"><li v-for="(it, i) in result.extra.items" :key="i">{{ $t('Kabel') }} {{ it.cable }}: {{ it.message }}</li></ul>
+        <ul v-if="result.extra.warnings.length" class="text-xs text-amber-600 dark:text-amber-400 list-disc pl-5 max-h-48 overflow-y-auto"><li v-for="(w, i) in result.extra.warnings" :key="i">{{ w }}</li></ul>
+      </div>
     </div>
   </div>
 </template>
@@ -121,11 +154,13 @@ import { helpContext } from '../content/helpContext.js'
 import { api, errText } from '../api.js'
 import { inp, lbl, card, th, td, btnPrimary, btnGhost, btnLink, sourceLabel, fmtTime } from '../ui.js'
 
-const tabs = [['csv', 'CSV'], ['json', 'JSON'], ['checkmk', 'Checkmk'], ['runs', t('Verlauf')]]
+const tabs = [['csv', 'CSV'], ['json', 'JSON'], ['netbox', 'NetBox'], ['checkmk', 'Checkmk'], ['runs', t('Verlauf')]]
 const tab = ref('csv')
 const opts = reactive({ atomic: true, create_locations: true })
 const csv = reactive({ kind: 'devices', file: null, preview: null, mapping: {} })
 const jsonText = ref(''), example = ref({})
+const nb = reactive({ files: [], typeMap: '', siteMap: '' })
+const nbKind = { devices: t('Geräte'), racks: t('Racks'), device_types: t('Gerätetypen'), interfaces: t('Interfaces'), front_ports: t('Front-Ports'), rear_ports: t('Rear-Ports'), cables: t('Kabel') }
 const result = ref(null), error = ref(''), busy = ref(false), runs = ref([])
 const outcomeLabel = { created: t('neu'), updated: t('geändert'), unchanged: t('gleich'), error: t('Fehler') }
 
@@ -169,6 +204,15 @@ async function runJson(dry) {
     if (Array.isArray(body)) body = { devices: body }
     result.value = await api.jsonImport({ ...body, ...opts, dry_run: dry })
   } catch (err) { error.value = err instanceof SyntaxError ? t('Kein gültiges JSON:') + ' ' + err.message : errText(err) }
+  finally { busy.value = false }
+}
+
+function pickNb(e) { nb.files = Array.from(e.target.files || []); result.value = null; error.value = '' }
+
+async function runNb(dry) {
+  busy.value = true; error.value = ''
+  try { result.value = await api.netboxImport(nb.files, { ...opts, dry_run: dry, type_map: nb.typeMap.trim(), site_map: nb.siteMap.trim() }) }
+  catch (err) { error.value = errText(err) }
   finally { busy.value = false }
 }
 

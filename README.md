@@ -18,7 +18,7 @@ Der **Soll/Ist-Abgleich** (LLDP/CDP aus Checkmk) prüft, ob die dokumentierte Ve
 - Geräte mit Ports, Patchfelder mit Vorder-/Rückseite, Dosen, Cluster (z. B. HA-Paare); **Gerätekatalog** mit Port-Vorlagen, je Gerätetyp ein generisches
   Gerät, Industrie-Vorlagen (SPS, Frequenzumrichter, Netzteile, Sicherungen) mit Klemmen
 - Assistenten für Gerät, Kabel, Massenverkabelung und Standort; **Autorouting** plant fehlende Patchungen zwischen zwei Ports
-- **Import** aus Checkmk (Inventar inkl. LLDP/CDP-Nachbarn, per Skript), CSV (mit Spaltenzuordnung), JSON und API – Trockenlauf, atomar, idempotent
+- **Import** aus Checkmk (Inventar inkl. LLDP/CDP-Nachbarn, per Skript), **NetBox** (Datei-Upload: Geräte, Racks, Ports, Kabel – [docs/netbox-import.md](docs/netbox-import.md)), CSV (mit Spaltenzuordnung), JSON und API – Trockenlauf, atomar, idempotent
 - **Journal:** Notizen mit Art (Info, Erfolg, Warnung, Fehler), Autor und Zeit an Geräten, Locations und Kabeln
 - VLAN-Katalog und Portprofile (Dokumentation der Port-Konfiguration, mit Historie)
 

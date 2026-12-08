@@ -39,7 +39,7 @@ export const CATEGORY_MEDIA = {
   copper: ['RJ45', 'SFP', 'SFP+', 'SFP28', 'QSFP'], fiber: ['LWL', 'SFP', 'SFP+', 'SFP28', 'QSFP'], power: ['C13', 'C14', 'Schuko', 'Klemme'],
   coax: ['BNC'], serial: ['RS232', 'RS485', 'RJ45', 'RJ11'], telco: ['RJ11', 'RJ45', 'UP0E', 'S0', 'S2M', 'a/b', 'TAE', 'LSA'],
 }
-export const SOURCES = [['manual', 'manuell'], ['csv', 'CSV'], ['json', 'JSON'], ['api', 'API'], ['checkmk', 'Checkmk'], ['openplan', 'OpenPlan']]
+export const SOURCES = [['manual', 'manuell'], ['csv', 'CSV'], ['json', 'JSON'], ['api', 'API'], ['checkmk', 'Checkmk'], ['netbox', 'NetBox'], ['openplan', 'OpenPlan']]
 export const ROLES = [
   ['admin', 'Administrator', 'darf alles'], ['planer', 'Planer', 'erstellt und reicht Patchaufträge ein'],
   ['freigeber', 'Freigeber', 'gibt Aufträge frei oder lehnt sie ab'], ['techniker', 'Techniker', 'führt Aufträge aus'],

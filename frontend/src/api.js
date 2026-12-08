@@ -262,6 +262,14 @@ export const api = {
     return post('/api/import/csv', f)
   },
   jsonImport:     b => post('/api/import/json', b),
+  netboxImport:   (files, opts) => {
+    const f = new FormData()
+    for (const x of files) f.append('files', x)
+    f.append('dry_run', String(opts.dry_run)); f.append('atomic', String(opts.atomic)); f.append('create_locations', String(opts.create_locations))
+    if (opts.type_map) f.append('type_map', opts.type_map)
+    if (opts.site_map) f.append('site_map', opts.site_map)
+    return post('/api/import/netbox', f)
+  },
   importRuns:     () => get('/api/import/runs'),
 
   // Verwaltung
