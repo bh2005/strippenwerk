@@ -161,6 +161,8 @@
       </div>
     </template>
 
+    <JournalPanel v-if="d?.id" object-type="device" :object-id="d.id" />
+
     <CableHistoryPanel :open="hist.open" :device-id="d?.id" :port-id="hist.port?.id ?? null" :hostname="d?.hostname || ''" :port-name="hist.port?.name || ''"
                        @close="hist.open = false" @all-ports="hist.port = null" />
 
@@ -266,6 +268,7 @@
 </template>
 
 <script setup>
+import JournalPanel from '../components/JournalPanel.vue'
 import { t } from '../i18n.js'
 import { computed, ref, reactive, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'

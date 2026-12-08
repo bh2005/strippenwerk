@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 DEVICE_TYPES = ("switch", "router", "firewall", "ap", "server", "patchpanel", "outlet", "endpoint",
                 "pdu", "ups", "timeserver", "media_converter", "cable_mgmt", "blank_panel", "shelf",
                 "plc", "hmi", "io_module", "drive", "gateway", "power_supply",
-                "pbx", "sbc", "voice_gateway", "dect_base", "phone", "transformer", "distribution", "other")
+                "pbx", "sbc", "voice_gateway", "dect_base", "phone", "transformer", "distribution", "fuse", "other")
 DEVICE_STATUS = ("planned", "active", "retired")
 LOCATION_KINDS = ("building", "floor", "room", "machine", "vehicle", "rack", "wallrack", "cabinet")
 CONTAINER_KINDS = ("rack", "wallrack", "cabinet")             # nehmen Geräte auf und können eine HE-Teilung (rack_units) haben

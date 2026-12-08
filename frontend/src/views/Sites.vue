@@ -106,6 +106,7 @@
       <div v-if="CONTAINER_KINDS.includes(locForm.kind)"><label :class="lbl">{{ $t('Höheneinheiten (HE)') }}{{ locForm.kind === 'cabinet' ? ' – ' + $t('optional') : '' }}</label><input v-model.number="locForm.rack_units" type="number" min="1" max="100" :class="inp" :placeholder="locForm.kind === 'cabinet' ? $t('leer = keine HE-Teilung (Hutschiene/Montageplatte)') : ''" /></div>
       <div v-if="['machine', 'vehicle', 'cabinet', 'wallrack', 'rack'].includes(locForm.kind)"><label :class="lbl">{{ locForm.kind === 'vehicle' ? $t('Kennzeichen / Fahrzeugnummer') : locForm.kind === 'machine' ? $t('Anlagen-/Maschinennummer') : $t('Bezeichnung / Nummer') }}</label><input v-model="locForm.ident" :class="inp" /></div>
       <div><label :class="lbl">{{ $t('Notiz') }}</label><input v-model="locForm.note" :class="inp" /></div>
+      <JournalPanel v-if="locForm.id" object-type="location" :object-id="locForm.id" />
       <template #footer>
         <button @click="locForm = null" :class="btnGhost">{{ $t('Abbrechen') }}</button>
         <button @click="saveLoc" :class="btnPrimary" :disabled="!locForm.name">{{ $t('Speichern') }}</button>
@@ -120,6 +121,7 @@ import { ref, computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import ModalDialog from '../components/ModalDialog.vue'
 import SiteWizard from '../components/SiteWizard.vue'
+import JournalPanel from '../components/JournalPanel.vue'
 import { api, errText, canWriteMaster } from '../api.js'
 import { inp, lbl, card, btnPrimary, btnGhost, btnDanger, btnLink, LOCATION_KINDS, CONTAINER_KINDS, MOVABLE_KINDS, kindLabel } from '../ui.js'
 

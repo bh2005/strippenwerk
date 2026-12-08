@@ -2,6 +2,11 @@
 
 Format: `## <Version> – <Datum>`, darunter je Änderung eine Zeile `- Titel: Beschreibung`. Neueste Version zuerst. Wird in der Verwaltung unter „Releases“ angezeigt.
 
+## 0.28.0 – 2026-12-09
+- Journal: an Geräten und Locations (Standortverwaltung → Location bearbeiten) lassen sich Journal-Einträge mit Art (Info, Erfolg, Warnung, Fehler) anlegen, mit Autor und Zeit. Schreiben dürfen Planer, Freigeber, Techniker und Administratoren des Standorts; löschen die eigenen Einträge und Administratoren. Die API unterstützt zusätzlich Kabel (`/api/journal`).
+- Gerätekatalog: zu jedem Gerätetyp gibt es jetzt ein generisches Gerät (Router, Firewall, Server, Access Point, Dose, Endgerät, USV, Zeitserver, Medienkonverter, TK-Anlage, SBC, Sprach-Gateway, DECT, Telefon, Transformator, Verteiler, Sonstiges). Neuer Gerätetyp „Sicherung / Schutzschalter“ mit Vorlagen für Leitungsschutz 1-/3-polig, FI, NH-Lasttrenner und Motorschutz. Siemens: SIMATIC S7-1200 (1214C/1215C), S7-1500 (1511-1 PN, 1516-3 PN/DP), ET 200SP IM 155-6 PN, LOGO! 8, SCALANCE XB005/XB008 und KTP700 Basic. Typen und Ports sind Richtwerte; Variante und Artikelnummer ergänzt du am Modell.
+- Industrie-Vorlagen mit Klemmen: Frequenzumrichter (Netz L1–L3, PE, Motor T1–T3), Netzteil 24 V (Netz L/N/PE, +24 V, 0 V) sowie SPS und I/O-Modul (24-V-Versorgung). Wurde eine Vorlage schon geändert, bleibt sie unverändert.
+
 ## 0.27.0 – 2026-12-08
 - Kabelbündel: Kabel lassen sich unter einem Namen mit Beschreibung bündeln (Trunk, Leerrohr). Neue Ansicht „Kabelbündel“; Zuordnung dort oder direkt in der Massenverkabelung. Ein Kabel gehört zu höchstens einem Bündel.
 - HE-Reservierungen im Rack: Höheneinheiten (Einbauseite vorn/hinten/beide) lassen sich für ein Projekt oder einen Auftrag freihalten, optional befristet. Beim Einbauen eines Geräts in reservierte HE kommt eine Rückfrage; mit Bestätigung wird trotzdem eingebaut und die Reservierung freigegeben (Audit-Log). Verwaltung unter „Reservierungen“.

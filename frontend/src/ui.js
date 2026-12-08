@@ -19,7 +19,7 @@ export const DEVICE_TYPES = [
   ['plc', 'SPS / Steuerung'], ['hmi', 'Bedienpanel (HMI)'], ['io_module', 'I/O-Modul'], ['drive', 'Antrieb / Umrichter'], ['gateway', 'Gateway / Modem'],
   ['power_supply', 'Netzteil'],
   ['pbx', 'TK-Anlage'], ['sbc', 'Session Border Controller (SBC)'], ['voice_gateway', 'Sprach-Gateway (analog/ISDN)'], ['dect_base', 'DECT-Basisstation'], ['phone', 'Telefon'],
-  ['transformer', 'Transformator'], ['distribution', 'Verteiler / Einspeisung'],
+  ['transformer', 'Transformator'], ['distribution', 'Verteiler / Einspeisung'], ['fuse', 'Sicherung / Schutzschalter'],
   ['other', 'Sonstiges'],
 ]
 export const PASSIVE_TYPES = ['cable_mgmt', 'blank_panel', 'shelf']      // Platzhalter ohne Ports: belegen nur Rackplatz
