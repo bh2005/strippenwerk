@@ -323,6 +323,7 @@
           <div v-if="itemForm.action !== 'configure'" class="grid grid-cols-3 gap-3">
             <div><label :class="lbl">{{ $t('Länge (m)') }}</label><input v-model.number="itemForm.length_m" type="number" step="0.1" :class="inp" /></div>
             <div v-if="countLabel(itemForm.cable_type)"><label :class="lbl">{{ countLabel(itemForm.cable_type) }}</label><input v-model.number="itemForm.fiber_count" type="number" :class="inp" /></div>
+            <CableSpecInputs :model-value="itemForm" :cable-type="itemForm.cable_type" />
             <div><label :class="lbl">{{ $t('Farbe') }}</label><input v-model="itemForm.color" :class="inp" /></div>
           </div>
           <div><label :class="lbl">{{ $t('Notiz') }}</label><input v-model="itemForm.note" :class="inp" /></div>
@@ -376,6 +377,7 @@
 </template>
 
 <script setup>
+import CableSpecInputs from '../components/CableSpecInputs.vue'
 import { t, tApi } from '../i18n.js'
 import { ref, computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
@@ -601,7 +603,7 @@ function openAddItem() {
   if (canSee('wan')) api.wanLinks().then(l => { wanChoices.value = l.filter(x => x.status !== 'terminated') }).catch(() => {})
   if (canSee('telephony')) api.sipTrunks().then(l => { trunkChoices.value = l.filter(x => x.status !== 'terminated') }).catch(() => {})
   itemForm.value = { action:'connect', device_id: null, wan_link_id: null, sip_trunk_id: null, remove_old: false, use_reserved: false, port_a_id: null, port_b_id: null, old_port_b_id: null,
-    cable_label:'', cable_type:'Cat6', fiber_count: null, length_m: null, color:'', note:'', idx: wo.value.items.length,
+    cable_label:'', cable_type:'Cat6', fiber_count: null, parallel_count: null, core_count: null, cross_section_mm2: null, length_m: null, color:'', note:'', idx: wo.value.items.length,
     withCfg: false, cfg_port_id: null, cfgForm: { port_mode: '', access_vid: null, voice_vid: null, native_vid: null, allowed_vids: '', profile_id: null } }
   api.portProfiles().then(p => { cfgProfiles.value = p }).catch(() => {})
   api.vlans().then(v => { cfgVlans.value = v }).catch(() => {})

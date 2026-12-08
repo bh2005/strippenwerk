@@ -20,7 +20,7 @@ from typing import Optional
 
 from fastapi import HTTPException
 
-from . import access, audit, db, openplan, rackmount
+from . import access, audit, db, openplan, rackmount, rackres
 from .auth import Principal
 from .schemas import CONTAINER_KINDS
 
@@ -201,7 +201,7 @@ def apply(pid: int, picks: list[dict], me: Principal) -> dict:
         pos = it["rack_position"] if lid == it["location_id"] else None
         if pos and loc["kind"] in CONTAINER_KINDS:
             top = pos + height - 1
-            if (loc["rack_units"] and top > loc["rack_units"]) or rackmount.rack_conflicts(loc, "horizontal", "both", "", pos, height):
+            if (loc["rack_units"] and top > loc["rack_units"]) or rackmount.rack_conflicts(loc, "horizontal", "both", "", pos, height) or rackres.overlapping(loc["id"], "both", pos, height):
                 warnings.append(f"{it['hostname']}: HE {pos} ist belegt oder passt nicht – ohne HE-Position angelegt")
                 pos = None
         elif loc["kind"] not in CONTAINER_KINDS:

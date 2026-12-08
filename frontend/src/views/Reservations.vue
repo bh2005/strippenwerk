@@ -42,6 +42,37 @@
     </div>
     <p v-if="!loading && !rows.length" class="text-sm text-slate-400">{{ $t('Keine Reservierungen.') }}</p>
 
+    <div :class="card" class="overflow-hidden">
+      <div class="px-4 py-2 flex items-center gap-3 flex-wrap bg-slate-50 dark:bg-slate-700/40">
+        <span class="font-medium text-slate-800 dark:text-slate-100">{{ $t('HE-Reservierungen (Rack)') }}</span>
+        <span class="text-xs text-slate-400">{{ $t('Höheneinheiten für ein Projekt freihalten – beim Einbau eines Geräts kommt eine Rückfrage.') }}</span>
+      </div>
+      <div v-if="canReserve" class="p-3 grid grid-cols-2 md:grid-cols-7 gap-2 items-end border-b border-slate-100 dark:border-slate-700">
+        <div class="md:col-span-2"><label class="text-xs text-slate-500">{{ $t('Rack') }}</label>
+          <select v-model="rr.location_id" :class="inp"><option :value="null">–</option><option v-for="l in racks" :key="l.id" :value="l.id">{{ l.path }}</option></select></div>
+        <div><label class="text-xs text-slate-500">{{ $t('ab HE') }}</label><input v-model.number="rr.position" type="number" min="1" :class="inp" /></div>
+        <div><label class="text-xs text-slate-500">{{ $t('Höhe (HE)') }}</label><input v-model.number="rr.height_u" type="number" min="1" :class="inp" /></div>
+        <div><label class="text-xs text-slate-500">{{ $t('Seite') }}</label>
+          <select v-model="rr.mount_side" :class="inp"><option value="both">{{ $t('beide') }}</option><option value="front">{{ $t('vorne') }}</option><option value="rear">{{ $t('hinten') }}</option></select></div>
+        <div><label class="text-xs text-slate-500">{{ $t('Zweck') }}</label><input v-model="rr.purpose" :class="inp" maxlength="200" /></div>
+        <div class="flex gap-2 items-end"><div class="flex-1"><label class="text-xs text-slate-500">{{ $t('bis') }}</label><input v-model="rr.until" type="date" :class="inp" /></div>
+          <button :class="btnPrimary" @click="addRack">{{ $t('Reservieren') }}</button></div>
+      </div>
+      <table v-if="rackRows.length" class="w-full text-sm">
+        <tbody>
+          <tr v-for="r in rackRows" :key="r.id" class="border-t first:border-t-0 border-slate-100 dark:border-slate-700" :class="r.expired ? 'text-slate-400' : ''">
+            <td :class="td" class="text-xs">{{ r.location }}</td>
+            <td :class="td" class="font-mono text-xs whitespace-nowrap">HE {{ r.position }}–{{ r.position + r.height_u - 1 }} · {{ r.mount_side === 'both' ? $t('beide') : r.mount_side === 'front' ? $t('vorne') : $t('hinten') }}</td>
+            <td :class="td">{{ r.purpose }}</td>
+            <td :class="td" class="text-xs">{{ r.reserved_by }}</td>
+            <td :class="td" class="text-xs whitespace-nowrap">{{ r.until ? $t('bis {d}', { d: fmtDate(r.until) }) : $t('unbefristet') }}</td>
+            <td v-if="canReserve" :class="td" class="text-right"><button :class="btnLink" @click="delRack(r)">{{ $t('Freigeben') }}</button></td>
+          </tr>
+        </tbody>
+      </table>
+      <p v-else class="p-3 text-sm text-slate-400">{{ $t('Keine HE-Reservierungen.') }}</p>
+    </div>
+
     <div v-if="canReserve && picked.size" class="sticky bottom-2 flex items-center gap-3 p-3 rounded-xl shadow bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
       <span class="text-sm text-slate-600 dark:text-slate-300">{{ $t('{n} gewählt', { n: picked.size }) }}</span>
       <button :class="btnPrimary" @click="releasePicked">{{ $t('Freigeben') }}</button>
@@ -101,5 +132,26 @@ async function editPicked() {
   } catch (e) { err.value = errText(e) }
 }
 
-onMounted(load)
+const rackRows = ref([]), racks = ref([])
+const rr = ref({ location_id: null, position: 1, height_u: 1, mount_side: 'both', purpose: '', until: '' })
+async function loadRack() {
+  try { rackRows.value = await api.rackReservations({ expired: false }) } catch (e) { err.value = errText(e) }
+}
+async function addRack() {
+  try {
+    await api.createRackReservation({ ...rr.value, until: rr.value.until || null })
+    rr.value.purpose = ''; msg.value = t('HE reserviert.'); err.value = ''; await loadRack()
+  } catch (e) { err.value = errText(e) }
+}
+async function delRack(r) {
+  try { await api.deleteRackReservation(r.id); await loadRack() } catch (e) { err.value = errText(e) }
+}
+onMounted(async () => {
+  load(); loadRack()
+  try {
+    const sites = await api.sites()
+    const all = (await Promise.all(sites.map(s => api.locations(s.id)))).flat()
+    racks.value = all.filter(l => ['rack', 'wallrack', 'cabinet'].includes(l.kind)).map(l => ({ id: l.id, path: l.path || l.name }))
+  } catch { /* Auswahl bleibt leer */ }
+})
 </script>

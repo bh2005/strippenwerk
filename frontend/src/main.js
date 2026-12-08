@@ -20,6 +20,8 @@ import PatchList from './views/PatchList.vue'
 import LabelPrint from './views/LabelPrint.vue'
 import CableLookup from './views/CableLookup.vue'
 import Reservations from './views/Reservations.vue'
+import Bundles from './views/Bundles.vue'
+import CableList from './views/CableList.vue'
 import Capacity from './views/Capacity.vue'
 import Cleanup from './views/Cleanup.vue'
 import TimeTravel from './views/TimeTravel.vue'
@@ -50,6 +52,8 @@ const router = createRouter({
     { path: '/patchlist',   component: PatchList },
     { path: '/labels',      component: LabelPrint },
     { path: '/reservations', component: Reservations },
+    { path: '/bundles', component: Bundles },
+    { path: '/cablelist', component: CableList },
     { path: '/capacity',    component: Capacity },
     { path: '/cleanup',     component: Cleanup },
     { path: '/timetravel',  component: TimeTravel },

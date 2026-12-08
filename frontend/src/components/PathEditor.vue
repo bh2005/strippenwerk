@@ -158,7 +158,7 @@ async function reload(m) { msg.value = ''; edit.value = ins.value = mv.value = n
 watch(() => [props.open, props.portId], ([o]) => { if (o) { msg.value = ''; error.value = ''; edit.value = ins.value = mv.value = null; data.value = null; load() } }, { immediate: true })
 
 const cableFields = l => ({ cable_label: l.label || '', cable_type: l.cable_type || 'other', fiber_count: l.fiber_count ?? null, length_m: l.length_m ?? null, color: l.color || '',
-  installed_at: l.installed_at || null, measurement_ref: l.measurement_ref || '', measurement_ok: l.measurement_ok ?? null, note: l.note || '' })
+  installed_at: l.installed_at || null, measurement_ref: l.measurement_ref || '', measurement_ok: l.measurement_ok ?? null, note: l.note || '', parallel_count: l.parallel_count ?? null, core_count: l.core_count ?? null, cross_section_mm2: l.cross_section_mm2 ?? null })
 function toggleEdit(i) { ins.value = mv.value = null; edit.value = edit.value?.i === i ? null : { i, f: { ...cableFields(links.value[i]), provisional: !!links.value[i].provisional } } }
 function toggleMove(i) { edit.value = ins.value = null; mv.value = mv.value?.i === i ? null : { i, end: 'right', portId: '', sel: null } }
 function toggleInsert(i) { edit.value = mv.value = null; ins.value = ins.value?.i === i ? null : { i, portId: '', sel: null, swap: false } }
@@ -199,7 +199,7 @@ const ConnectBox = defineComponent({
   props: { label: String, portId: Number },
   emits: ['done', 'error'],
   setup(p, { emit: em }) {
-    const f = ref({ cable_label: '', cable_type: 'Cat6', fiber_count: null, length_m: null, color: '', installed_at: null, measurement_ref: '', measurement_ok: null, note: '' })
+    const f = ref({ cable_label: '', cable_type: 'Cat6', fiber_count: null, length_m: null, color: '', installed_at: null, measurement_ref: '', measurement_ok: null, note: '', parallel_count: null, core_count: null, cross_section_mm2: null })
     const target = ref(''), sel = ref(null), open = ref(false), b = ref(false)
     async function save(reserved = false) {
       b.value = true

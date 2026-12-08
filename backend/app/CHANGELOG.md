@@ -2,6 +2,15 @@
 
 Format: `## <Version> – <Datum>`, darunter je Änderung eine Zeile `- Titel: Beschreibung`. Neueste Version zuerst. Wird in der Verwaltung unter „Releases“ angezeigt.
 
+## 0.27.0 – 2026-12-08
+- Kabelbündel: Kabel lassen sich unter einem Namen mit Beschreibung bündeln (Trunk, Leerrohr). Neue Ansicht „Kabelbündel“; Zuordnung dort oder direkt in der Massenverkabelung. Ein Kabel gehört zu höchstens einem Bündel.
+- HE-Reservierungen im Rack: Höheneinheiten (Einbauseite vorn/hinten/beide) lassen sich für ein Projekt oder einen Auftrag freihalten, optional befristet. Beim Einbauen eines Geräts in reservierte HE kommt eine Rückfrage; mit Bestätigung wird trotzdem eingebaut und die Reservierung freigegeben (Audit-Log). Verwaltung unter „Reservierungen“.
+- Kabelliste: neue Liste mit Kabelbündeln und fest verlegten Kabeln (beide Enden an Patchfeld oder Dose, Starkstrom immer), ohne Patchkabel zu aktiven Geräten. Filter nach Suche, Kabelart und Umfang, CSV-Export.
+- Starkstrom: Kabelaufbau als Zahlen (Anzahl parallel, Adern je Kabel, Querschnitt in mm²), angezeigt als „3x (1×300 mm²)“; ein Bündel zeigt die Summe seiner Kabel. Neue Gerätetypen „Transformator“ und „Verteiler / Einspeisung“, Port-Art „Klemme“, Kabelarten NYY-J, N2XY und NA2XY. Der Aufbau wird beim Bearbeiten eines Kabels gesetzt.
+- Kabelaufbau in den Anlege-Assistenten: Kabel-Assistent, Massenverkabelung, Geräte-Assistent (Uplink) und Patchauftrag-Positionen haben bei Stromkabeln die Felder Anzahl parallel, Adern und Querschnitt; sie wandern mit dem Auftrag ins fertige Kabel.
+- Racks und Schränke: neuer Katalog „Racks & Schränke“ mit Rittal-Vorlagen (TS IT und VX IT 42/47 HE in 600/800 mm Breite und 800/1000/1200 mm Tiefe, Netzwerk-Wandgehäuse 6–15 HE, TS 8 und VX25 Schaltschränke). Beim Anlegen einer Location wählst du ein Modell, HE und Name werden übernommen, das Modell steht in der Standortliste. Eigene Gehäuse lassen sich ergänzen; Maße sind Richtwerte.
+- Navigation: Die linke Seitenleiste ist jetzt gruppiert (Infrastruktur, Verkabelung, Planung, Netze, Betrieb) mit einklappbaren Gruppen; die Gruppe der aktuellen Seite bleibt offen.
+
 ## 0.26.0 – 2026-12-03
 - Technische Namen auf Strippenwerk umgestellt: Sicherungsdateien heißen `strippenwerk-…zip` (vorhandene `portwerk-…` werden weiter angezeigt, wiederhergestellt und beim Aufräumen mitgezählt), Compose-Dienst und Image `strippenwerk`, Referenz `strippenwerk` in OpenPlan, Label `source=strippenwerk` für neu in Checkmk angelegte Hosts.
 - **Beim Aktualisieren beachten:** OpenPlan zuerst auf 0.17.6 bringen, sonst lehnt es die neue Referenz ab. Mit Docker Compose einmal `docker compose up -d --build --remove-orphans` aufrufen, damit der alte Dienst `portwerk` entfernt wird. Der Name des Daten-Volumes richtet sich nach dem Projektordner; wird der Ordner umbenannt, vorher die Daten übernehmen. Umgebungsvariablen `OPP_*` bleiben.

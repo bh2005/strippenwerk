@@ -71,6 +71,7 @@
         <div><label :class="lbl">{{ $t('Länge (m)') }}</label><input v-model.number="form.length_m" type="number" min="0" step="0.5" :class="inp" /></div>
         <div><label :class="lbl">{{ $t('Farbe') }}</label><input v-model="form.color" :class="inp" /></div>
         <div v-if="countLabel(form.cable_type)"><label :class="lbl">{{ countLabel(form.cable_type) }}</label><input v-model.number="form.fiber_count" type="number" min="1" :class="inp" /></div>
+        <CableSpecInputs :model-value="form" :cable-type="form.cable_type" />
       </div>
       <div class="grid grid-cols-3 gap-3">
         <div class="col-span-2"><label :class="lbl">{{ $t('Kabelnummer-Muster') }} {{ method === 'list' ? $t('(nur für Zeilen ohne Kabelnummer)') : '' }}</label><input v-model="pattern" :class="inp" />
@@ -91,6 +92,8 @@
           <span><b>{{ $t('Sofort anlegen') }}</b>{{ ' ' + $t('– alle Kabel werden in einem Schritt in den Bestand geschrieben (alles oder nichts).') }}</span></label>
       </div>
       <p v-else class="text-sm text-slate-500">{{ $t('Umsetzung:') + ' ' }}<b>{{ canOrder && !canDirect ? $t('als Patchauftrag') : $t('sofort') }}</b></p>
+      <div><label :class="lbl">{{ $t('Kabelbündel (optional)') }}</label>
+        <select v-model="form.bundle_id" :class="inp"><option :value="null">{{ $t('keins') }}</option><option v-for="b in bundles" :key="b.id" :value="b.id">{{ b.name }}</option></select></div>
       <div v-if="form.mode === 'workorder'" class="grid grid-cols-2 gap-3">
         <div><label :class="lbl">{{ $t('Patchauftrag') }}</label>
           <select v-model="form.workorder_id" :class="inp" @change="check"><option :value="null">{{ $t('Neuen Auftrag anlegen') }}</option>
@@ -126,6 +129,7 @@
 </template>
 
 <script setup>
+import CableSpecInputs from './CableSpecInputs.vue'
 import { t } from '../i18n.js'
 import { ref, reactive, computed, onMounted } from 'vue'
 import ModalDialog from './ModalDialog.vue'
@@ -160,7 +164,8 @@ const pattern = ref('{hostA}-{nn}'), startNumber = ref(1)
 const openOrders = ref([]), preview = ref(null), conflict = ref(null)
 const canDirect = canWriteMaster(), canOrder = hasRole('planer')
 
-const form = reactive({ cable_type: 'Cat6A', length_m: null, fiber_count: null, color: '', note: '', mode: canOrder ? 'workorder' : 'direct', remove_old: false, use_reserved: false, workorder_id: null, workorder_title: '' })
+const form = reactive({ cable_type: 'Cat6A', length_m: null, fiber_count: null, parallel_count: null, core_count: null, cross_section_mm2: null, color: '', note: '', mode: canOrder ? 'workorder' : 'direct', remove_old: false, use_reserved: false, workorder_id: null, workorder_title: '', bundle_id: null })
+const bundles = ref([])
 
 function chooseMethod(k) { method.value = k; pattern.value = (CONFIGS[k] || CONFIGS.free).pattern; portsA.value = []; portsB.value = []; parsed.value = null; excluded.value = new Set() }
 
@@ -213,6 +218,7 @@ async function next() {
   if (step.value === 3) {
     if (!canDirect) form.mode = 'workorder'
     form.remove_old = false; form.use_reserved = false
+    try { bundles.value = await api.bundles() } catch {}
     if (canOrder) { try { openOrders.value = (await api.workorders()).filter(w => ['draft', 'rework'].includes(w.status)) } catch {} }
     await check()
   }

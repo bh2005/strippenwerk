@@ -22,6 +22,7 @@ Per **Soll/Ist-Abgleich** (LLDP/CDP aus Checkmk) wird geprüft, ob die dokumenti
 - **Pfad-Tracer:** ganze Strecke über Patchfelder und Dosen als Grafik, mit Kabelfarben und LLDP-Abgleich der Enden – auch für einen früheren Zeitpunkt
 - **Kapazität:** freie/belegte/verplante/reservierte Ports je Kategorie und freie HE je Rack, Engpässe unter einer Schwelle
 - **Port-Reservierungen:** Ports für Projekte freihalten; doppelt verplante Ports lösen eine Rückfrage aus
+- **Kabelbündel:** Name + Beschreibung gruppiert Kabel (Trunk, Leerrohr); Zuordnung in der Bündel-Ansicht oder direkt in der Massenverkabelung
 
 **Ablauf**
 - **Patchaufträge** (herstellen, trennen, umstecken, Gerät ein-/ausbauen, WAN) mit Konfliktprüfung, automatischem Rückbau-Auftrag bei belegten Ports und Historie

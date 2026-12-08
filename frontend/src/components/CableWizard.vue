@@ -45,6 +45,7 @@
         <div><label :class="lbl">{{ $t('Länge (m)') }}</label><input v-model.number="form.length_m" type="number" min="0" step="0.5" :class="inp" /></div>
         <div><label :class="lbl">{{ $t('Farbe') }}</label><input v-model="form.color" :class="inp" /></div>
         <div v-if="countLabel(form.cable_type)"><label :class="lbl">{{ countLabel(form.cable_type) }}</label><input v-model.number="form.fiber_count" type="number" min="1" :class="inp" /></div>
+        <CableSpecInputs :model-value="form" :cable-type="form.cable_type" />
         <div v-if="canDirect"><label :class="lbl">{{ $t('Verlegt am') }}</label><input v-model="form.installed_at" type="date" :class="inp" /></div>
       </div>
       <div><label :class="lbl">{{ $t('Notiz') }}</label><input v-model="form.note" :class="inp" /></div>
@@ -96,6 +97,7 @@
 </template>
 
 <script setup>
+import CableSpecInputs from './CableSpecInputs.vue'
 import { t } from '../i18n.js'
 import { ref, reactive, computed, onMounted } from 'vue'
 import ModalDialog from './ModalDialog.vue'
@@ -120,7 +122,7 @@ const canDirect = canWriteMaster()
 const canOrder = hasRole('planer')
 
 const form = reactive({
-  cable_type: 'Cat6', port_a_id: '', port_b_id: '', cable_label: '', length_m: null, fiber_count: null, color: '', installed_at: null, note: '',
+  cable_type: 'Cat6', port_a_id: '', port_b_id: '', cable_label: '', length_m: null, fiber_count: null, parallel_count: null, core_count: null, cross_section_mm2: null, color: '', installed_at: null, note: '',
   mode: canDirect ? 'direct' : 'workorder', remove_old: false, use_reserved: false, workorder_id: null, workorder_title: '',
 })
 

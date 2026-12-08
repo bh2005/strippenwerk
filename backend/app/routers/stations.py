@@ -57,10 +57,12 @@ def _cable_at(port_id: int) -> Optional[dict]:
 def _insert(t, a: int, b: int, src: dict, me: Principal, full: bool, provisional: int, note: str = "") -> int:
     lo, hi = (a, b) if a < b else (b, a)
     cur = t.execute(
-        """INSERT INTO cables(port_a_id, port_b_id, cable_label, cable_type, fiber_count, length_m, color, installed_at, note, created_by, created_at, provisional)
-           VALUES (?,?,?,?,?,?,?,?,?,?,?,?)""",
+        """INSERT INTO cables(port_a_id, port_b_id, cable_label, cable_type, fiber_count, length_m, color, installed_at, note, created_by, created_at, provisional,
+                                  parallel_count, core_count, cross_section_mm2)
+           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
         (lo, hi, src["cable_label"] if full else "", src["cable_type"], src["fiber_count"], src["length_m"] if full else None, src["color"],
-         src["installed_at"] if full else None, note, me.name, time.time(), provisional))
+         src["installed_at"] if full else None, note, me.name, time.time(), provisional,
+         src.get("parallel_count"), src.get("core_count"), src.get("cross_section_mm2")))
     return cur.lastrowid
 
 
@@ -115,10 +117,12 @@ def move_end(cid: int, body: MoveEndIn, me: Principal = Depends(require_writer))
         lo, hi = (keep, body.new_port_id) if keep < body.new_port_id else (body.new_port_id, keep)
         new = t.execute(
             """INSERT INTO cables(port_a_id, port_b_id, cable_label, cable_type, fiber_count, length_m, color, installed_at,
-                                  measurement_ref, measurement_ok, note, created_by, created_at, provisional)
-               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                                  measurement_ref, measurement_ok, note, created_by, created_at, provisional,
+                                  parallel_count, core_count, cross_section_mm2)
+               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
             (lo, hi, c["cable_label"], c["cable_type"], c["fiber_count"], c["length_m"], c["color"], c["installed_at"],
-             c["measurement_ref"], c["measurement_ok"], c["note"], me.name, time.time(), c["provisional"])).lastrowid
+             c["measurement_ref"], c["measurement_ok"], c["note"], me.name, time.time(), c["provisional"],
+             c.get("parallel_count"), c.get("core_count"), c.get("cross_section_mm2"))).lastrowid
     audit.log(me.name, "cable.move_end", "cable", cid, f"{body.end_port_id} -> {body.new_port_id}")
     return {"cable_id": new, "port_a_id": lo, "port_b_id": hi}
 

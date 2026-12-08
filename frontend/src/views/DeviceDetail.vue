@@ -376,7 +376,7 @@ async function completeCable(p) {
   const c = p.cable
   try {
     await api.updateCable(c.id, { cable_type: c.cable_type, cable_label: c.cable_label, fiber_count: c.fiber_count, length_m: c.length_m, color: c.color,
-      installed_at: c.installed_at, measurement_ref: c.measurement_ref, measurement_ok: c.measurement_ok, note: c.note, provisional: false })
+      installed_at: c.installed_at, measurement_ref: c.measurement_ref, measurement_ok: c.measurement_ok, note: c.note, parallel_count: c.parallel_count, core_count: c.core_count, cross_section_mm2: c.cross_section_mm2, provisional: false })
     await load()
   } catch (e) { error.value = errText(e) }
 }

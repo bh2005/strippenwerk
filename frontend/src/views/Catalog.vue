@@ -4,9 +4,10 @@
       <h1 class="text-lg font-semibold text-slate-800 dark:text-slate-100">{{ $t('Katalog') }}</h1>
       <button v-if="canWrite && tab === 'models'" @click="openModel()" :class="btnPrimary">{{ $t('+ Modell') }}</button>
       <button v-if="canWrite && tab === 'cables'" @click="openCable()" :class="btnPrimary">{{ $t('+ Kabelart') }}</button>
+      <button v-if="canWrite && tab === 'enclosures'" @click="openEnc()" :class="btnPrimary">{{ $t('+ Gehäuse') }}</button>
     </div>
     <div class="flex gap-1 border-b border-slate-200 dark:border-slate-700">
-      <button v-for="[k, l] in [['models', 'Gerätemodelle'], ['cables', 'Kabelarten']]" :key="k" @click="tab = k"
+      <button v-for="[k, l] in [['models', 'Gerätemodelle'], ['cables', 'Kabelarten'], ['enclosures', 'Racks & Schränke']]" :key="k" @click="tab = k"
         class="px-4 py-2 text-sm font-medium -mb-px border-b-2 transition-colors"
         :class="tab === k ? 'border-ks-600 text-ks-700 dark:text-ks-400' : 'border-transparent text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'">{{ $t(l) }}</button>
     </div>
@@ -71,6 +72,55 @@
         </tbody>
       </table>
     </div>
+
+    <!-- Racks & Schränke -->
+    <div v-if="tab === 'enclosures'" :class="card" class="overflow-x-auto">
+      <p class="px-4 pt-3 text-xs text-slate-500">{{ $t('Vorlagen für Racks, Wandgehäuse und Schaltschränke. Beim Anlegen einer Location wählst du ein Modell; HE und Bezeichnung werden übernommen. Maße sind Breite × Höhe × Tiefe in mm (Richtwerte, bitte mit dem Datenblatt abgleichen).') }}</p>
+      <table class="w-full text-sm">
+        <thead><tr class="border-b border-slate-100 dark:border-slate-700">
+          <th :class="th">{{ $t('Modell') }}</th><th :class="th">{{ $t('Serie') }}</th><th :class="th">{{ $t('Art') }}</th><th :class="th">{{ $t('HE') }}</th><th :class="th">{{ $t('Maße (B×H×T)') }}</th><th :class="th">{{ $t('Bemerkung') }}</th><th :class="th"></th></tr></thead>
+        <tbody>
+          <tr v-for="e in enclosures" :key="e.id" class="border-b border-slate-50 dark:border-slate-700/50" :class="e.active ? '' : 'opacity-50'">
+            <td :class="td" class="font-medium text-slate-800 dark:text-slate-100">{{ e.vendor }} {{ e.model }}
+              <span v-if="e.builtin" class="ml-1 text-[10px] text-slate-400">{{ $t('mitgeliefert') }}</span>
+              <span v-if="!e.active" class="ml-1 text-[10px] text-slate-400">{{ $t('(deaktiviert)') }}</span></td>
+            <td :class="td" class="text-xs">{{ e.series || '–' }}</td>
+            <td :class="td" class="text-xs">{{ encKind(e.kind) }}</td>
+            <td :class="td">{{ e.rack_units || '–' }}</td>
+            <td :class="td" class="text-xs">{{ e.dimensions || '–' }}</td>
+            <td :class="td" class="text-xs text-slate-500">{{ e.note }}</td>
+            <td :class="td" class="text-right whitespace-nowrap">
+              <template v-if="canWrite">
+                <button :class="btnLink" @click="openEnc(e)">{{ $t('Bearbeiten') }}</button>
+                <button v-if="!e.builtin" :class="btnDanger" class="ml-3" @click="removeEnc(e)">{{ $t('Löschen') }}</button>
+              </template>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <ModalDialog v-if="eForm" :title="eForm.id ? $t('Gehäuse bearbeiten') : $t('Neues Gehäuse')" :error="formError" @close="eForm = null">
+      <div class="grid grid-cols-2 gap-3">
+        <div><label :class="lbl">{{ $t('Hersteller') }}</label><input v-model="eForm.vendor" :class="inp" placeholder="Rittal" /></div>
+        <div><label :class="lbl">{{ $t('Serie') }}</label><input v-model="eForm.series" :class="inp" placeholder="TS IT" /></div>
+        <div class="col-span-2"><label :class="lbl">{{ $t('Modell') }}</label><input v-model="eForm.model" :class="inp" placeholder="z. B. TS IT 42 HE 800×2000×1000" /></div>
+        <div><label :class="lbl">{{ $t('Art') }}</label>
+          <select v-model="eForm.kind" :class="inp"><option value="rack">{{ $t('Rack') }}</option><option value="wallrack">{{ $t('Wandgehäuse') }}</option><option value="cabinet">{{ $t('Schaltschrank') }}</option></select></div>
+        <div><label :class="lbl">{{ $t('Höheneinheiten (HE)') }}{{ eForm.kind === 'cabinet' ? ' – ' + $t('optional') : '' }}</label><input v-model.number="eForm.rack_units" type="number" min="1" max="100" :class="inp" /></div>
+        <div class="col-span-2 grid grid-cols-3 gap-3">
+          <div><label :class="lbl">{{ $t('Breite (mm)') }}</label><input v-model.number="eForm.width_mm" type="number" min="1" :class="inp" /></div>
+          <div><label :class="lbl">{{ $t('Höhe (mm)') }}</label><input v-model.number="eForm.height_mm" type="number" min="1" :class="inp" /></div>
+          <div><label :class="lbl">{{ $t('Tiefe (mm)') }}</label><input v-model.number="eForm.depth_mm" type="number" min="1" :class="inp" /></div>
+        </div>
+      </div>
+      <div><label :class="lbl">{{ $t('Bemerkung') }}</label><input v-model="eForm.note" :class="inp" /></div>
+      <label class="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300"><input type="checkbox" v-model="eForm.active" />{{ ' ' + $t('aktiv') }}</label>
+      <template #footer>
+        <button @click="eForm = null" :class="btnGhost">{{ $t('Abbrechen') }}</button>
+        <button @click="saveEnc" :class="btnPrimary" :disabled="!eForm.model">{{ $t('Speichern') }}</button>
+      </template>
+    </ModalDialog>
 
     <!-- Dialog Modell -->
     <ModalDialog v-if="mForm" wide :title="mForm.id ? $t('Modell bearbeiten') : $t('Neues Modell')" :error="formError" @close="mForm = null">
@@ -152,7 +202,9 @@ const tab = ref('models')
 const error = ref(''), formError = ref('')
 const models = ref([]), cables = ref([])
 const q = ref(''), typeFilter = ref(''), withInactive = ref(false)
-const mForm = ref(null), cForm = ref(null)
+const mForm = ref(null), cForm = ref(null), eForm = ref(null)
+const enclosures = ref([])
+const encKind = k => ({ rack: t('Rack'), wallrack: t('Wandgehäuse'), cabinet: t('Schaltschrank') }[k] || k)
 
 const categoryLabel = k => (CABLE_CATEGORIES.find(c => c[0] === k) || [k, k])[1]
 const portTotal = m => m.ports.reduce((n, g) => n + (Number(g.count) || 0) * (g.dual ? 2 : 1), 0)
@@ -184,6 +236,25 @@ async function removeModel(m) {
   try { await api.deleteModel(m.id); await loadModels() } catch (e) { error.value = errText(e) }
 }
 
+async function loadEnclosures() {
+  try { enclosures.value = await api.enclosureModels({ all: true }) } catch (e) { error.value = errText(e) }
+}
+function openEnc(e) {
+  formError.value = ''
+  eForm.value = e ? { ...e } : { vendor: '', series: '', model: '', kind: 'rack', rack_units: 42, width_mm: null, height_mm: null, depth_mm: null, note: '', active: true }
+}
+async function saveEnc() {
+  try {
+    const f = eForm.value
+    f.id ? await api.updateEnclosure(f.id, f) : await api.createEnclosure(f)
+    eForm.value = null; await loadEnclosures()
+  } catch (e) { formError.value = errText(e) }
+}
+async function removeEnc(e) {
+  if (!confirm(tr('Gehäuse „{n}“ löschen?', { n: e.label }))) return
+  try { await api.deleteEnclosure(e.id); await loadEnclosures() } catch (x) { error.value = errText(x) }
+}
+
 function openCable(t) {
   formError.value = ''
   cForm.value = t ? { ...t } : { name: '', category: 'other', count_label: '', note: '', active: true, sort: 100 }
@@ -201,5 +272,5 @@ async function removeCable(t) {
 }
 
 watch(tab, t => { helpContext.value = t; error.value = '' })
-onMounted(() => { loadModels(); loadCables() })
+onMounted(() => { loadModels(); loadCables(); loadEnclosures() })
 </script>

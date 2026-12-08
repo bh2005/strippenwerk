@@ -1,0 +1,74 @@
+<template>
+  <div class="space-y-4">
+    <div class="flex items-center justify-between gap-3 flex-wrap">
+      <h1 class="text-lg font-semibold text-slate-800 dark:text-slate-100">{{ $t('Kabelliste') }}</h1>
+      <button :class="btnGhost" @click="exportCsv">{{ $t('CSV exportieren') }}</button>
+    </div>
+    <p class="text-sm text-slate-500 dark:text-slate-400">{{ $t('Zeigt Kabelbündel und fest verlegte Kabel (beide Enden an Patchfeld oder Dose), keine Patchkabel zu aktiven Geräten.') }}</p>
+    <p v-if="err" class="text-sm text-red-500 dark:text-red-400">{{ err }}</p>
+
+    <div class="flex items-end gap-3 flex-wrap">
+      <div class="w-64"><label :class="lbl">{{ $t('Suche') }}</label><input v-model="q" :class="inp" :placeholder="$t('Kabelnummer, Notiz, Messprotokoll …')" @input="debounced" /></div>
+      <div class="w-48"><label :class="lbl">{{ $t('Kabelart') }}</label>
+        <select v-model="type" :class="inp" @change="load"><option value="">{{ $t('alle') }}</option><option v-for="ty in types" :key="ty.name" :value="ty.name">{{ ty.name }}</option></select></div>
+      <div class="w-56"><label :class="lbl">{{ $t('Umfang') }}</label>
+        <select v-model="scope" :class="inp" @change="load">
+          <option value="fixed">{{ $t('Bündel und feste Kabel') }}</option>
+          <option value="bundle">{{ $t('nur in Bündeln') }}</option>
+          <option value="all">{{ $t('alle Kabel (inkl. Patchkabel)') }}</option>
+        </select></div>
+      <span class="text-xs text-slate-400 pb-2">{{ $t('{n} Kabel', { n: shown.length }) }}<span v-if="totalLen"> · {{ totalLen }} m</span></span>
+    </div>
+
+    <div :class="card" class="overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead><tr>
+          <th :class="th">{{ $t('Kabel') }}</th><th :class="th">{{ $t('Bündel') }}</th><th :class="th">{{ $t('Typ') }}</th><th :class="th">{{ $t('Aufbau') }}</th>
+          <th :class="th">{{ $t('Länge') }}</th><th :class="th">{{ $t('Von') }}</th><th :class="th">{{ $t('Nach') }}</th><th :class="th">{{ $t('Messung') }}</th>
+        </tr></thead>
+        <tbody>
+          <tr v-for="c in shown" :key="c.id" class="border-t border-slate-100 dark:border-slate-700">
+            <td :class="td" class="font-mono text-xs">{{ c.cable_label || '#' + c.id }}<span v-if="c.provisional" class="ml-1 text-amber-600" :title="$t('vorläufig')">●</span></td>
+            <td :class="td" class="text-xs">{{ c.bundle_name || '–' }}</td>
+            <td :class="td" class="text-xs">{{ c.cable_type }}<span v-if="c.fiber_count"> · {{ c.fiber_count }}</span></td>
+            <td :class="td" class="text-xs whitespace-nowrap">{{ c.spec || '–' }}</td>
+            <td :class="td" class="text-xs whitespace-nowrap">{{ c.length_m != null ? c.length_m + ' m' : '–' }}</td>
+            <td :class="td" class="text-xs"><router-link :to="'/devices/' + c.port_a.device_id" class="hover:underline">{{ c.port_a.device_hostname }}</router-link>:{{ c.port_a.name }}</td>
+            <td :class="td" class="text-xs"><router-link :to="'/devices/' + c.port_b.device_id" class="hover:underline">{{ c.port_b.device_hostname }}</router-link>:{{ c.port_b.name }}</td>
+            <td :class="td" class="text-xs">{{ c.measurement_ok === null ? '–' : (c.measurement_ok ? 'ok' : $t('nicht ok')) }}<span v-if="c.measurement_ref" class="text-slate-400"> · {{ c.measurement_ref }}</span></td>
+          </tr>
+          <tr v-if="!shown.length"><td colspan="8" :class="td" class="text-slate-400">{{ $t('Keine Kabel.') }}</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { t } from '../i18n.js'
+import { computed, onMounted, ref } from 'vue'
+import { api, errText, getToken } from '../api.js'
+import { inp, lbl, card, th, td, btnGhost } from '../ui.js'
+
+const rows = ref([]), types = ref([]), err = ref('')
+const q = ref(''), type = ref(''), scope = ref('fixed')
+let timer
+const debounced = () => { clearTimeout(timer); timer = setTimeout(load, 300) }
+const shown = computed(() => scope.value === 'bundle' ? rows.value.filter(c => c.bundle_id) : rows.value)
+const totalLen = computed(() => Math.round(shown.value.reduce((s, c) => s + (c.length_m || 0), 0) * 10) / 10)
+
+async function load() {
+  try {
+    const p = {}
+    if (scope.value !== 'all') p.fixed = true
+    if (type.value) p.cable_type = type.value
+    if (q.value.trim()) p.q = q.value.trim()
+    rows.value = await api.cables(p); err.value = ''
+  } catch (e) { err.value = errText(e) }
+}
+async function exportCsv() {
+  const r = await fetch(`/api/cables/export.csv?fixed=${scope.value !== 'all'}`, { headers: { 'X-Auth-Token': getToken() } })
+  const a = document.createElement('a'); a.href = URL.createObjectURL(await r.blob()); a.download = 'kabelliste.csv'; a.click(); URL.revokeObjectURL(a.href)
+}
+onMounted(async () => { try { types.value = await api.cableTypes() } catch {} ; load() })
+</script>
