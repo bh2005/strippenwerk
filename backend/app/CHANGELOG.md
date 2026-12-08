@@ -2,6 +2,9 @@
 
 Format: `## <Version> – <Datum>`, darunter je Änderung eine Zeile `- Titel: Beschreibung`. Neueste Version zuerst. Wird in der Verwaltung unter „Releases“ angezeigt.
 
+## 0.28.1 – 2026-12-09
+- Journal für Kabel: in der Kabelliste öffnet „Journal“ je Zeile eine Seitenleiste mit den Einträgen des Kabels; im Pfad-Editor steht das Journal beim Bearbeiten eines Kabels.
+
 ## 0.28.0 – 2026-12-09
 - Journal: an Geräten und Locations (Standortverwaltung → Location bearbeiten) lassen sich Journal-Einträge mit Art (Info, Erfolg, Warnung, Fehler) anlegen, mit Autor und Zeit. Schreiben dürfen Planer, Freigeber, Techniker und Administratoren des Standorts; löschen die eigenen Einträge und Administratoren. Die API unterstützt zusätzlich Kabel (`/api/journal`).
 - Gerätekatalog: zu jedem Gerätetyp gibt es jetzt ein generisches Gerät (Router, Firewall, Server, Access Point, Dose, Endgerät, USV, Zeitserver, Medienkonverter, TK-Anlage, SBC, Sprach-Gateway, DECT, Telefon, Transformator, Verteiler, Sonstiges). Neuer Gerätetyp „Sicherung / Schutzschalter“ mit Vorlagen für Leitungsschutz 1-/3-polig, FI, NH-Lasttrenner und Motorschutz. Siemens: SIMATIC S7-1200 (1214C/1215C), S7-1500 (1511-1 PN, 1516-3 PN/DP), ET 200SP IM 155-6 PN, LOGO! 8, SCALANCE XB005/XB008 und KTP700 Basic. Typen und Ports sind Richtwerte; Variante und Artikelnummer ergänzt du am Modell.

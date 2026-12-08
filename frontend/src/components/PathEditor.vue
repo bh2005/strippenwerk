@@ -60,6 +60,7 @@
           <!-- Kabel bearbeiten -->
           <div v-if="edit?.i === i" class="mt-2 rounded-lg border border-slate-200 dark:border-slate-700 p-3 space-y-3">
             <CableFields :model-value="edit.f" />
+            <JournalPanel v-if="links[i].cable_id" object-type="cable" :object-id="links[i].cable_id" />
             <div class="flex gap-2 justify-end"><button :class="btnGhost" @click="edit = null">{{ $t('Abbrechen') }}</button><button :class="btnPrimary" :disabled="busy" @click="saveCable">{{ $t('Speichern') }}</button></div>
           </div>
 
@@ -119,6 +120,7 @@ import SidePanel from './SidePanel.vue'
 import PathGraphic from './PathGraphic.vue'
 import PortPicker from './PortPicker.vue'
 import CableFields from './CableFields.vue'
+import JournalPanel from './JournalPanel.vue'
 import { api, errText, conflictOf, canWriteMaster } from '../api.js'
 import { btnPrimary, btnGhost, btnDanger, btnLink, typeLabel } from '../ui.js'
 

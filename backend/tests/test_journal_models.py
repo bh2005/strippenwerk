@@ -39,3 +39,17 @@ def test_industrial_templates_have_power_terminals(client, admin):
     assert fu["port_total"] == 9 and {g["prefix"] for g in fu["ports"] if g["medium"] == "Klemme"} == {"Netz L", "PE", "Motor T"}
     assert ms["Netzteil 24 V (Hutschiene)"]["port_total"] == 7
     assert ms["SPS-Steuerung (Hutschiene)"]["port_total"] == 4 and ms["I/O-Modul (Hutschiene)"]["port_total"] == 4
+
+
+def test_journal_on_cable(client, admin):
+    s = client.post("/api/sites", headers=admin, json={"code": "J2", "name": "Werk"}).json()
+    loc = client.post("/api/locations", headers=admin, json={"site_id": s["id"], "kind": "room", "name": "Raum"}).json()["id"]
+    ports = []
+    for n in ("a", "b"):
+        d = client.post("/api/devices", headers=admin, json={"hostname": f"jc{n}", "type": "switch", "location_id": loc}).json()["id"]
+        ports.append(client.post(f"/api/devices/{d}/ports", headers=admin, json={"name": "p1", "medium": "RJ45"}).json()["id"])
+    cid = client.put(f"/api/ports/{ports[0]}/cable", headers=admin, json={"port_b_id": ports[1], "cable_label": "JK1"}).json()["cable"]["id"]
+    r = client.post("/api/journal", headers=admin, json={"object_type": "cable", "object_id": cid, "kind": "danger", "comment": "Dämpfung zu hoch"})
+    assert r.status_code == 201
+    got = client.get("/api/journal", headers=admin, params={"object_type": "cable", "object_id": cid}).json()
+    assert got["can_write"] and got["entries"][0]["comment"] == "Dämpfung zu hoch"

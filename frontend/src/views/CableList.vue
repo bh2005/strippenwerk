@@ -24,7 +24,7 @@
       <table class="w-full text-sm">
         <thead><tr>
           <th :class="th">{{ $t('Kabel') }}</th><th :class="th">{{ $t('Bündel') }}</th><th :class="th">{{ $t('Typ') }}</th><th :class="th">{{ $t('Aufbau') }}</th>
-          <th :class="th">{{ $t('Länge') }}</th><th :class="th">{{ $t('Von') }}</th><th :class="th">{{ $t('Nach') }}</th><th :class="th">{{ $t('Messung') }}</th>
+          <th :class="th">{{ $t('Länge') }}</th><th :class="th">{{ $t('Von') }}</th><th :class="th">{{ $t('Nach') }}</th><th :class="th">{{ $t('Messung') }}</th><th :class="th"></th>
         </tr></thead>
         <tbody>
           <tr v-for="c in shown" :key="c.id" class="border-t border-slate-100 dark:border-slate-700">
@@ -36,11 +36,17 @@
             <td :class="td" class="text-xs"><router-link :to="'/devices/' + c.port_a.device_id" class="hover:underline">{{ c.port_a.device_hostname }}</router-link>:{{ c.port_a.name }}</td>
             <td :class="td" class="text-xs"><router-link :to="'/devices/' + c.port_b.device_id" class="hover:underline">{{ c.port_b.device_hostname }}</router-link>:{{ c.port_b.name }}</td>
             <td :class="td" class="text-xs">{{ c.measurement_ok === null ? '–' : (c.measurement_ok ? 'ok' : $t('nicht ok')) }}<span v-if="c.measurement_ref" class="text-slate-400"> · {{ c.measurement_ref }}</span></td>
+            <td :class="td" class="text-right"><button :class="btnLink" @click="journalFor = c">{{ $t('Journal') }}</button></td>
           </tr>
-          <tr v-if="!shown.length"><td colspan="8" :class="td" class="text-slate-400">{{ $t('Keine Kabel.') }}</td></tr>
+          <tr v-if="!shown.length"><td colspan="9" :class="td" class="text-slate-400">{{ $t('Keine Kabel.') }}</td></tr>
         </tbody>
       </table>
     </div>
+
+    <SidePanel :open="!!journalFor" :title="$t('Journal') + ' – ' + (journalFor?.cable_label || '#' + journalFor?.id)" @close="journalFor = null">
+      <p v-if="journalFor" class="text-xs text-slate-500">{{ journalFor.port_a.device_hostname }}:{{ journalFor.port_a.name }} ↔ {{ journalFor.port_b.device_hostname }}:{{ journalFor.port_b.name }}</p>
+      <JournalPanel v-if="journalFor" object-type="cable" :object-id="journalFor.id" />
+    </SidePanel>
   </div>
 </template>
 
@@ -48,10 +54,12 @@
 import { t } from '../i18n.js'
 import { computed, onMounted, ref } from 'vue'
 import { api, errText, getToken } from '../api.js'
-import { inp, lbl, card, th, td, btnGhost } from '../ui.js'
+import { inp, lbl, card, th, td, btnGhost, btnLink } from '../ui.js'
+import SidePanel from '../components/SidePanel.vue'
+import JournalPanel from '../components/JournalPanel.vue'
 
 const rows = ref([]), types = ref([]), err = ref('')
-const q = ref(''), type = ref(''), scope = ref('fixed')
+const q = ref(''), type = ref(''), scope = ref('fixed'), journalFor = ref(null)
 let timer
 const debounced = () => { clearTimeout(timer); timer = setTimeout(load, 300) }
 const shown = computed(() => scope.value === 'bundle' ? rows.value.filter(c => c.bundle_id) : rows.value)
