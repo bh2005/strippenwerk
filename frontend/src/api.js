@@ -171,6 +171,9 @@ export const api = {
   siteWizard:       b => post('/api/wizards/site', b),
 
   // Katalog: Kabelarten und Gerätemodelle
+  energyEquipment:  params => get('/api/energy/equipment', params),
+  energyCables:     params => get('/api/energy/cables', params),
+  energyCapacity:   params => get('/api/energy/capacity', params),
   journal:          (object_type, object_id) => get('/api/journal', { object_type, object_id }),
   addJournal:       b => post('/api/journal', b),
   deleteJournal:    id => del(`/api/journal/${id}`),

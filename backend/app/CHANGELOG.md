@@ -2,6 +2,14 @@
 
 Format: `## <Version> – <Datum>`, darunter je Änderung eine Zeile `- Titel: Beschreibung`. Neueste Version zuerst. Wird in der Verwaltung unter „Releases“ angezeigt.
 
+## 0.30.0 – 2026-12-09
+- Energie-Schreibsperre: Änderungen an Transformatoren, Verteilern und Sicherungen (Anlegen, Ändern, Löschen, Ports) sowie an Kabeln und Auftragspositionen, die an solchen Geräten enden, sind im gesamten System nur noch mit der Freigabe für den Bereich Energie möglich (globale Administratoren immer). Die Sperre greift als Datenbank-Trigger und gilt damit für Oberfläche, API, Assistenten, Aufträge, Importe und Abgleich; ohne Freigabe antwortet die API mit 403. IT-Geräte, Patchkabel, USV, PDU und Netzkabel bleiben unberührt.
+- Energie-Leistungsplanung: Trafo, Verteiler und Sicherung haben Nennleistung und geplante Last in kVA (am Gerät pflegbar). Aus den Kabeln ergibt sich die Speiserichtung (Trafo → Verteiler → Sicherung); die Last der Abgänge wird dem speisenden Gerät angerechnet, z. B. Trafo 10 kVA mit UV1 7 kVA → 3 kVA frei. Anzeige im Reiter „Leistung (kVA)“ der Energie-Seite (mit Balken und Warnstufen) und als Abschnitt „Energie (kVA)“ in der Kapazitätsplanung.
+- Kabellisten nach Standort: Filter „Standort“, Gruppierung nach Standort, Spalte Standort (bei Kabeln zwischen Standorten „A ↔ B“) und CSV-Export je Standort; ebenso bei den Starkstromkabeln der Energie-Seite.
+
+## 0.29.0 – 2026-12-09
+- Energie: neuer Sonderbereich unter „Netze“ (wie WAN und Telefonie nur für ausdrücklich freigeschaltete Benutzer und API-Zugänge sowie globale Administratoren; Freigabe unter Verwaltung → Benutzer bzw. API-Zugang → „Zusätzliche Bereiche“). Zwei lesende Ansichten: „Einrichtungen“ (Transformator, Verteiler, Sicherung, USV, PDU, Netzteil mit Standort, Ort und Portbelegung) und „Starkstromkabel“ (Kabelarten der Kategorie Strom und Kabel zwischen Trafo, Verteilern und Sicherungen, mit Aufbau). Filter nach Standort, Typ und Suche, CSV-Export, Journal mit Zähler je Zeile. Der Standort-Scope gilt zusätzlich. **Achtung:** Bisherige Benutzer ohne Administratorrolle sehen Energie erst nach der Freigabe.
+
 ## 0.28.1 – 2026-12-09
 - Journal für Kabel: in der Kabelliste öffnet „Journal“ je Zeile eine Seitenleiste mit den Einträgen des Kabels, ein Zähler zeigt deren Anzahl (nur in der Kabelliste); im Pfad-Editor steht das Journal beim Bearbeiten eines Kabels.
 

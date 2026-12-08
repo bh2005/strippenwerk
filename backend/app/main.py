@@ -9,9 +9,9 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import RedirectResponse
 
-from . import acme_client, auth, backup, livechange, notifications, releases
+from . import acme_client, auth, db, backup, livechange, notifications, releases
 from .config import settings
-from .routers import live as live_router, accounts, backups, catalog, clusters, cleanup as cleanup_router, compare, documents, history, imports, labels, numbers, portreservations, rackreservations, bundles, journal, routing as routing_router, stations, vlans, masterdata, notify, openplan, overview, patchlists, releases as releases_router, search, serverconfig, siptrunks, wan, wizards, workorders
+from .routers import live as live_router, accounts, backups, catalog, clusters, cleanup as cleanup_router, compare, documents, history, imports, labels, numbers, portreservations, rackreservations, bundles, journal, energy, routing as routing_router, stations, vlans, masterdata, notify, openplan, overview, patchlists, releases as releases_router, search, serverconfig, siptrunks, wan, wizards, workorders
 from .static import find_static_dir, register_static
 
 logger = logging.getLogger("opp")
@@ -57,6 +57,20 @@ async def https_redirect(request, call_next):
 
 
 @app.middleware("http")
+async def energy_guard(request, call_next):
+    """Schreibende Aufrufe ohne Freigabe für den Bereich Energie setzen die DB-Sperre (Trigger, Migration 0047)."""
+    if request.method in ("POST", "PUT", "PATCH", "DELETE") and request.url.path.startswith("/api/"):
+        def resolve():
+            try:
+                p = auth._resolve_principal(request.headers.get("x-auth-token"), request.headers.get("x-api-key"), request.headers.get("authorization"))
+                return not p.can_see("energy")
+            except Exception:       # nicht angemeldet o. Ä.: die Endpunkte lehnen selbst ab
+                return False
+        db.energy_blocked_var.set(await anyio.to_thread.run_sync(resolve))
+    return await call_next(request)
+
+
+@app.middleware("http")
 async def track_changes(request, call_next):
     """Erfolgreiche schreibende API-Aufrufe erhöhen die Änderungs-Revision (wer, wann) – Grundlage für „Neu laden“ in der Oberfläche."""
     response = await call_next(request)
@@ -94,6 +108,7 @@ app.include_router(documents.router)
 app.include_router(portreservations.router)
 app.include_router(bundles.router)
 app.include_router(journal.router)
+app.include_router(energy.router)
 app.include_router(rackreservations.router)
 app.include_router(cleanup_router.router)
 app.include_router(vlans.router)

@@ -127,6 +127,7 @@ const IC = {
   compare: 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z',
   phone:  'M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z',
   wan:    'M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z',
+  energy: 'M13 10V3L4 14h7v7l9-11h-7z',
   reserve: 'M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z',
   order:  'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4',
   import: 'M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12',
@@ -144,6 +145,7 @@ const allLinks = [
   { to: '/compare',     label: 'Soll/Ist',    icon: IC.compare, desc: 'Dokumentierte Verkabelung gegen LLDP/CDP-Nachbarn abgleichen' },
   { to: '/cleanup',     label: 'Aufräumen',   icon: IC.cleanup, desc: 'Vorläufige Kabel, tote Patchungen, abgelaufene Reservierungen, liegengebliebene Aufträge' },
   { to: '/wan',         label: 'WAN',         icon: IC.wan,    desc: 'WAN-Verbindungen: Provider, Leitungen, Verträge', area: 'wan' },
+  { to: '/energy',      label: 'Energie',     icon: IC.energy, desc: 'Einspeisungen, Transformatoren, Verteiler, USV, Sicherungen und Starkstromkabel', area: 'energy' },
   { to: '/telephony',   label: 'Telefonie',   icon: IC.phone,  desc: 'SIP-Trunks: Provider, Kanäle, Rufnummern, SBC und TK-Anlage', area: 'telephony' },
   { to: '/catalog',     label: 'Katalog',     icon: IC.catalog, desc: 'Gerätemodelle mit Port-Vorlagen und Kabelarten' },
   { to: '/cablelist', label: 'Kabelliste', icon: IC.catalog, desc: 'Kabelbündel und feste Kabel, ohne Patchkabel' },
@@ -168,7 +170,7 @@ const GROUPS = [
   { key: 'infra',  label: 'Infrastruktur', links: ['/sites', '/racks', '/devices', '/catalog', '/vlans'] },
   { key: 'cabling', label: 'Verkabelung',  links: ['/cablelist', '/bundles', '/compare', '/timetravel'] },
   { key: 'plan',   label: 'Planung',       links: ['/reservations', '/workorders', '/capacity'] },
-  { key: 'nets',   label: 'Netze',         links: ['/wan', '/telephony'] },
+  { key: 'nets',   label: 'Netze',         links: ['/wan', '/telephony', '/energy'] },
   { key: 'ops',    label: 'Betrieb',       links: ['/cleanup', '/import', '/admin'] },
 ]
 const tree = computed(() => GROUPS.map(g => {

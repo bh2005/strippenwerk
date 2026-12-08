@@ -67,13 +67,30 @@
       </table>
       <p v-if="!rows.length" class="p-4 text-sm text-slate-400">{{ onlyIssues ? $t('Keine Engpässe.') : $t('Keine Daten.') }}</p>
     </div>
+
+    <div v-if="energy.length" :class="card" class="overflow-x-auto">
+      <h2 class="px-3 pt-3 text-sm font-semibold text-slate-700 dark:text-slate-200">{{ $t('Energie (kVA)') }}</h2>
+      <table class="w-full text-sm">
+        <thead><tr><th :class="th">{{ $t('Einrichtung') }}</th><th :class="th">{{ $t('Standort') }}</th><th :class="th">{{ $t('Nennleistung') }}</th><th :class="th">{{ $t('Geplant') }}</th><th :class="th">{{ $t('Frei') }}</th><th :class="th" style="min-width:9rem">{{ $t('Auslastung') }}</th></tr></thead>
+        <tbody>
+          <tr v-for="d in energy" :key="d.id" class="border-t border-slate-100 dark:border-slate-700">
+            <td :class="td"><router-link :to="'/devices/' + d.id" class="hover:underline">{{ d.hostname }}</router-link></td>
+            <td :class="td" class="text-xs">{{ d.site_code || '–' }}</td>
+            <td :class="td" class="text-xs whitespace-nowrap">{{ d.rated_kva != null ? d.rated_kva + ' kVA' : '–' }}</td>
+            <td :class="td" class="text-xs whitespace-nowrap">{{ d.planned_kva }} kVA</td>
+            <td :class="td" class="text-xs whitespace-nowrap font-semibold" :style="{ color: stateColor(d.state) }">{{ d.free_kva != null ? d.free_kva + ' kVA' : '–' }}</td>
+            <td :class="td"><div v-if="d.used_pct != null" class="h-2 rounded bg-slate-200 dark:bg-slate-700" :title="d.used_pct + ' %'"><div class="h-2 rounded" :style="{ width: Math.min(100, d.used_pct) + '%', background: stateColor(d.state) }"></div></div></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
   </div>
 </template>
 
 <script setup>
 import { t } from '../i18n.js'
 import { computed, h, onMounted, ref } from 'vue'
-import { api, errText, defaultSite } from '../api.js'
+import { api, errText, defaultSite, canSee } from '../api.js'
 import { inp, card, th, td, btnLink, kindLabel } from '../ui.js'
 
 const COLORS = { used: '#64748b', planned: '#0ea5e9', reserved: '#f59e0b', free: '#22c55e' }
@@ -100,6 +117,8 @@ const UnitBar = (p) => h('div', { class: 'flex h-2 rounded-full overflow-hidden 
 ])
 UnitBar.props = ['u', 'warn']
 
+const energy = ref([])
+const stateColor = s => ({ over: '#dc2626', warn: '#d97706', ok: '#16a34a' }[s] || '#94a3b8')
 const data = ref(null), err = ref(''), warn = ref(10), siteId = ref(defaultSite()), allSites = ref([]), onlyIssues = ref(false), showAll = ref(false)
 const open = ref(new Set())
 
@@ -125,6 +144,7 @@ function toggle(k) { const s = new Set(open.value); s.has(k) ? s.delete(k) : s.a
 async function load() {
   try {
     data.value = await api.capacity({ site_id: siteId.value || undefined, warn: warn.value }); err.value = ''
+    energy.value = canSee('energy') ? (await api.energyCapacity({ site_id: siteId.value || undefined, warn: warn.value }).catch(() => [])).filter(d => d.rated_kva != null) : []
     if (data.value.sites.length === 1 && !open.value.size) open.value = new Set([`s${data.value.sites[0].id}`])
   } catch (e) { err.value = errText(e) }
 }
