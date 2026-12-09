@@ -686,6 +686,7 @@ def _cable_out(c: dict) -> dict:
         "spec": spec_text(c.get("parallel_count"), c.get("core_count"), c.get("cross_section_mm2")),
         "parallel_count": c.get("parallel_count"), "core_count": c.get("core_count"), "cross_section_mm2": c.get("cross_section_mm2"),
         "provisional": bool(c.get("provisional")),
+        "feed_dir": c.get("feed_dir"),
         "created_by": c["created_by"],
         "created_at": c["created_at"],
         "port_a": {"id": c["port_a_id"], "name": c["port_a_name"],

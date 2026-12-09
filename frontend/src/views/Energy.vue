@@ -73,7 +73,7 @@
 
     <div v-if="tab === 'cables'" :class="card" class="overflow-x-auto">
       <table class="w-full text-sm">
-        <thead><tr><th :class="th">{{ $t('Standort') }}</th><th :class="th">{{ $t('Kabel') }}</th><th :class="th">{{ $t('Bündel') }}</th><th :class="th">{{ $t('Typ') }}</th><th :class="th">{{ $t('Aufbau') }}</th><th :class="th">{{ $t('Länge') }}</th><th :class="th">{{ $t('Von') }}</th><th :class="th">{{ $t('Nach') }}</th><th :class="th"></th></tr></thead>
+        <thead><tr><th :class="th">{{ $t('Standort') }}</th><th :class="th">{{ $t('Kabel') }}</th><th :class="th">{{ $t('Bündel') }}</th><th :class="th">{{ $t('Typ') }}</th><th :class="th">{{ $t('Aufbau') }}</th><th :class="th">{{ $t('Länge') }}</th><th :class="th">{{ $t('Von') }}</th><th :class="th">{{ $t('Nach') }}</th><th :class="th">{{ $t('Speist') }}</th><th :class="th"></th></tr></thead>
         <tbody>
           <tr v-for="c in cables" :key="c.id" class="border-t border-slate-100 dark:border-slate-700">
             <td :class="td" class="text-xs whitespace-nowrap">{{ c.site_a === c.site_b || !c.site_b ? c.site_a : c.site_a + ' ↔ ' + c.site_b }}</td>
@@ -84,9 +84,13 @@
             <td :class="td" class="text-xs whitespace-nowrap">{{ c.length_m != null ? c.length_m + ' m' : '–' }}</td>
             <td :class="td" class="text-xs"><router-link :to="'/devices/' + c.port_a.device_id" class="hover:underline">{{ c.port_a.device_hostname }}</router-link>:{{ c.port_a.name }}</td>
             <td :class="td" class="text-xs"><router-link :to="'/devices/' + c.port_b.device_id" class="hover:underline">{{ c.port_b.device_hostname }}</router-link>:{{ c.port_b.name }}</td>
+            <td :class="td" class="text-xs">
+              <select :value="c.feed_dir || 'auto'" :class="inp" class="!w-auto !py-0.5 text-xs" :disabled="!canFeed" :title="$t('Speiserichtung: automatisch aus Gerätetyp (Trafo → Verteiler → Sicherung) und Seite A, oder ausdrücklich festlegen')" @change="setFeed(c, $event.target.value)">
+                <option value="auto">{{ $t('automatisch') }}</option><option value="a_to_b">{{ $t('Von → Nach') }}</option><option value="b_to_a">{{ $t('Nach → Von') }}</option></select>
+            </td>
             <td :class="td" class="text-right"><button :class="btnLink" @click="journal = { type: 'cable', id: c.id, title: c.cable_label || '#' + c.id }">{{ $t('Journal') }}<span v-if="c.journal_count" class="ml-1 inline-block min-w-[1.25rem] rounded-full bg-ks-600 px-1 text-center text-[10px] font-semibold text-white">{{ c.journal_count }}</span></button></td>
           </tr>
-          <tr v-if="!cables.length"><td colspan="9" :class="td" class="text-slate-400">{{ $t('Keine Kabel.') }}</td></tr>
+          <tr v-if="!cables.length"><td colspan="10" :class="td" class="text-slate-400">{{ $t('Keine Kabel.') }}</td></tr>
         </tbody>
       </table>
     </div>
@@ -100,13 +104,17 @@
 <script setup>
 import { onMounted, ref, watch } from 'vue'
 import { t } from '../i18n.js'
-import { api, errText } from '../api.js'
+import { api, errText, hasRole } from '../api.js'
 import { inp, lbl, card, th, td, btnGhost, btnLink, typeLabel } from '../ui.js'
 import SidePanel from '../components/SidePanel.vue'
 import JournalPanel from '../components/JournalPanel.vue'
 
 const TYPES = ['transformer', 'distribution', 'fuse', 'ups', 'pdu', 'power_supply']
 const tab = ref('equipment'), err = ref(''), q = ref(''), siteId = ref(null), type = ref('')
+const canFeed = hasRole('planer', 'techniker')
+async function setFeed(c, v) {
+  try { const r = await api.setCableFeed(c.id, v); c.feed_dir = r.feed_dir; err.value = '' } catch (e) { await load(); err.value = errText(e) }
+}
 const SUPPLY = { source: 'Quelle', none: 'ohne Speisung', single: 'einfach', redundant: 'redundant' }
 const supplyLabel = k => t(SUPPLY[k] || k)
 const sites = ref([]), equipment = ref([]), cables = ref([]), capacity = ref([]), journal = ref(null)

@@ -2,6 +2,9 @@
 
 Format: `## <Version> – <Datum>`, darunter je Änderung eine Zeile `- Titel: Beschreibung`. Neueste Version zuerst. Wird in der Verwaltung unter „Releases“ angezeigt.
 
+## 0.34.0 – 2026-12-10
+- Energie: ausdrückliches „gespeist von“. Im Reiter „Starkstromkabel“ lässt sich je Kabel die Speiserichtung festlegen (Von → Nach, Nach → Von oder automatisch). „Automatisch“ bleibt das bisherige Verhalten (Trafo → Verteiler → Sicherung, bei gleichem Typ speist Seite A Seite B); eine ausdrückliche Richtung gilt immer, auch bei zwei Verteilern oder umgekehrt verlegten Kabeln, und fließt in Leistungsplanung, Speisung und N-1-Prüfung ein. Änderung nur mit Freigabe für Energie (Migration 0050, API `PUT /api/energy/cables/{id}/feed`, Feld `feed_dir` am Kabel).
+
 ## 0.33.0 – 2026-12-10
 - Energie: Einspeisung und Redundanz. Der Reiter „Leistung (kVA)“ zeigt je Einrichtung die Speisung (Quelle, ohne Speisung, einfach, redundant) mit den einspeisenden Geräten. Wird ein Verteiler oder eine Sicherung von mehreren Geräten gespeist, verteilt sich seine Last im Normalbetrieb gleichmäßig auf die Einspeisungen (bisher wurde sie jeder Einspeisung voll angerechnet). Zusätzlich gilt die N-1-Prüfung: fällt eine andere Einspeisung aus, trägt das Gerät deren Anteil mit; reicht die Nennleistung dann nicht, wird „Überlast“ angezeigt. API `/api/energy/capacity`: neue Felder `supply`, `feeders`, `n1_kva`, `n1_state`; CSV-Export um Speisung, Einspeisungen und N-1 erweitert.
 

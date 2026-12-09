@@ -6,9 +6,10 @@ from __future__ import annotations
 
 from typing import Optional
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel
 
-from .. import access, db
+from .. import access, audit, db
 from ..auth import Principal, current_principal
 from .masterdata import list_cables, location_path
 
@@ -48,6 +49,25 @@ def cables(q: Optional[str] = None, site_id: Optional[int] = None, me: Principal
     return list_cables(q=q, power=True, site_id=site_id, me=me)
 
 
+class FeedIn(BaseModel):
+    feed_dir: str = "auto"          # a_to_b | b_to_a | auto (aus Gerätetyp ableiten)
+
+
+@router.put("/cables/{cid}/feed")
+def set_feed(cid: int, body: FeedIn, me: Principal = Depends(access.require_writer)):
+    """Speiserichtung eines Kabels festlegen: Seite A speist Seite B (a_to_b), umgekehrt (b_to_a) oder wieder ableiten (auto)."""
+    if body.feed_dir not in ("a_to_b", "b_to_a", "auto"):
+        raise HTTPException(422, "feed_dir muss a_to_b, b_to_a oder auto sein")
+    c = db.row("SELECT * FROM cables WHERE id = ?", (cid,))
+    if not c:
+        raise HTTPException(404, "Kabel nicht gefunden")
+    if not (access.can_write_site(me, access.site_of_port(c["port_a_id"])) or access.can_write_site(me, access.site_of_port(c["port_b_id"]))):
+        raise HTTPException(403, "Keine Berechtigung für diesen Standort")
+    db.execute("UPDATE cables SET feed_dir = ? WHERE id = ?", (None if body.feed_dir == "auto" else body.feed_dir, cid))
+    audit.log(me.name, "cable.feed", "cable", cid, body.feed_dir)
+    return {"id": cid, "feed_dir": None if body.feed_dir == "auto" else body.feed_dir}
+
+
 _RANK = {"transformer": 0, "distribution": 1, "fuse": 2}          # Speiserichtung: Trafo → Verteiler → Sicherung
 
 
@@ -68,13 +88,15 @@ def capacity(site_id: Optional[int] = None, warn: float = 10.0, me: Principal = 
             WHERE {' AND '.join(where)}""", tuple(args))}
     children: dict[int, list[int]] = {i: [] for i in devs}
     parents: dict[int, list[int]] = {i: [] for i in devs}
-    for c in db.rows("""SELECT pa.device_id AS a, pb.device_id AS b FROM cables c
+    for c in db.rows("""SELECT pa.device_id AS a, pb.device_id AS b, c.feed_dir FROM cables c
                         JOIN ports pa ON pa.id = c.port_a_id JOIN ports pb ON pb.id = c.port_b_id"""):
         a, b = c["a"], c["b"]
         if a == b or a not in devs or b not in devs:
             continue
         ra, rb = _RANK[devs[a]["type"]], _RANK[devs[b]["type"]]
-        if ra == rb:
+        if c["feed_dir"] in ("a_to_b", "b_to_a"):            # ausdrücklich festgelegt
+            src, dst = (a, b) if c["feed_dir"] == "a_to_b" else (b, a)
+        elif ra == rb:
             src, dst = a, b
         else:
             src, dst = (a, b) if ra < rb else (b, a)
