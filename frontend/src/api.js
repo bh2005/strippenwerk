@@ -182,6 +182,7 @@ export const api = {
   energyCables:     params => get('/api/energy/cables', params),
   otEquipment:      params => get('/api/ot/equipment', params),
   otCables:         params => get('/api/ot/cables', params),
+  setCableFeed:     (id, feed_dir) => put(`/api/energy/cables/${id}/feed`, { feed_dir }),
   energyCapacity:   params => get('/api/energy/capacity', params),
   journal:          (object_type, object_id) => get('/api/journal', { object_type, object_id }),
   addJournal:       b => post('/api/journal', b),

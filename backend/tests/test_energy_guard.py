@@ -110,3 +110,25 @@ def test_energy_supply_redundancy(client, admin):
     assert cap["TrA"]["n1_kva"] == 7 and cap["TrA"]["n1_state"] == "ok"                                                 # fällt TrB aus, trägt TrA 7 kVA
     assert cap["TrB"]["n1_kva"] == 7 and cap["TrB"]["n1_state"] == "fail"                                               # TrB hat nur 6 kVA
     assert cap["UV-E"]["supply"] == "none" and cap["UV-E"]["feeders"] == []
+
+
+def test_energy_explicit_feed_direction(client, admin):
+    s = client.post("/api/sites", headers=admin, json={"code": "EF", "name": "EF"}).json()
+    room = client.post("/api/locations", headers=admin, json={"site_id": s["id"], "kind": "room", "name": "R"}).json()["id"]
+    _, u1, p1 = _dev(client, admin, "UV-F1", "distribution", room)
+    _, u2, p2 = _dev(client, admin, "UV-F2", "distribution", room)
+    for i, n, kw in ((u1, "UV-F1", {"rated_kva": 20}), (u2, "UV-F2", {"load_kva": 5})):
+        client.put(f"/api/devices/{i}", headers=admin, json={"hostname": n, "type": "distribution", "location_id": room, **kw})
+    c = client.put(f"/api/ports/{p1[0]}/cable", headers=admin, json={"port_b_id": p2[0], "cable_label": "K-F", "cable_type": "NYY-J"}).json()
+    cid = c.get("id") or client.get("/api/energy/cables", headers=admin).json()[0]["id"]
+    cap = lambda: {x["hostname"]: x for x in client.get("/api/energy/capacity", headers=admin).json()}
+    assert [k["hostname"] for k in cap()["UV-F1"]["children"]] == ["UV-F2"]                 # abgeleitet: Seite A speist B
+    assert client.put(f"/api/energy/cables/{cid}/feed", headers=admin, json={"feed_dir": "b_to_a"}).json()["feed_dir"] == "b_to_a"
+    x = cap()
+    assert x["UV-F1"]["children"] == [] and [k["hostname"] for k in x["UV-F2"]["children"]] == ["UV-F1"] and x["UV-F1"]["supply"] == "single"
+    assert client.get("/api/energy/cables", headers=admin).json()[0]["feed_dir"] == "b_to_a"
+    assert client.put(f"/api/energy/cables/{cid}/feed", headers=admin, json={"feed_dir": "quer"}).status_code == 422
+    assert client.put(f"/api/energy/cables/{cid}/feed", headers=admin, json={"feed_dir": "auto"}).json()["feed_dir"] is None
+    assert [k["hostname"] for k in cap()["UV-F1"]["children"]] == ["UV-F2"]
+    th = make_token(client, admin, "write")                                                    # ohne Energie-Freigabe
+    assert client.put(f"/api/energy/cables/{cid}/feed", headers=th, json={"feed_dir": "a_to_b"}).status_code == 403
