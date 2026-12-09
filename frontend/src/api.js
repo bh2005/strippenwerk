@@ -29,6 +29,13 @@ export function siteAdminIds() { return scopesOf().filter(s => s.role === 'admin
 export function canWriteMaster() { return isAdmin() || isSiteAdmin() }                                  // Stammdaten ändern (Server prüft den Standort)
 /** Sonderbereich (wan, telephony): globale Admins und ausdrücklich freigeschaltete Benutzer. */
 export function canSee(area) { return isAdmin() || (getUser().areas || []).includes(area) }
+/** Sonderbereich, dessen Freigabe für einen Gerätetyp fehlt ('' = frei). Spiegelt die Schreibsperre des Servers (nur Hinweis). */
+const ENERGY_TYPES = ['transformer', 'distribution', 'fuse'], OT_TYPES = ['plc', 'hmi', 'io_module', 'drive']
+export function lockedAreaOf(type) {
+  if (ENERGY_TYPES.includes(type) && !canSee('energy')) return 'Energie'
+  if (OT_TYPES.includes(type) && !canSee('ot')) return 'OT / Anlagennetz'
+  return ''
+}
 export function canAdministerUsers() { return isAdmin() || isSiteAdmin() }
 /** Rolle global oder an irgendeinem Standort – nur für Menüs und Schaltflächen, die Rechte prüft immer der Server. */
 export function hasRole(...roles) {

@@ -4,6 +4,8 @@
     <p v-if="error" class="text-sm text-red-500 dark:text-red-400">{{ error }}</p>
 
     <template v-if="d">
+      <p v-if="lockedArea" class="text-sm rounded border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/20 text-amber-800 dark:text-amber-200 px-3 py-2">
+        {{ $t('Schreibgeschützt: Dieses Gerät gehört zum Bereich „{area}“. Zum Ändern ist die Freigabe für diesen Bereich nötig (Verwaltung → Benutzer).', { area: lockedArea }) }}</p>
       <div class="flex items-start justify-between">
         <div>
           <h1 class="text-lg font-semibold text-slate-800 dark:text-slate-100">{{ d.hostname }}</h1>
@@ -286,14 +288,16 @@ import PortConfigFields from '../components/PortConfigFields.vue'
 import WorkplaceWizard from '../components/WorkplaceWizard.vue'
 import HelpHint from '../components/HelpHint.vue'
 import { cableTypes, countLabel, loadCableTypes } from '../catalog.js'
-import { canSee, api, errText, conflictOf, canWriteMaster, hasRole } from '../api.js'
+import { canSee, api, errText, conflictOf, canWriteMaster, hasRole, lockedAreaOf } from '../api.js'
 import { checkmkUrl, loadCheckmk } from '../checkmk.js'
 import { inp, lbl, card, th, td, btnPrimary, btnGhost, btnDanger, btnLink, DEVICE_TYPES, DEVICE_STATUS, PORT_MEDIA,
          typeLabel, sourceLabel, fmtSpeed, fmtTime, linkClass } from '../ui.js'
 
 const route = useRoute(), router = useRouter()
-const canWrite = canWriteMaster()
 const d = ref(null), locations = ref([])
+/** Sonderbereich, dessen Freigabe für dieses Gerät fehlt (Server sperrt mit 403, hier nur der Hinweis). */
+const lockedArea = computed(() => lockedAreaOf(d.value?.type))
+const canWrite = computed(() => canWriteMaster() && !lockedArea.value)
 const form = reactive({})
 const error = ref(''), msg = ref(''), msgErr = ref(false), formError = ref('')
 const portForm = ref(null), bulk = ref(null), peer = ref(null), strecke = ref(null), autoRoute = ref(null)

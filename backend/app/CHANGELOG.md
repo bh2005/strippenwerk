@@ -2,6 +2,9 @@
 
 Format: `## <Version> – <Datum>`, darunter je Änderung eine Zeile `- Titel: Beschreibung`. Neueste Version zuerst. Wird in der Verwaltung unter „Releases“ angezeigt.
 
+## 0.32.1 – 2026-12-10
+- Schreibsperre sichtbar: Geräte der Bereiche Energie (Trafo, Verteiler, Sicherung) und OT (SPS, Panel, I/O-Modul, Antrieb) zeigen ohne Freigabe einen Hinweis und sind in der Geräteansicht schreibgeschützt; im Formular „Neues Gerät“ sind gesperrte Typen mit Schloss deaktiviert, im Geräte-Assistenten gesperrte Katalogmodelle. Der Server sperrt weiterhin selbst (403).
+
 ## 0.32.0 – 2026-12-10
 - NetBox-Import per Datei-Upload (Import → NetBox): Export „All data (CSV)“ oder API-JSON von Geräten, Racks, Gerätetypen, Interfaces, Front-/Rear-Ports und Kabeln; mehrere Dateien auf einmal, Art wird an den Spalten erkannt. Geräte, Ports, Racks mit Einbauposition, Patchfeld-Vorder-/Rückseiten und Kabel (Kabelart, Farbe, Länge, vorläufig bei „planned“) in einer Transaktion mit Trockenlauf, atomar und idempotent; vorhandene Kabel werden nie überschrieben. Gerätetyp und Standort lassen sich zuordnen. API-Anbindung folgt später. Beschreibung: docs/netbox-import.md.
 

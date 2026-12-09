@@ -1963,6 +1963,8 @@ export const en = {
   "Geplante Last (kVA)": "Planned load (kVA)",
   "Energie (kVA)": "Energy (kVA)",
   "Einrichtung": "Facility",
+  "Schreibgeschützt: Dieses Gerät gehört zum Bereich „{area}“. Zum Ändern ist die Freigabe für diesen Bereich nötig (Verwaltung → Benutzer).": "Read-only: this device belongs to the area “{area}”. Changing it requires the permission for that area (Administration → Users).",
+  "Gesperrt: Freigabe für den Bereich „{area}“ fehlt.": "Locked: permission for the area “{area}” is missing.",
   "Nennleistung und geplante Last pflegst du am Gerät (Trafo, Verteiler, Sicherung). Die Last eines Abgangs wird dem speisenden Gerät angerechnet; die Speiserichtung folgt den Kabeln (Trafo → Verteiler → Sicherung).": "Maintain rated power and planned load on the device (transformer, distribution, fuse). The load of a feeder is charged to the feeding device; the feed direction follows the cables (transformer → distribution → fuse).",
   "OT / Anlagennetz": "OT / plant network",
   "Industrie-Kabel": "Industrial cables",
