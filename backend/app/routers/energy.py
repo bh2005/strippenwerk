@@ -67,6 +67,7 @@ def capacity(site_id: Optional[int] = None, warn: float = 10.0, me: Principal = 
             FROM devices d LEFT JOIN locations l ON l.id = d.location_id LEFT JOIN sites s ON s.id = l.site_id
             WHERE {' AND '.join(where)}""", tuple(args))}
     children: dict[int, list[int]] = {i: [] for i in devs}
+    parents: dict[int, list[int]] = {i: [] for i in devs}
     for c in db.rows("""SELECT pa.device_id AS a, pb.device_id AS b FROM cables c
                         JOIN ports pa ON pa.id = c.port_a_id JOIN ports pb ON pb.id = c.port_b_id"""):
         a, b = c["a"], c["b"]
@@ -79,6 +80,7 @@ def capacity(site_id: Optional[int] = None, warn: float = 10.0, me: Principal = 
             src, dst = (a, b) if ra < rb else (b, a)
         if dst not in children[src]:
             children[src].append(dst)
+            parents[dst].append(src)
 
     memo: dict[int, float] = {}
 
@@ -89,21 +91,31 @@ def capacity(site_id: Optional[int] = None, warn: float = 10.0, me: Principal = 
         if d["load_kva"] is not None:
             v = float(d["load_kva"])
         else:
-            v = sum(eff(k, seen + (i,)) for k in children[i] if k not in seen and k != i)
+            v = sum(share(k, seen + (i,)) for k in children[i] if k not in seen and k != i)
         memo[i] = v
         return v
+
+    def share(k: int, seen=()) -> float:
+        """Anteil eines Abgangs an der Last eines speisenden Geräts: bei mehreren Einspeisungen (Redundanz) im Normalbetrieb gleichmäßig verteilt."""
+        return eff(k, seen) / max(1, len(parents[k]))
 
     out = []
     for i, d in devs.items():
         if site_id and d["site_id"] != site_id:
             continue
-        kids = [{"id": k, "hostname": devs[k]["hostname"], "type": devs[k]["type"], "load_kva": eff(k)} for k in children[i]]
+        kids = [{"id": k, "hostname": devs[k]["hostname"], "type": devs[k]["type"], "load_kva": round(share(k), 3), "feeders": len(parents[k])} for k in children[i]]
         planned = sum(k["load_kva"] for k in kids) if kids else float(d["load_kva"] or 0)
         rated = d["rated_kva"]
         free = None if rated is None else round(rated - planned, 3)
         pct = None if not rated else round(planned / rated * 100, 1)
         state = "unknown" if rated is None else "over" if free < 0 else "warn" if free < rated * warn / 100 else "ok"
-        out.append({"id": i, "hostname": d["hostname"], "type": d["type"], "site_id": d["site_id"], "site_code": d["site_code"],
+        # N-1: fällt eine andere Einspeisung eines redundant versorgten Abgangs aus, übernehmen die verbleibenden dessen ganze Last
+        extra = sum(eff(k) * (1 / (len(parents[k]) - 1) - 1 / len(parents[k])) for k in children[i] if len(parents[k]) > 1)
+        n1 = round(planned + extra, 3) if extra else None
+        n1_state = None if n1 is None or rated is None else ("fail" if n1 > rated else "ok")
+        feeders = [{"id": p, "hostname": devs[p]["hostname"]} for p in parents[i]]
+        supply = "source" if d["type"] == "transformer" and not feeders else "none" if not feeders else "single" if len(feeders) == 1 else "redundant"
+        out.append({"supply": supply, "feeders": feeders, "n1_kva": n1, "n1_state": n1_state, "id": i, "hostname": d["hostname"], "type": d["type"], "site_id": d["site_id"], "site_code": d["site_code"],
                     "rated_kva": rated, "load_kva": d["load_kva"], "planned_kva": round(planned, 3), "free_kva": free,
                     "used_pct": pct, "state": state, "children": kids})
     out.sort(key=lambda r: (r["site_code"] or "", _RANK[r["type"]], r["hostname"].lower()))

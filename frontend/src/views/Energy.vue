@@ -45,7 +45,7 @@
     <div v-if="tab === 'capacity'" :class="card" class="overflow-x-auto">
       <p class="px-3 pt-3 text-xs text-slate-500 dark:text-slate-400">{{ $t('Nennleistung und geplante Last pflegst du am Gerät (Trafo, Verteiler, Sicherung). Die Last eines Abgangs wird dem speisenden Gerät angerechnet; die Speiserichtung folgt den Kabeln (Trafo → Verteiler → Sicherung).') }}</p>
       <table class="w-full text-sm">
-        <thead><tr><th :class="th">{{ $t('Name') }}</th><th :class="th">{{ $t('Typ') }}</th><th :class="th">{{ $t('Standort') }}</th><th :class="th">{{ $t('Nennleistung') }}</th><th :class="th">{{ $t('Geplant') }}</th><th :class="th">{{ $t('Frei') }}</th><th :class="th" style="min-width:10rem">{{ $t('Auslastung') }}</th><th :class="th">{{ $t('Abgänge') }}</th></tr></thead>
+        <thead><tr><th :class="th">{{ $t('Name') }}</th><th :class="th">{{ $t('Typ') }}</th><th :class="th">{{ $t('Standort') }}</th><th :class="th">{{ $t('Nennleistung') }}</th><th :class="th">{{ $t('Geplant') }}</th><th :class="th">{{ $t('Frei') }}</th><th :class="th" style="min-width:10rem">{{ $t('Auslastung') }}</th><th :class="th">{{ $t('Speisung') }}</th><th :class="th">{{ $t('Abgänge') }}</th></tr></thead>
         <tbody>
           <tr v-for="d in capacity" :key="d.id" class="border-t border-slate-100 dark:border-slate-700">
             <td :class="td"><router-link :to="'/devices/' + d.id" class="font-medium hover:underline">{{ d.hostname }}</router-link></td>
@@ -58,9 +58,15 @@
               <div v-if="d.used_pct != null" class="h-2 rounded bg-slate-200 dark:bg-slate-700" :title="d.used_pct + ' %'"><div class="h-2 rounded" :style="{ width: Math.min(100, d.used_pct) + '%', background: stateColor(d.state) }"></div></div>
               <span v-if="d.used_pct != null" class="text-[10px] text-slate-400">{{ d.used_pct }} %</span><span v-else class="text-xs text-slate-400">{{ $t('Nennleistung fehlt') }}</span>
             </td>
+            <td :class="td" class="text-xs">
+              <span :class="d.supply === 'none' ? 'text-red-600 dark:text-red-400 font-semibold' : d.supply === 'single' ? 'text-amber-600 dark:text-amber-400' : ''">{{ supplyLabel(d.supply) }}</span>
+              <div v-if="d.feeders.length" class="text-[10px] text-slate-400">{{ d.feeders.map(f => f.hostname).join(' + ') }}</div>
+              <div v-if="d.n1_kva != null" class="text-[10px]" :class="d.n1_state === 'fail' ? 'text-red-600 dark:text-red-400 font-semibold' : 'text-slate-400'"
+                :title="$t('Last, wenn eine andere Einspeisung der redundant versorgten Abgänge ausfällt')">{{ $t('N-1: {v} kVA', { v: d.n1_kva }) }}<template v-if="d.n1_state === 'fail'"> – {{ $t('Überlast') }}</template></div>
+            </td>
             <td :class="td" class="text-xs">{{ d.children.map(k => k.hostname + ' (' + k.load_kva + ')').join(', ') || '–' }}</td>
           </tr>
-          <tr v-if="!capacity.length"><td colspan="8" :class="td" class="text-slate-400">{{ $t('Keine Einrichtungen.') }}</td></tr>
+          <tr v-if="!capacity.length"><td colspan="9" :class="td" class="text-slate-400">{{ $t('Keine Einrichtungen.') }}</td></tr>
         </tbody>
       </table>
     </div>
@@ -93,6 +99,7 @@
 
 <script setup>
 import { onMounted, ref, watch } from 'vue'
+import { t } from '../i18n.js'
 import { api, errText } from '../api.js'
 import { inp, lbl, card, th, td, btnGhost, btnLink, typeLabel } from '../ui.js'
 import SidePanel from '../components/SidePanel.vue'
@@ -100,6 +107,8 @@ import JournalPanel from '../components/JournalPanel.vue'
 
 const TYPES = ['transformer', 'distribution', 'fuse', 'ups', 'pdu', 'power_supply']
 const tab = ref('equipment'), err = ref(''), q = ref(''), siteId = ref(null), type = ref('')
+const SUPPLY = { source: 'Quelle', none: 'ohne Speisung', single: 'einfach', redundant: 'redundant' }
+const supplyLabel = k => t(SUPPLY[k] || k)
 const sites = ref([]), equipment = ref([]), cables = ref([]), capacity = ref([]), journal = ref(null)
 const stateColor = s => ({ over: '#dc2626', warn: '#d97706', ok: '#16a34a' }[s] || '#94a3b8')
 let timer
@@ -117,7 +126,7 @@ function exportCsv() {
   const rows = tab.value === 'equipment'
     ? [['Name', 'Typ', 'Hersteller', 'Modell', 'Standort', 'Ort', 'Ports', 'Ports belegt'], ...equipment.value.map(d => [d.hostname, typeLabel(d.type), d.vendor, d.model, d.site_code, d.location, d.ports, d.ports_used])]
     : tab.value === 'capacity'
-    ? [['Name', 'Typ', 'Standort', 'Nennleistung (kVA)', 'Geplant (kVA)', 'Frei (kVA)', 'Auslastung (%)'], ...capacity.value.map(d => [d.hostname, typeLabel(d.type), d.site_code, d.rated_kva ?? '', d.planned_kva, d.free_kva ?? '', d.used_pct ?? ''])]
+    ? [['Name', 'Typ', 'Standort', 'Nennleistung (kVA)', 'Geplant (kVA)', 'Frei (kVA)', 'Auslastung (%)', 'Speisung', 'Einspeisungen', 'N-1 (kVA)'], ...capacity.value.map(d => [d.hostname, typeLabel(d.type), d.site_code, d.rated_kva ?? '', d.planned_kva, d.free_kva ?? '', d.used_pct ?? '', supplyLabel(d.supply), d.feeders.map(f => f.hostname).join(' + '), d.n1_kva ?? ''])]
     : [['Standort', 'Kabel', 'Bündel', 'Typ', 'Aufbau', 'Länge (m)', 'Von', 'Nach'], ...cables.value.map(c => [c.site_a === c.site_b || !c.site_b ? c.site_a : c.site_a + ' / ' + c.site_b, c.cable_label, c.bundle_name || '', c.cable_type, c.spec, c.length_m ?? '', `${c.port_a.device_hostname}:${c.port_a.name}`, `${c.port_b.device_hostname}:${c.port_b.name}`])]
   const cell = x => { x = x == null ? '' : String(x); if (/^[=+\-@]/.test(x)) x = "'" + x; return /[;"\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x }
   const blob = new Blob(['\ufeff' + rows.map(r => r.map(cell).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' })
