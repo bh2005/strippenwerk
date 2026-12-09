@@ -26,8 +26,7 @@ Stand: 2026-12-10. Ursprünglich ein Abgleich von [docs/konzept.md](docs/konzept
   Industrie-Switches (z. B. SCALANCE) und Gateways zählen bisher als normale Switches/Gateways und sind nicht gesperrt; für die Sperre bräuchte es einen eigenen Gerätetyp.
   Dazu Feldbus-Topologie (Linie/Ring), Zuordnung Steuerung ↔ Anlage/Maschine.
 - **Energie erweitern**
-  Leistungsplanung nur nach kVA; offen sind Einspeisung/Redundanz (zwei Quellen je Verteiler), Auslastung je Phase, Sicherungs-Selektivität und eine Warnung beim Anlegen
-  von Last über der Nennleistung. Die Speiserichtung ergibt sich aus Gerätetyp und Seite A; ein ausdrückliches „gespeist von“ wäre eindeutiger.
+  Leistungsplanung nur nach kVA; offen sind Einspeisung/Redundanz (zwei Quellen je Verteiler), Auslastung je Phase und Sicherungs-Selektivität (die Warnung bei Last über Nennleistung zeigt die Geräteansicht von Trafo/Verteiler/Sicherung seit 0.32.2). Die Speiserichtung ergibt sich aus Gerätetyp und Seite A; ein ausdrückliches „gespeist von“ wäre eindeutiger.
 - **Schreibsperre sichtbar machen**
   Energie- und OT-Sperre antworten mit 403; in der Oberfläche fehlen Hinweise an gesperrten Geräten und Schaltflächen (ausgegraut mit Begründung), und die Assistenten
   prüfen die Freigabe erst beim Speichern.

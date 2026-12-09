@@ -17,6 +17,12 @@
         </div>
       </div>
 
+      <p v-if="powerWarn" class="text-sm rounded border px-3 py-2"
+        :class="powerWarn.state === 'over' ? 'border-red-300 dark:border-red-700 bg-red-50 dark:bg-red-900/20 text-red-800 dark:text-red-200' : 'border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/20 text-amber-800 dark:text-amber-200'">
+        {{ powerWarn.state === 'over'
+          ? $t('Überlast: geplante Last {p} kVA übersteigt die Nennleistung {r} kVA ({pct} %).', { p: powerWarn.planned_kva, r: powerWarn.rated_kva, pct: powerWarn.used_pct })
+          : $t('Wenig Reserve: geplante Last {p} kVA von {r} kVA ({pct} %), frei {f} kVA.', { p: powerWarn.planned_kva, r: powerWarn.rated_kva, pct: powerWarn.used_pct, f: powerWarn.free_kva }) }}</p>
+
       <div :class="card" class="p-4">
         <h2 class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-3">{{ $t('Stammdaten') }}</h2>
         <p v-if="msg" class="text-sm mb-2" :class="msgErr ? 'text-red-500' : 'text-green-600 dark:text-green-400'">{{ msg }}</p>
@@ -294,7 +300,8 @@ import { inp, lbl, card, th, td, btnPrimary, btnGhost, btnDanger, btnLink, DEVIC
          typeLabel, sourceLabel, fmtSpeed, fmtTime, linkClass } from '../ui.js'
 
 const route = useRoute(), router = useRouter()
-const d = ref(null), locations = ref([])
+const d = ref(null), locations = ref([]), power = ref(null)     // power: Leistungsstand (kVA) von Trafo/Verteiler/Sicherung
+const powerWarn = computed(() => (power.value && ['over', 'warn'].includes(power.value.state)) ? power.value : null)
 /** Sonderbereich, dessen Freigabe für dieses Gerät fehlt (Server sperrt mit 403, hier nur der Hinweis). */
 const lockedArea = computed(() => lockedAreaOf(d.value?.type))
 const canWrite = computed(() => canWriteMaster() && !lockedArea.value)
@@ -408,6 +415,8 @@ async function load() {
     if (hist.port && !d.value.ports.some(p => p.id === hist.port.id)) hist.port = null
     trunks.value = TRUNK_TYPES.includes(d.value.type) && canSee('telephony') ? await api.sipTrunks({ device_id: d.value.id }).catch(() => []) : []
     numbers.value = canSee('telephony') ? await api.numbersOfDevice(d.value.id).catch(() => []) : []
+    const feeds = ['transformer', 'distribution', 'fuse'].includes(d.value.type) && canSee('energy')
+    power.value = feeds ? ((await api.energyCapacity().catch(() => [])).find(r => r.id === d.value.id) || null) : null
   } catch (e) { error.value = errText(e, 'Gerät nicht gefunden'); d.value = null }
 }
 
