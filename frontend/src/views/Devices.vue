@@ -59,7 +59,7 @@
     <ModalDialog v-if="form" :title="$t('Neues Gerät')" :error="formError" @close="form = null">
       <div><label :class="lbl">{{ $t('Hostname') }}</label><input v-model="form.hostname" :class="inp" /></div>
       <div class="grid grid-cols-2 gap-3">
-        <div><label :class="lbl">{{ $t('Typ') }}</label><select v-model="form.type" :class="inp"><option v-for="[k, l] in DEVICE_TYPES" :key="k" :value="k">{{ $t(l) }}</option></select></div>
+        <div><label :class="lbl">{{ $t('Typ') }}</label><select v-model="form.type" :class="inp"><option v-for="[k, l] in DEVICE_TYPES" :key="k" :value="k" :disabled="!!lockedAreaOf(k)">{{ $t(l) }}{{ lockedAreaOf(k) ? ' 🔒' : '' }}</option></select></div>
         <div><label :class="lbl">{{ $t('Status') }}</label><select v-model="form.status" :class="inp"><option v-for="[k, l] in DEVICE_STATUS" :key="k" :value="k">{{ $t(l) }}</option></select></div>
         <div><label :class="lbl">{{ $t('Hersteller') }}</label><input v-model="form.vendor" :class="inp" /></div>
         <div><label :class="lbl">{{ $t('Modell') }}</label><input v-model="form.model" :class="inp" /></div>
@@ -81,7 +81,7 @@ import { t } from '../i18n.js'
 import { ref, reactive, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import ModalDialog from '../components/ModalDialog.vue'
-import { api, errText, canWriteMaster, hasRole } from '../api.js'
+import { api, errText, canWriteMaster, hasRole, lockedAreaOf } from '../api.js'
 import DeviceWizard from '../components/DeviceWizard.vue'
 import CableWizard from '../components/CableWizard.vue'
 import BulkCableWizard from '../components/BulkCableWizard.vue'

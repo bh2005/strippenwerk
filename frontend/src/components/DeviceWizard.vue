@@ -18,11 +18,11 @@
           : $t('Wähle ein Modell aus dem Katalog – die Ports werden daraus erzeugt. Fehlt das Modell, lege es unter „Katalog“ an oder nutze eigene Ports.')) }}</p>
       <input v-model="q" :class="inp" :placeholder="$t('Suchen (Hersteller, Modell, Artikelnr.) …')" @input="loadModels" />
       <div class="max-h-64 overflow-y-auto border border-slate-200 dark:border-slate-700 rounded-lg divide-y divide-slate-100 dark:divide-slate-700">
-        <button v-for="m in models" :key="m.id" type="button" @click="pickModel(m)"
-          class="w-full text-left px-3 py-2 text-sm hover:bg-slate-50 dark:hover:bg-slate-700/40"
+        <button v-for="m in models" :key="m.id" type="button" @click="pickModel(m)" :disabled="!!lockedAreaOf(m.type)" :title="lockedAreaOf(m.type) ? $t('Gesperrt: Freigabe für den Bereich „{area}“ fehlt.', { area: lockedAreaOf(m.type) }) : ''"
+          class="w-full text-left px-3 py-2 text-sm hover:bg-slate-50 dark:hover:bg-slate-700/40 disabled:opacity-50 disabled:cursor-not-allowed"
           :class="form.model_id === m.id ? 'bg-ks-50 dark:bg-ks-900/30' : ''">
           <span class="font-medium text-slate-800 dark:text-slate-100">{{ m.vendor }} {{ m.model }}</span>
-          <span class="text-xs text-slate-400"> · {{ typeLabel(m.type) }} · {{ m.height_u }} {{ $t('HE') }}<template v-if="!placeholder"> · {{ portSummary(m) }}</template></span>
+          <span v-if="lockedAreaOf(m.type)"> 🔒</span><span class="text-xs text-slate-400"> · {{ typeLabel(m.type) }} · {{ m.height_u }} {{ $t('HE') }}<template v-if="!placeholder"> · {{ portSummary(m) }}</template></span>
           <span v-if="m.description" class="block text-xs text-slate-400">{{ m.description }}</span>
         </button>
         <p v-if="!models.length" class="px-3 py-4 text-sm text-slate-400">{{ $t('Keine Modelle gefunden.') }}</p>
@@ -189,7 +189,7 @@ import { t } from '../i18n.js'
 import { ref, reactive, computed, watch, onMounted } from 'vue'
 import ModalDialog from './ModalDialog.vue'
 import PortMappingEditor, { buildLinks } from './PortMappingEditor.vue'
-import { api, errText, conflictOf, canWriteMaster, hasRole } from '../api.js'
+import { api, errText, conflictOf, canWriteMaster, hasRole, lockedAreaOf } from '../api.js'
 import { cableTypes, countLabel, loadCableTypes } from '../catalog.js'
 import { inp, lbl, btnPrimary, btnGhost, typeLabel, statusLabel, PASSIVE_TYPES, mountLabel, PLACE_KINDS, CONTAINER_KINDS, kindLabel } from '../ui.js'
 
