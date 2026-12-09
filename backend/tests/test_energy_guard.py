@@ -87,3 +87,26 @@ def test_ot_area_and_guard(client, admin):
     assert client.get("/api/ot/equipment", headers=oh).status_code == 200
     assert client.put(f"/api/ports/{pp[0]}/cable", headers=oh, json={"port_b_id": sp[1], "cable_label": "K-PN", "cable_type": "Profinet"}).status_code in (200, 201)
     assert client.post("/api/devices", headers=oh, json={"hostname": "TR-X", "type": "transformer", "location_id": room}).status_code == 403   # Energie bleibt getrennt
+
+
+def test_energy_supply_redundancy(client, admin):
+    s = client.post("/api/sites", headers=admin, json={"code": "ER", "name": "ER"}).json()
+    room = client.post("/api/locations", headers=admin, json={"site_id": s["id"], "kind": "room", "name": "R"}).json()["id"]
+
+    def upd(i, name, typ, **kw):
+        assert client.put(f"/api/devices/{i}", headers=admin, json={"hostname": name, "type": typ, "location_id": room, **kw}).status_code == 200
+
+    _, ta, tap = _dev(client, admin, "TrA", "transformer", room)
+    _, tb, tbp = _dev(client, admin, "TrB", "transformer", room)
+    _, uv, uvp = _dev(client, admin, "UV-R", "distribution", room)
+    _, ue, _ = _dev(client, admin, "UV-E", "distribution", room)
+    upd(ta, "TrA", "transformer", rated_kva=10); upd(tb, "TrB", "transformer", rated_kva=6)
+    upd(uv, "UV-R", "distribution", load_kva=7); upd(ue, "UV-E", "distribution", load_kva=1)
+    for tp, up, lab in ((tap[0], uvp[0], "KA"), (tbp[0], uvp[1], "KB")):
+        assert client.put(f"/api/ports/{tp}/cable", headers=admin, json={"port_b_id": up, "cable_label": lab, "cable_type": "NYY-J"}).status_code in (200, 201)
+    cap = {c["hostname"]: c for c in client.get("/api/energy/capacity", headers=admin).json()}
+    assert cap["UV-R"]["supply"] == "redundant" and [f["hostname"] for f in cap["UV-R"]["feeders"]] == ["TrA", "TrB"]
+    assert cap["TrA"]["supply"] == "source" and cap["TrA"]["planned_kva"] == 3.5 and cap["TrB"]["planned_kva"] == 3.5   # Normalbetrieb: halbe Last je Einspeisung
+    assert cap["TrA"]["n1_kva"] == 7 and cap["TrA"]["n1_state"] == "ok"                                                 # fällt TrB aus, trägt TrA 7 kVA
+    assert cap["TrB"]["n1_kva"] == 7 and cap["TrB"]["n1_state"] == "fail"                                               # TrB hat nur 6 kVA
+    assert cap["UV-E"]["supply"] == "none" and cap["UV-E"]["feeders"] == []

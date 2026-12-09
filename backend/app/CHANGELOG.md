@@ -2,6 +2,9 @@
 
 Format: `## <Version> – <Datum>`, darunter je Änderung eine Zeile `- Titel: Beschreibung`. Neueste Version zuerst. Wird in der Verwaltung unter „Releases“ angezeigt.
 
+## 0.33.0 – 2026-12-10
+- Energie: Einspeisung und Redundanz. Der Reiter „Leistung (kVA)“ zeigt je Einrichtung die Speisung (Quelle, ohne Speisung, einfach, redundant) mit den einspeisenden Geräten. Wird ein Verteiler oder eine Sicherung von mehreren Geräten gespeist, verteilt sich seine Last im Normalbetrieb gleichmäßig auf die Einspeisungen (bisher wurde sie jeder Einspeisung voll angerechnet). Zusätzlich gilt die N-1-Prüfung: fällt eine andere Einspeisung aus, trägt das Gerät deren Anteil mit; reicht die Nennleistung dann nicht, wird „Überlast“ angezeigt. API `/api/energy/capacity`: neue Felder `supply`, `feeders`, `n1_kva`, `n1_state`; CSV-Export um Speisung, Einspeisungen und N-1 erweitert.
+
 ## 0.32.2 – 2026-12-10
 - Energie: Die Geräteansicht von Trafo, Verteiler und Sicherung warnt bei Überlast (geplante Last über Nennleistung, rot) und bei weniger als 10 % Reserve (gelb); nur mit Freigabe für Energie sichtbar.
 
