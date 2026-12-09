@@ -2,6 +2,9 @@
 
 Format: `## <Version> – <Datum>`, darunter je Änderung eine Zeile `- Titel: Beschreibung`. Neueste Version zuerst. Wird in der Verwaltung unter „Releases“ angezeigt.
 
+## 0.32.2 – 2026-12-10
+- Energie: Die Geräteansicht von Trafo, Verteiler und Sicherung warnt bei Überlast (geplante Last über Nennleistung, rot) und bei weniger als 10 % Reserve (gelb); nur mit Freigabe für Energie sichtbar.
+
 ## 0.32.1 – 2026-12-10
 - Schreibsperre sichtbar: Geräte der Bereiche Energie (Trafo, Verteiler, Sicherung) und OT (SPS, Panel, I/O-Modul, Antrieb) zeigen ohne Freigabe einen Hinweis und sind in der Geräteansicht schreibgeschützt; im Formular „Neues Gerät“ sind gesperrte Typen mit Schloss deaktiviert, im Geräte-Assistenten gesperrte Katalogmodelle. Der Server sperrt weiterhin selbst (403).
 
