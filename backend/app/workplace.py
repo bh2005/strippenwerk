@@ -55,8 +55,9 @@ def analyse(outlet_port_id: int, me: Principal) -> dict:
     return out
 
 
-def candidates(patch_port: dict, me: Principal, limit: int = 20) -> list[dict]:
-    """Freie Switchports nach Nähe zum Patchfeld: 0 = selbes Rack/Raum, 1 = gleicher übergeordneter Ort, 2 = gleicher Standort."""
+def candidates(patch_port: dict, me: Principal, limit: int = 20, prefer_poe: bool = False) -> list[dict]:
+    """Freie Switchports nach Nähe zum Patchfeld: 0 = selbes Rack/Raum, 1 = gleicher übergeordneter Ort, 2 = gleicher Standort.
+    ``prefer_poe`` (Telefon am Arbeitsplatz): innerhalb gleicher Nähe zuerst Ports mit PoE."""
     if not patch_port["site_id"]:
         return []
     locs = {l["id"]: l for l in db.rows("SELECT id, parent_id FROM locations WHERE site_id = ?", (patch_port["site_id"],))}
@@ -65,7 +66,7 @@ def candidates(patch_port: dict, me: Principal, limit: int = 20) -> list[dict]:
     if vis is not None and patch_port["site_id"] not in vis:
         return []
     busy = {r["p"] for r in db.rows("SELECT port_a_id AS p FROM cables UNION SELECT port_b_id FROM cables")}
-    rows = db.rows(f"""SELECT p.id, p.name, p.medium, d.id AS device_id, d.hostname, d.type, d.location_id, d.status
+    rows = db.rows(f"""SELECT p.id, p.name, p.medium, p.poe, d.id AS device_id, d.hostname, d.type, d.location_id, d.status
                        FROM ports p JOIN devices d ON d.id = p.device_id
                        WHERE d.type IN ({','.join('?' * len(portcfg.SWITCH_TYPES))}) AND d.status <> 'retired'
                          AND d.location_id IN ({','.join('?' * len(locs)) or 'NULL'})""", (*portcfg.SWITCH_TYPES, *locs))
@@ -78,10 +79,37 @@ def candidates(patch_port: dict, me: Principal, limit: int = 20) -> list[dict]:
         if r["location_id"] == here["id"]:
             return 0
         return 1 if here["parent_id"] and loc.get("parent_id") == here["parent_id"] else 2
-    free = sorted((r for r in rows if r["id"] not in res and r["id"] not in plan), key=lambda r: (rank(r), nk(r["hostname"]), nk(r["name"])))
-    return [{"port_id": r["id"], "port": r["name"], "device_id": r["device_id"], "hostname": r["hostname"], "medium": r["medium"],
+    free = sorted((r for r in rows if r["id"] not in res and r["id"] not in plan),
+                  key=lambda r: (rank(r), 0 if (r["poe"] or not prefer_poe) else 1, nk(r["hostname"]), nk(r["name"])))
+    return [{"port_id": r["id"], "port": r["name"], "device_id": r["device_id"], "hostname": r["hostname"], "medium": r["medium"], "poe": r["poe"],
              "location": location_path(r["location_id"]) if r["location_id"] else "", "distance": rank(r),
              "distance_label": ("im selben Rack/Raum", "in der Nähe", "am Standort")[rank(r)]} for r in free[:limit]]
+
+
+PHONE_TYPES = ("phone", "dect_base")
+POE_LABELS = {"af": "PoE (802.3af)", "at": "PoE+ (802.3at)", "bt": "PoE++ (802.3bt)"}
+
+
+def phone_ports(did: int) -> tuple[Optional[dict], Optional[dict]]:
+    """(LAN-Port, PC-Port) eines Telefons: LAN = Port namens LAN/Uplink/eth0 oder erster nicht-PC-Port, PC = Port namens PC."""
+    ports = db.rows("SELECT id, name FROM ports WHERE device_id = ? ORDER BY idx, id", (did,))
+    pc = next((p for p in ports if p["name"].lower() in ("pc", "pc-port", "switch")), None)
+    lan = next((p for p in ports if p["name"].lower() in ("lan", "uplink", "net", "network", "eth0")), None) \
+        or next((p for p in ports if not pc or p["id"] != pc["id"]), None)
+    return (_port(lan["id"]) if lan else None), (_port(pc["id"]) if pc else None)
+
+
+def phone_warnings(switch_port: Optional[dict], cfg: Optional[dict]) -> list[str]:
+    """Hinweise für ein Telefon am Switchport: PoE und Voice-VLAN."""
+    out = []
+    if switch_port is not None:
+        r = db.row("SELECT poe FROM ports WHERE id = ?", (switch_port["id"],))
+        poe = r["poe"] if r else ""
+        if not poe:
+            out.append(f"{label(switch_port)} hat kein PoE (oder es ist nicht erfasst) – das Telefon braucht dann ein Netzteil oder einen PoE-Injektor")
+    if cfg is not None and cfg.get("port_mode") == "access" and not cfg.get("voice_vid"):
+        out.append("Kein Voice-VLAN am Switchport – das Telefon landet im Daten-VLAN")
+    return out
 
 
 def target_cfg(profile_id: Optional[int], cfg: Optional[dict]) -> Optional[dict]:
@@ -98,3 +126,55 @@ def cfg_json(c: Optional[dict]) -> str:
 
 def is_passive(p: dict) -> bool:
     return p["type"] in THROUGH_TYPES
+
+
+def phone_connection(did: int, me: Principal) -> dict:
+    """Anschluss eines Telefons: LAN-Port → Dose → … → Switchport mit VLAN und PoE, PC dahinter, Durchwahlen und Hinweise."""
+    d = db.row("SELECT id, hostname, type, status, location_id FROM devices WHERE id = ?", (did,))
+    if not d:
+        raise HTTPException(404, "Gerät nicht gefunden")
+    access.require_read(me, access.site_of_device(did), "Gerät")
+    from .routers.masterdata import location_path
+    out = {"device_id": d["id"], "hostname": d["hostname"], "type": d["type"], "status": d["status"],
+           "location": location_path(d["location_id"]) if d["location_id"] else "", "lan": None, "outlet": None, "switch_port": None,
+           "config": "", "voice_vid": None, "poe": "", "pc": None, "numbers": [], "warnings": [], "summary": ""}
+    lan, pc = phone_ports(did)
+    if me.can_see("telephony"):
+        from .routers.numbers import by_device
+        out["numbers"] = [{"number": n["number"], "holder": n["holder"], "status": n["status"], "block_id": n["block_id"], "extension": n["extension"]}
+                          for n in by_device(did, me)]
+    if not lan:
+        out["warnings"].append("Am Telefon ist kein Port erfasst")
+        return out
+    out["lan"] = {"id": lan["id"], "name": lan["name"]}
+    t = pathtrace.trace(lan["id"], me)
+    nodes = t.get("nodes") or []
+    out["summary"] = t.get("summary", "")
+    outlet = next((n for n in nodes if n["device"]["type"] == "outlet"), None)
+    if outlet:
+        op = outlet["ports"][-1] if nodes[-1]["device"]["id"] == did else outlet["ports"][0]      # Seite zum Telefon
+        out["outlet"] = {"device_id": outlet["device"]["id"], "label": f"{outlet['device']['hostname']}:{op['name']}",
+                         "location": outlet["device"]["location"]}
+    first = nodes[0] if nodes else None
+    if first and first["device"]["type"] in portcfg.SWITCH_TYPES and first["device"]["id"] != did and first["ports"][0]["id"]:
+        sp = _port(first["ports"][0]["id"])
+        c = portcfg.current(sp["id"])
+        poe = db.row("SELECT poe FROM ports WHERE id = ?", (sp["id"],))["poe"]
+        out.update(switch_port={"id": sp["id"], "device_id": sp["device_id"], "label": label(sp)},
+                   config=portcfg.describe(c, portcfg.vlan_names(sp["site_id"])), voice_vid=c.get("voice_vid"), poe=poe)
+        if not poe:
+            out["warnings"].append("Switchport ohne PoE (oder nicht erfasst) – Netzteil oder PoE-Injektor nötig")
+        if c.get("port_mode") == "access" and not c.get("voice_vid"):
+            out["warnings"].append("Kein Voice-VLAN am Switchport")
+        elif not c.get("port_mode"):
+            out["warnings"].append("Keine VLAN-Konfiguration am Switchport dokumentiert")
+    elif len(nodes) <= 1:
+        out["warnings"].append("Telefon ist nicht angeschlossen")
+    else:
+        out["warnings"].append("Die Strecke endet nicht an einem Switch (" + (", ".join(e for e in t.get("ends", []) if e) or "unvollständig") + ")")
+    if pc:
+        peer = db.row("""SELECT CASE WHEN c.port_a_id = ? THEN c.port_b_id ELSE c.port_a_id END AS other FROM cables c
+                         WHERE c.port_a_id = ? OR c.port_b_id = ?""", (pc["id"], pc["id"], pc["id"]))
+        other = _port(peer["other"]) if peer else None
+        out["pc"] = {"port": pc["name"], "label": label(other) if other else "", "device_id": other["device_id"] if other else None}
+    return out

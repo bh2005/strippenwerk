@@ -110,7 +110,7 @@
                 <td v-if="canReserve" :class="td"><input v-if="!p.reservation" type="checkbox" :checked="picked.has(p.id)" @change="togglePick(p.id)" /></td>
                 <td :class="td" class="font-mono text-xs">{{ p.name }}
                   <span v-if="p.config" class="block font-sans text-[11px] text-indigo-600 dark:text-indigo-400 whitespace-nowrap" :title="p.config.text">{{ shortCfg(p.config) }}</span></td>
-                <td :class="td">{{ p.medium }}</td>
+                <td :class="td">{{ p.medium }}<span v-if="p.poe" class="ml-1 text-[10px] px-1 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300" :title="$t('Liefert Strom über das Netzwerkkabel')">⚡{{ poeShort(p.poe) }}</span></td>
                 <td :class="td">{{ fmtSpeed(p.speed_mbps) }}</td>
                 <td :class="td" class="text-slate-500">{{ p.description || '–' }}</td>
                 <td :class="td"><span :class="linkClass(p.oper_status)">{{ p.oper_status || '–' }}</span></td>
@@ -153,7 +153,12 @@
         </div>
       </div>
 
-      <div v-if="numbers.length" :class="card" class="px-4 py-3">
+      <div v-if="phone" :class="card" class="px-4 py-3">
+        <h2 class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-2">{{ $t('Anschluss des Telefons') }}</h2>
+        <PhoneLine :p="phone" />
+      </div>
+
+      <div v-if="numbers.length && !phone" :class="card" class="px-4 py-3">
         <h2 class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-2">{{ $t('Rufnummern') }}</h2>
         <ul class="text-sm space-y-1"><li v-for="n in numbers" :key="n.id">
           <router-link :to="`/telephony?tab=numbers&block=${n.block_id}&ext=${n.extension}`" class="font-mono text-ks-600 dark:text-ks-400 hover:underline">☎ {{ n.number }}</router-link>
@@ -225,6 +230,7 @@
         <div><label :class="lbl">{{ $t('Name') }}</label><input v-model="portForm.name" :class="inp" /></div>
         <div><label :class="lbl">{{ $t('Medium') }}</label><select v-model="portForm.medium" :class="inp"><option v-for="m in PORT_MEDIA" :key="m">{{ m }}</option></select></div>
         <div><label :class="lbl">{{ $t('Geschwindigkeit (Mbit/s)') }}</label><input v-model.number="portForm.speed_mbps" type="number" min="0" :class="inp" /></div>
+        <div><label :class="lbl">{{ $t('PoE') }}</label><select v-model="portForm.poe" :class="inp"><option v-for="[k, l] in POE_CLASSES" :key="k" :value="k">{{ $t(l) }}</option></select></div>
         <div><label :class="lbl">{{ $t('Beschreibung') }}</label><input v-model="portForm.description" :class="inp" /></div>
       </div>
       <template #footer>
@@ -241,6 +247,7 @@
         <div><label :class="lbl">{{ $t('Anzahl') }}</label><input v-model.number="bulk.count" type="number" min="1" max="512" :class="inp" /></div>
         <div><label :class="lbl">{{ $t('Medium') }}</label><select v-model="bulk.medium" :class="inp"><option v-for="m in PORT_MEDIA" :key="m">{{ m }}</option></select></div>
         <div><label :class="lbl">{{ $t('Mbit/s') }}</label><input v-model.number="bulk.speed_mbps" type="number" min="0" :class="inp" /></div>
+        <div><label :class="lbl">{{ $t('PoE') }}</label><select v-model="bulk.poe" :class="inp"><option v-for="[k, l] in POE_CLASSES" :key="k" :value="k">{{ $t(l) }}</option></select></div>
         <div class="flex flex-col gap-1">
           <label :class="lbl">{{ $t('Dual (Vorder-/Rückseite)') + ' ' }}<HelpHint :text="$t('Legt pro Port-Nummer zwei Ports an (z.B. „Port 1“ und „Port 1-back“) und verbindet sie automatisch als Peer (Durchschleifung). Ideal für Patchfelder und Datendosen.')" /></label>
           <label class="flex items-center gap-2 text-sm cursor-pointer">
@@ -283,6 +290,7 @@
 import JournalPanel from '../components/JournalPanel.vue'
 import { t } from '../i18n.js'
 import { computed, ref, reactive, onMounted, watch } from 'vue'
+import PhoneLine from '../components/PhoneLine.vue'
 import { useRoute, useRouter } from 'vue-router'
 import ModalDialog from '../components/ModalDialog.vue'
 import CableWizard from '../components/CableWizard.vue'
@@ -296,7 +304,7 @@ import HelpHint from '../components/HelpHint.vue'
 import { cableTypes, countLabel, loadCableTypes } from '../catalog.js'
 import { canSee, api, errText, conflictOf, canWriteMaster, hasRole, lockedAreaOf } from '../api.js'
 import { checkmkUrl, loadCheckmk } from '../checkmk.js'
-import { inp, lbl, card, th, td, btnPrimary, btnGhost, btnDanger, btnLink, DEVICE_TYPES, DEVICE_STATUS, PORT_MEDIA,
+import { inp, lbl, card, th, td, btnPrimary, btnGhost, btnDanger, btnLink, DEVICE_TYPES, DEVICE_STATUS, PORT_MEDIA, POE_CLASSES, poeShort,
          typeLabel, sourceLabel, fmtSpeed, fmtTime, linkClass } from '../ui.js'
 
 const route = useRoute(), router = useRouter()
@@ -404,7 +412,7 @@ async function cableDone(r) { cableWiz.value = null; msgErr.value = false; msg.v
 const FIELDS = ['hostname', 'type', 'vendor', 'model', 'serial', 'mgmt_ip', 'location_id', 'rack_position', 'height_u', 'status', 'note', 'mount_side', 'orientation', 'side_slot', 'rated_kva', 'load_kva']
 
 const TRUNK_TYPES = ['pbx', 'sbc', 'voice_gateway', 'gateway', 'router', 'firewall']       // Geräte, an denen SIP-Trunks hängen können
-const trunks = ref([]), numbers = ref([])
+const trunks = ref([]), numbers = ref([]), phone = ref(null)
 async function load() {
   try {
     d.value = await api.device(route.params.id)
@@ -417,6 +425,7 @@ async function load() {
     numbers.value = canSee('telephony') ? await api.numbersOfDevice(d.value.id).catch(() => []) : []
     const feeds = ['transformer', 'distribution', 'fuse'].includes(d.value.type) && canSee('energy')
     power.value = feeds ? ((await api.energyCapacity().catch(() => [])).find(r => r.id === d.value.id) || null) : null
+    phone.value = ['phone', 'dect_base'].includes(d.value.type) ? await api.phoneInfo(d.value.id).catch(() => null) : null
   } catch (e) { error.value = errText(e, 'Gerät nicht gefunden'); d.value = null }
 }
 
@@ -435,7 +444,7 @@ async function removeDevice() {
   try { await api.deleteDevice(d.value.id); router.push('/devices') } catch (e) { error.value = errText(e) }
 }
 
-function openPort(p) { formError.value = ''; portForm.value = p ? { ...p } : { name: '', medium: 'RJ45', speed_mbps: null, description: '' } }
+function openPort(p) { formError.value = ''; portForm.value = p ? { ...p, poe: p.poe || '' } : { name: '', medium: 'RJ45', speed_mbps: null, description: '', poe: '' } }
 async function savePort() {
   try {
     const f = { ...portForm.value, speed_mbps: portForm.value.speed_mbps || null }
@@ -448,7 +457,7 @@ async function removePort(p) {
   try { await api.deletePort(p.id); await load() } catch (e) { error.value = errText(e) }
 }
 
-function openBulk() { formError.value = ''; bulk.value = { prefix: '', start: 1, count: 24, medium: 'RJ45', speed_mbps: null, dual: false, back_suffix: '-back' } }
+function openBulk() { formError.value = ''; bulk.value = { prefix: '', start: 1, count: 24, medium: 'RJ45', speed_mbps: null, dual: false, back_suffix: '-back', poe: '' } }
 async function saveBulk() {
   try {
     await api.bulkPorts(d.value.id, { ...bulk.value, speed_mbps: bulk.value.speed_mbps || null })

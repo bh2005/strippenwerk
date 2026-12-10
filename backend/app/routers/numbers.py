@@ -245,6 +245,15 @@ def set_assignment(bid: int, ext: int, body: AssignmentIn, me: Principal = Depen
     return assignment_out(b, db.row("SELECT * FROM number_assignments WHERE block_id = ? AND extension = ?", (bid, ext)))
 
 
+def assign_raw(b: dict, ext: int, *, holder: str, device_id: Optional[int], by: str, note: str = "", kind: str = "person") -> None:
+    """Durchwahl vergeben ohne Rechteprüfung (vom Aufrufer geprüft), z. B. aus dem Arbeitsplatz-Assistenten."""
+    now = time.time()
+    db.execute("DELETE FROM number_assignments WHERE block_id = ? AND extension = ?", (b["id"], ext))
+    db.execute("""INSERT INTO number_assignments(block_id, extension, status, kind, holder, device_id, reserved_until, note, updated_by, created_at, updated_at)
+                  VALUES (?,?,?,?,?,?,NULL,?,?,?,?)""", (b["id"], ext, "assigned", kind, holder, device_id, note, by, now, now))
+    audit.log(by, "numbers.assign", "number_block", b["id"], f"{full_number(b, ext)}: {holder}")
+
+
 @router.delete("/blocks/{bid}/ext/{ext}")
 def free_assignment(bid: int, ext: int, me: Principal = Depends(current_principal)):
     b = block_or_404(bid, me)
@@ -282,6 +291,20 @@ def by_device(did: int, me: Principal = Depends(current_principal)):
         b = db.row("SELECT * FROM number_blocks WHERE id = ?", (a["block_id"],))
         if b and access.can_read_site(me, b["site_id"]):
             out.append(assignment_out(b, a))
+    return out
+
+
+@router.get("/phones")
+def phones(site_id: Optional[int] = None, me: Principal = Depends(current_principal)):
+    """Alle Telefone und DECT-Basisstationen mit Anschluss, VLAN, PoE, Durchwahlen und Hinweisen (Reiter „Telefone“)."""
+    from .. import workplace
+    out = []
+    for d in db.rows(f"""SELECT d.id, l.site_id FROM devices d LEFT JOIN locations l ON l.id = d.location_id
+                         WHERE d.type IN ({','.join('?' * len(workplace.PHONE_TYPES))}) AND d.status <> 'retired'
+                         ORDER BY d.hostname COLLATE NOCASE""", workplace.PHONE_TYPES):
+        if not access.can_read_site(me, d["site_id"]) or (site_id and d["site_id"] != site_id):
+            continue
+        out.append({**workplace.phone_connection(d["id"], me), "site_id": d["site_id"]})
     return out
 
 

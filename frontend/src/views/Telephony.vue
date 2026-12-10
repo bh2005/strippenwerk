@@ -7,6 +7,7 @@
       </div>
     </div>
     <NumberPlan v-if="tab === 'numbers'" />
+    <PhoneList v-else-if="tab === 'phones'" />
     <template v-else>
     <div class="flex items-center justify-between flex-wrap gap-2">
       <h2 class="text-sm font-semibold text-slate-700 dark:text-slate-200">{{ $t('SIP-Trunks') }}</h2>
@@ -132,14 +133,16 @@ import { useRoute, useRouter } from 'vue-router'
 import ModalDialog from '../components/ModalDialog.vue'
 import SidePanel from '../components/SidePanel.vue'
 import NumberPlan from '../components/NumberPlan.vue'
+import PhoneList from '../components/PhoneList.vue'
 import { api, errText, canWriteMaster, getToken, isGlobal, scopesOf, siteAdminIds } from '../api.js'
 import { inp, lbl, card, btnPrimary, btnGhost, btnDanger, btnLink, th, td, typeLabel } from '../ui.js'
 
 const route = useRoute(), router = useRouter()
-const TABS = [['trunks', 'SIP-Trunks'], ['numbers', 'Rufnummernplan']]
-const tab = ref(route.query.tab === 'numbers' ? 'numbers' : 'trunks')
-function setTab(k) { tab.value = k; sel.value = null; router.replace({ query: k === 'numbers' ? { tab: k } : {} }) }
-watch(() => route.query.tab, v => { tab.value = v === 'numbers' ? 'numbers' : 'trunks' })
+const TABS = [['trunks', 'SIP-Trunks'], ['numbers', 'Rufnummernplan'], ['phones', 'Telefone']]
+const tabOf = v => (['numbers', 'phones'].includes(v) ? v : 'trunks')
+const tab = ref(tabOf(route.query.tab))
+function setTab(k) { tab.value = k; sel.value = null; router.replace({ query: k !== 'trunks' ? { tab: k } : {} }) }
+watch(() => route.query.tab, v => { tab.value = tabOf(v) })
 const canWrite = canWriteMaster()
 const trunks = ref([]), sites = ref([]), meta = ref({ statuses: [], modes: [], sbc_types: [], pbx_types: [] }), sel = ref(null)
 const q = ref(''), fStatus = ref(''), fSite = ref(''), expiring = ref(false)
