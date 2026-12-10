@@ -2,6 +2,9 @@
 
 Format: `## <Version> – <Datum>`, darunter je Änderung eine Zeile `- Titel: Beschreibung`. Neueste Version zuerst. Wird in der Verwaltung unter „Releases“ angezeigt.
 
+## 0.36.1 – 2026-12-10
+- Schreibsperre: Die Port-Trigger der Bereiche Energie und OT decken jetzt auch die PoE-Einstellung ab (Migration 0053). Über Oberfläche und API war die Änderung schon vorher gesperrt.
+
 ## 0.36.0 – 2026-12-10
 - Neuer Sonderbereich Gebäudetechnik: Gerätetypen Gebäudeautomation (DDC/GLT), Klima/Lüftung/Heizung, Lichtsteuerung und Gebäudesensor/Zähler, Kabelart KNX, Ansicht mit Einrichtungen und Verkabelung (Standortfilter, CSV, Journal).
 - Neuer Sonderbereich Sicherheitstechnik: Brandmeldezentrale, Brandmelder, Einbruchmeldezentrale, Zutrittssteuerung, Zutrittsleser, Kamera und Videorekorder, Kabelart Brandmeldekabel, Ansicht wie oben.

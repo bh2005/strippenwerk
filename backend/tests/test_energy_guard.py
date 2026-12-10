@@ -173,3 +173,20 @@ def test_generic_models_for_new_types(client, admin):
     types = {m["type"] for m in client.get("/api/device-models", headers=admin).json()}
     assert {"bms", "hvac", "lighting", "building_sensor", "fire_panel", "fire_detector", "alarm_panel",
             "access_control", "card_reader", "camera", "video_recorder"} <= types
+
+
+@pytest.mark.parametrize("typ,var", [("fuse", "energy_blocked_var"), ("plc", "ot_blocked_var"),
+                                     ("bms", "building_blocked_var"), ("camera", "security_blocked_var")])
+def test_poe_only_update_is_guarded(client, admin, typ, var):
+    from app import db
+    s = client.post("/api/sites", headers=admin, json={"code": "PO", "name": "PO"}).json()
+    room = client.post("/api/locations", headers=admin, json={"site_id": s["id"], "kind": "room", "name": "R"}).json()["id"]
+    _, _, ports = _dev(client, admin, "POE-1", typ, room, "RJ45")
+    flag = getattr(db, var)
+    token = flag.set(True)
+    try:
+        with pytest.raises(Exception) as e:
+            db.execute("UPDATE ports SET poe = 'at' WHERE id = ?", (ports[0],))
+        assert getattr(e.value, "status_code", None) == 403
+    finally:
+        flag.reset(token)
