@@ -1,4 +1,5 @@
 """Schreibsperre für Energie-Objekte: ohne Freigabe 403, mit Freigabe/Admin erlaubt."""
+import pytest
 from conftest import make_token
 
 
@@ -132,3 +133,43 @@ def test_energy_explicit_feed_direction(client, admin):
     assert [k["hostname"] for k in cap()["UV-F1"]["children"]] == ["UV-F2"]
     th = make_token(client, admin, "write")                                                    # ohne Energie-Freigabe
     assert client.put(f"/api/energy/cables/{cid}/feed", headers=th, json={"feed_dir": "a_to_b"}).status_code == 403
+
+
+@pytest.mark.parametrize("area,own,other,cable", [
+    ("building", "bms", "camera", "KNX"),
+    ("security", "camera", "bms", "Brandmeldekabel"),
+])
+def test_building_and_security_area(client, admin, area, own, other, cable):
+    s = client.post("/api/sites", headers=admin, json={"code": "GS1", "name": "GS1"}).json()
+    room = client.post("/api/locations", headers=admin, json={"site_id": s["id"], "kind": "room", "name": "Technik"}).json()["id"]
+    r, dev, dp = _dev(client, admin, "DEV-1", own, room, "RJ45")
+    assert r.status_code in (200, 201), r.text
+    _, sw, sp = _dev(client, admin, "SW-1", "switch", room, "RJ45")
+    _, sw2, sp2 = _dev(client, admin, "SW-2", "switch", room, "RJ45")
+    c = client.put(f"/api/ports/{dp[0]}/cable", headers=admin, json={"port_b_id": sp[0], "cable_label": "K-DEV", "cable_type": "Cat6"})
+    assert c.status_code in (200, 201), c.text
+    c = client.put(f"/api/ports/{sp[1]}/cable", headers=admin, json={"port_b_id": sp2[0], "cable_label": "K-ART", "cable_type": cable})
+    assert c.status_code in (200, 201), c.text
+    c = client.put(f"/api/ports/{sp2[1]}/cable", headers=admin, json={"port_b_id": None})
+    th = make_token(client, admin, "write")
+    assert client.get(f"/api/{area}/equipment", headers=th).status_code == 403
+    assert [d["hostname"] for d in client.get(f"/api/{area}/equipment", headers=admin).json()] == ["DEV-1"]
+    assert sorted(x["cable_label"] for x in client.get(f"/api/{area}/cables", headers=admin).json()) == ["K-ART", "K-DEV"]
+    # ohne Freigabe: Gerät, Port und Kabel gesperrt, IT bleibt frei
+    assert _dev(client, th, "DEV-2", own, room, "RJ45")[0].status_code == 403
+    assert client.delete(f"/api/devices/{dev}", headers=th).status_code == 403
+    assert client.delete(f"/api/ports/{dp[1]}", headers=th).status_code == 403
+    assert client.put(f"/api/ports/{dp[0]}/cable", headers=th, json={"port_b_id": None}).status_code == 403
+    assert _dev(client, th, "SW-3", "switch", room, "RJ45")[0].status_code in (200, 201)
+    # mit Freigabe erlaubt, der andere Bereich bleibt getrennt
+    r = client.post("/api/tokens", headers=admin, json={"name": "mit", "scope": "write", "areas": [area]})
+    h = {"Authorization": "Bearer " + r.json()["token"]}
+    assert client.get(f"/api/{area}/equipment", headers=h).status_code == 200
+    assert client.put(f"/api/ports/{dp[0]}/cable", headers=h, json={"port_b_id": None}).status_code in (200, 204)
+    assert _dev(client, h, "FREMD-1", other, room, "RJ45")[0].status_code == 403
+
+
+def test_generic_models_for_new_types(client, admin):
+    types = {m["type"] for m in client.get("/api/device-models", headers=admin).json()}
+    assert {"bms", "hvac", "lighting", "building_sensor", "fire_panel", "fire_detector", "alarm_panel",
+            "access_control", "card_reader", "camera", "video_recorder"} <= types

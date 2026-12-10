@@ -2,6 +2,11 @@
 
 Format: `## <Version> – <Datum>`, darunter je Änderung eine Zeile `- Titel: Beschreibung`. Neueste Version zuerst. Wird in der Verwaltung unter „Releases“ angezeigt.
 
+## 0.36.0 – 2026-12-10
+- Neuer Sonderbereich Gebäudetechnik: Gerätetypen Gebäudeautomation (DDC/GLT), Klima/Lüftung/Heizung, Lichtsteuerung und Gebäudesensor/Zähler, Kabelart KNX, Ansicht mit Einrichtungen und Verkabelung (Standortfilter, CSV, Journal).
+- Neuer Sonderbereich Sicherheitstechnik: Brandmeldezentrale, Brandmelder, Einbruchmeldezentrale, Zutrittssteuerung, Zutrittsleser, Kamera und Videorekorder, Kabelart Brandmeldekabel, Ansicht wie oben.
+- Je Bereich eigene Freigabe (Verwaltung) und Schreibsperre für die Geräte, ihre Ports und Kabel; generische Katalogmodelle für alle neuen Typen; der NetBox-Import erkennt die neuen Typen. Bestehende Geräte sind nicht betroffen – bereits als „Endgerät“ oder „Sonstiges“ erfasste Kameras u. Ä. bei Bedarf auf den neuen Typ umstellen (Migration 0052).
+
 ## 0.35.0 – 2026-12-10
 - PoE an Ports: je Port 802.3af, at oder bt erfassbar (auch beim Sammelanlegen und in den Port-Vorlagen des Katalogs); die Porttabelle zeigt PoE mit ⚡.
 - Telefon am Arbeitsplatz: Der Arbeitsplatz-Assistent schließt ein vorhandenes oder neues Telefon an (neues wird geplant angelegt und mit dem Auftrag eingebaut), optional mit PC hinter dem Telefon (PC-Port). Mit Telefon werden Switchports mit PoE bevorzugt; fehlt PoE oder das Voice-VLAN, gibt es einen Hinweis. Mit der Freigabe „Telefonie“ wird gleich eine Durchwahl aus dem Rufnummernplan vergeben.

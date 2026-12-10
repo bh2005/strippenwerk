@@ -88,7 +88,7 @@ class Principal:
 
 # ── Benutzer ──────────────────────────────────────────────────────────────────
 
-AREAS = ("wan", "telephony", "energy", "ot")                  # Sonderbereiche mit ausdrücklicher Freigabe
+AREAS = ("wan", "telephony", "energy", "ot", "building", "security")                  # Sonderbereiche mit ausdrücklicher Freigabe
 
 
 def parse_areas(value: str) -> list[str]:

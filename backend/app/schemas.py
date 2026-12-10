@@ -8,7 +8,9 @@ from pydantic import BaseModel, Field
 DEVICE_TYPES = ("switch", "router", "firewall", "ap", "server", "patchpanel", "outlet", "endpoint",
                 "pdu", "ups", "timeserver", "media_converter", "cable_mgmt", "blank_panel", "shelf",
                 "plc", "hmi", "io_module", "drive", "gateway", "power_supply",
-                "pbx", "sbc", "voice_gateway", "dect_base", "phone", "transformer", "distribution", "fuse", "other")
+                "pbx", "sbc", "voice_gateway", "dect_base", "phone", "transformer", "distribution", "fuse",
+                "bms", "hvac", "lighting", "building_sensor",
+                "fire_panel", "fire_detector", "alarm_panel", "access_control", "card_reader", "camera", "video_recorder", "other")
 DEVICE_STATUS = ("planned", "active", "retired")
 LOCATION_KINDS = ("building", "floor", "room", "machine", "vehicle", "rack", "wallrack", "cabinet")
 CONTAINER_KINDS = ("rack", "wallrack", "cabinet")             # nehmen Geräte auf und können eine HE-Teilung (rack_units) haben
@@ -191,7 +193,7 @@ class UserCreate(BaseModel):
     password: str
     roles: list[str] = Field(default_factory=lambda: ["viewer"])   # globale Rollen (leer = nur Bereichs-Rechte)
     scopes: list[ScopeIn] = Field(default_factory=list)           # Rollen nur für bestimmte Standorte
-    areas: list[str] = Field(default_factory=list)                # Sonderbereiche: wan, telephony, energy, ot (nur globale Admins vergeben)
+    areas: list[str] = Field(default_factory=list)                # Sonderbereiche: wan, telephony, energy, ot, building, security (nur globale Admins vergeben)
     full_name: str = ""
     email: str = ""
 
@@ -223,7 +225,7 @@ class TokenCreate(BaseModel):
     name: str = Field(min_length=1, max_length=80)
     scope: str = "read"                          # read | write
     expires_days: Optional[int] = Field(default=None, ge=1, le=3650)
-    areas: list[str] = Field(default_factory=list)  # Sonderbereiche: wan, telephony, energy, ot
+    areas: list[str] = Field(default_factory=list)  # Sonderbereiche: wan, telephony, energy, ot, building, security
 
 
 class PortGroup(BaseModel):

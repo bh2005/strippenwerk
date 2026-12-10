@@ -20,6 +20,9 @@ export const DEVICE_TYPES = [
   ['power_supply', 'Netzteil'],
   ['pbx', 'TK-Anlage'], ['sbc', 'Session Border Controller (SBC)'], ['voice_gateway', 'Sprach-Gateway (analog/ISDN)'], ['dect_base', 'DECT-Basisstation'], ['phone', 'Telefon'],
   ['transformer', 'Transformator'], ['distribution', 'Verteiler / Einspeisung'], ['fuse', 'Sicherung / Schutzschalter'],
+  ['bms', 'Gebäudeautomation (DDC/GLT)'], ['hvac', 'Klima / Lüftung / Heizung'], ['lighting', 'Lichtsteuerung'], ['building_sensor', 'Gebäudesensor / Zähler'],
+  ['fire_panel', 'Brandmeldezentrale'], ['fire_detector', 'Brandmelder'], ['alarm_panel', 'Einbruchmeldezentrale'], ['access_control', 'Zutrittssteuerung'],
+  ['card_reader', 'Zutrittsleser'], ['camera', 'Kamera'], ['video_recorder', 'Videorekorder'],
   ['other', 'Sonstiges'],
 ]
 export const PASSIVE_TYPES = ['cable_mgmt', 'blank_panel', 'shelf']      // Platzhalter ohne Ports: belegen nur Rackplatz
