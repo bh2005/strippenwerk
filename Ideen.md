@@ -19,8 +19,8 @@ Stand: 2026-12-10. Ursprünglich ein Abgleich von [docs/konzept.md](docs/konzept
 - **NetBox-Anbindung per API** (nach dem Datei-Upload, 0.32.0)
   Direktabruf aus der NetBox-REST-API mit Token statt Upload, regelmäßig und idempotent (wie der Checkmk-Import). Außerdem: Module, Konsolen- und Stromports,
   Kabel mit mehreren Terminierungen je Seite, Zuordnung von Rollen/Standorten in der Oberfläche statt als JSON, Export „Current view“ mit lesbaren Spaltenüberschriften.
-- **Gebäudetechnik als weiterer Sonderbereich** (optional)
-  Wie Energie und OT mit eigener Freigabe und Schreibsperre; nur sinnvoll, wenn Gebäudeleittechnik, Zutritt oder Brandmeldeanlagen im Werkzeug geführt werden sollen.
+- **Gebäude- und Sicherheitstechnik vertiefen** (die Bereiche gibt es seit 0.36.0)
+  Ringleitungen/Meldergruppen, Türen und Zutrittspunkte als eigene Objekte, Wartungs- und Prüffristen (Brandmeldeanlage).
 - **OT-Bereich schärfen**
   Industrie-Switches (z. B. SCALANCE) und Gateways zählen bisher als normale Switches/Gateways und sind nicht gesperrt; für die Sperre bräuchte es einen eigenen Gerätetyp.
   Dazu Feldbus-Topologie (Linie/Ring), Zuordnung Steuerung ↔ Anlage/Maschine.
