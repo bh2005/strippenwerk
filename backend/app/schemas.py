@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field
 
 DEVICE_TYPES = ("switch", "router", "firewall", "ap", "server", "patchpanel", "outlet", "endpoint",
                 "pdu", "ups", "timeserver", "media_converter", "cable_mgmt", "blank_panel", "shelf",
-                "plc", "hmi", "io_module", "drive", "gateway", "power_supply",
+                "plc", "hmi", "io_module", "drive", "ot_switch", "gateway", "power_supply",
                 "pbx", "sbc", "voice_gateway", "dect_base", "phone", "transformer", "distribution", "fuse",
                 "bms", "hvac", "lighting", "building_sensor",
                 "fire_panel", "fire_detector", "alarm_panel", "access_control", "card_reader", "camera", "video_recorder", "other")
@@ -194,6 +194,7 @@ class UserCreate(BaseModel):
     roles: list[str] = Field(default_factory=lambda: ["viewer"])   # globale Rollen (leer = nur Bereichs-Rechte)
     scopes: list[ScopeIn] = Field(default_factory=list)           # Rollen nur für bestimmte Standorte
     areas: list[str] = Field(default_factory=list)                # Sonderbereiche: wan, telephony, energy, ot, building, security (nur globale Admins vergeben)
+    lan: bool = True                                              # LAN-Details sehen und ändern
     full_name: str = ""
     email: str = ""
 
@@ -203,6 +204,7 @@ class UserUpdate(BaseModel):
     scopes: Optional[list[ScopeIn]] = None                        # gewünschte Bereichs-Rechte (manuell); ersetzt die bisherigen im eigenen Verwaltungsbereich
     active: Optional[bool] = None
     areas: Optional[list[str]] = None                             # Sonderbereiche (nur globale Admins)
+    lan: Optional[bool] = None                                    # LAN-Details (nur globale Admins)
     full_name: Optional[str] = None
     email: Optional[str] = None
 
@@ -226,6 +228,7 @@ class TokenCreate(BaseModel):
     scope: str = "read"                          # read | write
     expires_days: Optional[int] = Field(default=None, ge=1, le=3650)
     areas: list[str] = Field(default_factory=list)  # Sonderbereiche: wan, telephony, energy, ot, building, security
+    lan: bool = True                             # LAN-Details sehen und ändern
 
 
 class PortGroup(BaseModel):

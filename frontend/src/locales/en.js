@@ -2055,4 +2055,9 @@ export const en = {
   "Brandmelder, Zutritt, Video": "Fire detectors, access control, video",
   "Gebäudeautomation, Klima, Lüftung, Heizung, Lichtsteuerung, Sensoren und Zähler mit ihrer Verkabelung (z. B. KNX). Die Ansichten sind lesend; geändert wird über Geräte, Kabel und Patchaufträge – nur mit der Freigabe für diesen Bereich.": "Building automation, HVAC, lighting control, sensors and meters with their cabling (e.g. KNX). The views are read-only; changes are made via devices, cables and patch orders – only with permission for this area.",
   "Brandmelde- und Einbruchmeldeanlagen, Zutritt und Video mit ihrer Verkabelung. Die Ansichten sind lesend; geändert wird über Geräte, Kabel und Patchaufträge – nur mit der Freigabe für diesen Bereich.": "Fire and intrusion alarm systems, access control and video with their cabling. The views are read-only; changes are made via devices, cables and patch orders – only with permission for this area.",
+  "Industrie-Switch (OT)": "Industrial switch (OT)",
+  "belegt · LAN": "in use · LAN",
+  "Der Port ist belegt. Wohin die Verbindung führt, sieht nur, wer die Freigabe für den Bereich LAN hat.": "The port is in use. Only users with LAN permission can see where the connection leads.",
+  "Netzdetails: IP-Adressen, Datenverbindungen, VLANs": "Network details: IP addresses, data connections, VLANs",
+  "ohne LAN": "no LAN",
 }

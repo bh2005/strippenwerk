@@ -10,6 +10,7 @@ import time
 from pathlib import Path
 from typing import Iterator, Optional
 
+from . import lanview
 from .config import settings
 
 _lock = threading.RLock()
@@ -20,6 +21,9 @@ energy_blocked_var: contextvars.ContextVar[bool] = contextvars.ContextVar("energ
 ot_blocked_var: contextvars.ContextVar[bool] = contextvars.ContextVar("ot_blocked", default=False)
 building_blocked_var: contextvars.ContextVar[bool] = contextvars.ContextVar("building_blocked", default=False)
 security_blocked_var: contextvars.ContextVar[bool] = contextvars.ContextVar("security_blocked", default=False)
+lan_blocked_var: contextvars.ContextVar[bool] = contextvars.ContextVar("lan_blocked", default=False)    # Schreiben ohne LAN-Freigabe
+lan_hidden_var: contextvars.ContextVar[bool] = contextvars.ContextVar("lan_hidden", default=False)      # Lesen ohne LAN-Freigabe
+LAN_MSG = "Änderungen an Switches, Routern, Firewalls und ihren Datenverbindungen erfordern die Freigabe für den Bereich LAN"
 BUILDING_MSG = "Änderungen an Einrichtungen der Gebäudetechnik erfordern die Freigabe für den Bereich Gebäudetechnik"
 SECURITY_MSG = "Änderungen an Brandmelde-, Einbruchmelde-, Zutritts- und Videotechnik erfordern die Freigabe für den Bereich Sicherheitstechnik"
 OT_MSG = "Änderungen an Steuerungen, Antrieben, Bedienpanels und I/O-Modulen erfordern die Freigabe für den Bereich OT / Anlagennetz"
@@ -38,11 +42,14 @@ def conn() -> Iterator[sqlite3.Connection]:
     c = sqlite3.connect(db_path(), timeout=15)
     c.row_factory = sqlite3.Row
     c.execute("PRAGMA foreign_keys = ON")
+    c.create_function("lan_blocked", 0, lambda: 1 if lan_blocked_var.get() else 0)
     c.create_function("energy_blocked", 0, lambda: 1 if energy_blocked_var.get() else 0)
     c.create_function("ot_blocked", 0, lambda: 1 if ot_blocked_var.get() else 0)
     c.create_function("building_blocked", 0, lambda: 1 if building_blocked_var.get() else 0)
     c.create_function("security_blocked", 0, lambda: 1 if security_blocked_var.get() else 0)
     try:
+        if lan_hidden_var.get():
+            lanview.apply(c)
         with c:
             yield c
     except sqlite3.IntegrityError as e:
@@ -52,7 +59,7 @@ def conn() -> Iterator[sqlite3.Connection]:
         if "OT_FORBIDDEN" in str(e):
             from fastapi import HTTPException
             raise HTTPException(403, OT_MSG) from None
-        for code, msg in (("BUILDING_FORBIDDEN", BUILDING_MSG), ("SECURITY_FORBIDDEN", SECURITY_MSG)):
+        for code, msg in (("LAN_FORBIDDEN", LAN_MSG), ("BUILDING_FORBIDDEN", BUILDING_MSG), ("SECURITY_FORBIDDEN", SECURITY_MSG)):
             if code in str(e):
                 from fastapi import HTTPException
                 raise HTTPException(403, msg) from None

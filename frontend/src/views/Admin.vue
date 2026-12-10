@@ -31,6 +31,7 @@
               <td :class="td"><div v-if="u.roles.length">{{ u.roles.map(roleLabel).join(', ') }} <span class="text-[10px] text-slate-400">{{ $t('(global)') }}</span></div>
                 <div class="flex flex-wrap gap-1 mt-0.5"><span v-for="s in u.scopes" :key="s.id" class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300" :title="s.source === 'ldap' ? $t('aus AD-Gruppe') : $t('manuell vergeben')">{{ scopeText(s) }}<span v-if="s.source === 'ldap'">{{ ' ' + $t('· AD') }}</span></span></div>
                 <div v-if="!u.roles.length && !u.scopes.length" class="text-xs text-slate-400">–</div>
+                <div v-if="u.lan === false" class="mt-0.5"><span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300">{{ $t('ohne LAN') }}</span></div>
                 <div v-if="u.areas?.length" class="flex flex-wrap gap-1 mt-0.5"><span v-for="a in u.areas" :key="a" class="text-[10px] px-1.5 py-0.5 rounded bg-violet-100 dark:bg-violet-900/40 text-violet-700 dark:text-violet-300">{{ areaLabel(a) }}</span></div></td>
               <td :class="td" class="text-slate-500">{{ fmtTime(u.last_login) }}</td>
               <td :class="td">{{ u.active ? $t('aktiv') : $t('gesperrt') }}</td>
@@ -128,6 +129,8 @@
         <p v-if="!globalAdmin" class="text-xs text-slate-400 mt-1">{{ $t('Du kannst Rechte nur für Standorte vergeben, für die du Administrator bist.') }}</p>
       </div>
       <div v-if="globalAdmin"><label :class="lbl">{{ $t('Zusätzliche Bereiche') + ' ' }}<span class="normal-case text-slate-300">{{ $t('– nur mit Freigabe sichtbar (Administratoren sehen sie immer)') }}</span></label>
+        <label class="flex items-center gap-2 text-sm py-0.5 text-slate-700 dark:text-slate-200">
+          <input type="checkbox" v-model="userForm.lan" class="rounded text-ks-600" />{{ ' LAN' }} <span class="text-xs text-slate-400">– {{ $t('Netzdetails: IP-Adressen, Datenverbindungen, VLANs') }}</span></label>
         <label v-for="[k, l, desc] in AREAS" :key="k" class="flex items-center gap-2 text-sm py-0.5 text-slate-700 dark:text-slate-200">
           <input type="checkbox" :value="k" v-model="userForm.areas" class="rounded text-ks-600" />{{ ' ' + $t(l) }} <span class="text-xs text-slate-400">– {{ $t(desc) }}</span></label></div>
       <p v-if="userForm.source === 'ldap'" class="text-xs text-slate-400">{{ $t('AD-Konto: Sind unter AD / LDAP Gruppen zugeordnet, werden die Rollen bei jeder Anmeldung aus dem Verzeichnis gesetzt; ohne Gruppen-Zuordnung bleiben die hier vergebenen Rollen bestehen.') }}</p>
@@ -160,6 +163,7 @@
         <div><label :class="lbl">{{ $t('Gültig (Tage)') }}</label><input v-model.number="tokenForm.expires_days" type="number" min="1" :class="inp" :placeholder="$t('unbegrenzt')" /></div>
       </div>
       <div><label :class="lbl">{{ $t('Zusätzliche Bereiche') }}</label>
+        <label class="flex items-center gap-2 text-sm py-0.5 text-slate-700 dark:text-slate-200"><input type="checkbox" v-model="tokenForm.lan" class="rounded text-ks-600" />{{ ' LAN' }}</label>
         <label v-for="[k, l] in AREAS" :key="k" class="flex items-center gap-2 text-sm py-0.5 text-slate-700 dark:text-slate-200">
           <input type="checkbox" :value="k" v-model="tokenForm.areas" class="rounded text-ks-600" />{{ ' ' + $t(l) }}</label></div>
       <template #footer>
@@ -236,7 +240,7 @@ function openUser(u) {
   formError.value = ''
   userForm.value = u
     ? { ...u, roles: [...u.roles], areas: [...(u.areas || [])], scopes: u.scopes.filter(s => s.source === 'manual').map(s => ({ role: s.role, site_id: s.site_id, all: false })), ldapScopes: u.scopes.filter(s => s.source === 'ldap') }
-    : { username: '', password: '', full_name: '', email: '', roles: globalAdmin ? ['viewer'] : [], areas: [], scopes: [], ldapScopes: [] }
+    : { username: '', password: '', full_name: '', email: '', roles: globalAdmin ? ['viewer'] : [], areas: [], lan: true, scopes: [], ldapScopes: [] }
 }
 function addScope() { userForm.value.scopes.push({ role: 'viewer', site_id: null, all: false }) }
 const canSave = computed(() => {
@@ -252,7 +256,7 @@ async function saveUser() {
     const f = userForm.value
     const allRoles = f.scopes.filter(s => s.all).map(s => s.role)                       // „alle Standorte“ = globale Rolle
     const roles = globalAdmin ? [...new Set([...f.roles, ...allRoles])] : f.roles
-    const body = { roles: globalAdmin ? roles : undefined, scopes: f.scopes.filter(s => s.site_id && !s.all).map(s => ({ role: s.role, site_id: s.site_id })), full_name: f.full_name, email: f.email, areas: globalAdmin ? f.areas : undefined }
+    const body = { roles: globalAdmin ? roles : undefined, scopes: f.scopes.filter(s => s.site_id && !s.all).map(s => ({ role: s.role, site_id: s.site_id })), full_name: f.full_name, email: f.email, areas: globalAdmin ? f.areas : undefined, lan: globalAdmin ? f.lan : undefined }
     f.id ? await api.updateUser(f.id, { ...body, active: f.limited ? undefined : f.active }) : await api.createUser({ ...body, roles: globalAdmin ? roles : [], username: f.username, password: f.password })
     userForm.value = null; await load()
   } catch (e) { formError.value = errText(e) }
@@ -270,7 +274,7 @@ async function removeUser(u) {
   try { await api.deleteUser(u.id); await load() } catch (e) { error.value = errText(e) }
 }
 
-function openToken() { formError.value = ''; tokenForm.value = { name: '', scope: 'read', expires_days: null, areas: [] } }
+function openToken() { formError.value = ''; tokenForm.value = { name: '', scope: 'read', expires_days: null, areas: [], lan: true } }
 async function saveToken() {
   try {
     newToken.value = await api.createToken({ ...tokenForm.value, expires_days: tokenForm.value.expires_days || null })

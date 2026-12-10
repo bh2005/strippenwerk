@@ -5,11 +5,11 @@ import logging
 import os
 
 import anyio
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import RedirectResponse
 
-from . import acme_client, auth, db, backup, livechange, notifications, releases
+from . import access, acme_client, auth, db, backup, livechange, notifications, releases
 from .config import settings
 from .routers import live as live_router, accounts, backups, catalog, clusters, cleanup as cleanup_router, compare, documents, history, imports, labels, numbers, portreservations, rackreservations, bundles, journal, energy, ot, building, security, routing as routing_router, stations, vlans, masterdata, notify, openplan, overview, patchlists, releases as releases_router, search, serverconfig, siptrunks, wan, wizards, workorders
 from .static import find_static_dir, register_static
@@ -59,7 +59,7 @@ async def https_redirect(request, call_next):
 @app.middleware("http")
 async def energy_guard(request, call_next):
     """Schreibende Aufrufe ohne Freigabe setzen je Sonderbereich die DB-Sperre (Trigger, Migrationen 0047, 0049, 0052)."""
-    guards = (("energy", db.energy_blocked_var), ("ot", db.ot_blocked_var), ("building", db.building_blocked_var), ("security", db.security_blocked_var))
+    guards = (("lan", db.lan_blocked_var), ("energy", db.energy_blocked_var), ("ot", db.ot_blocked_var), ("building", db.building_blocked_var), ("security", db.security_blocked_var))
     if request.method in ("POST", "PUT", "PATCH", "DELETE") and request.url.path.startswith("/api/"):
         def resolve():
             try:
@@ -69,6 +69,13 @@ async def energy_guard(request, call_next):
                 return [False] * len(guards)
         for (_, var), blocked in zip(guards, await anyio.to_thread.run_sync(resolve)):
             var.set(blocked)
+    elif request.method in ("GET", "HEAD") and request.url.path.startswith("/api/"):
+        def hidden():
+            try:
+                return not auth._resolve_principal(request.headers.get("x-auth-token"), request.headers.get("x-api-key"), request.headers.get("authorization")).can_see("lan")
+            except Exception:
+                return False
+        db.lan_hidden_var.set(await anyio.to_thread.run_sync(hidden))
     return await call_next(request)
 
 
@@ -82,12 +89,14 @@ async def track_changes(request, call_next):
     return response
 
 
+# Funktionen, die den Netzaufbau offenlegen (Abgleich, Strecken, Routing, VLANs, Historie, Assistenten), nur mit LAN-Freigabe
+LAN_ONLY = [Depends(access.require_area("lan"))]
 app.include_router(accounts.router)
 app.include_router(live_router.router)
 app.include_router(masterdata.router)
 app.include_router(catalog.router)
 app.include_router(clusters.router)
-app.include_router(wizards.router)
+app.include_router(wizards.router, dependencies=LAN_ONLY)
 app.include_router(serverconfig.router)
 app.include_router(imports.router)
 app.include_router(overview.router)
@@ -98,12 +107,12 @@ app.include_router(openplan.router)
 app.include_router(wan.router)
 app.include_router(siptrunks.router)
 app.include_router(numbers.router)
-app.include_router(compare.router)
-app.include_router(stations.router)
-app.include_router(routing_router.router)
+app.include_router(compare.router, dependencies=LAN_ONLY)
+app.include_router(stations.router, dependencies=LAN_ONLY)
+app.include_router(routing_router.router, dependencies=LAN_ONLY)
 app.include_router(releases_router.router)
 app.include_router(search.router)
-app.include_router(history.router)
+app.include_router(history.router, dependencies=LAN_ONLY)
 app.include_router(backups.router)
 app.include_router(labels.router)
 app.include_router(documents.router)
@@ -115,8 +124,8 @@ app.include_router(ot.router)
 app.include_router(building.router)
 app.include_router(security.router)
 app.include_router(rackreservations.router)
-app.include_router(cleanup_router.router)
-app.include_router(vlans.router)
+app.include_router(cleanup_router.router, dependencies=LAN_ONLY)
+app.include_router(vlans.router, dependencies=LAN_ONLY)
 
 
 @app.on_event("startup")

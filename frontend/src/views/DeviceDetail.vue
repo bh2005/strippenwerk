@@ -116,7 +116,9 @@
                 <td :class="td"><span :class="linkClass(p.oper_status)">{{ p.oper_status || '–' }}</span></td>
                 <td v-if="d.type === 'patchpanel'" :class="td" class="text-xs font-mono">{{ p.peer_port_name || (p.peer_port_id ? `#${p.peer_port_id}` : '–') }}</td>
                 <td :class="td" class="text-xs">
-                  <router-link v-if="p.cable" :to="`/devices/${p.cable.device_id}`"
+                  <span v-if="p.cable && p.cable.device_id < 0" class="inline-block px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200"
+                    :title="$t('Der Port ist belegt. Wohin die Verbindung führt, sieht nur, wer die Freigabe für den Bereich LAN hat.')">{{ $t('belegt · LAN') }}</span>
+                  <router-link v-else-if="p.cable" :to="`/devices/${p.cable.device_id}`"
                     class="text-ks-600 dark:text-ks-400 hover:underline font-mono">
                     {{ p.cable.device_hostname }}:{{ p.cable.port_name }}
                   </router-link>
