@@ -17,7 +17,7 @@ from ..rackmount import check_mount, describe, pending_removal_device_ids, rack_
 from ..auth import Principal, current_principal, require_master_write
 from .catalog import check_cable_type
 from . import clusters
-from ..schemas import (CONTAINER_KINDS, DEVICE_STATUS, DEVICE_TYPES, LOCATION_KINDS, PORT_MEDIA, MoveIn, CableIn, DeviceIn,
+from ..schemas import (CONTAINER_KINDS, DEVICE_STATUS, DEVICE_TYPES, LOCATION_KINDS, PORT_MEDIA, POE_CLASSES, MoveIn, CableIn, DeviceIn,
                        LocationIn, ModelRef, PeerIn, PortBulkIn, PortGroup, PortIn, SiteIn)
 
 router = APIRouter(prefix="/api", tags=["stammdaten"])
@@ -376,6 +376,7 @@ def delete_device(did: int, me: Principal = Depends(require_writer)):
 
 def _check_port(body: PortIn) -> None:
     _one_of(body.medium, PORT_MEDIA, "Medium")
+    _one_of(body.poe, POE_CLASSES, "PoE")
 
 
 def _port_with_cable(port: dict) -> dict:
@@ -458,10 +459,10 @@ def create_port(did: int, body: PortIn, me: Principal = Depends(require_writer))
     _check_port(body)
     try:
         pid = db.execute(
-            """INSERT INTO ports(device_id, name, idx, medium, speed_mbps, description, admin_status, oper_status)
-               VALUES (?,?,?,?,?,?,?,?)""",
+            """INSERT INTO ports(device_id, name, idx, medium, speed_mbps, description, admin_status, oper_status, poe)
+               VALUES (?,?,?,?,?,?,?,?,?)""",
             (did, body.name.strip(), body.idx, body.medium, body.speed_mbps, body.description.strip(),
-             body.admin_status, body.oper_status))
+             body.admin_status, body.oper_status, body.poe))
     except sqlite3.IntegrityError:
         raise HTTPException(409, f"Der Port '{body.name}' existiert an diesem Gerät bereits")
     audit.log(me.name, "port.create", "port", pid, f"device {did}: {body.name}")
@@ -475,8 +476,8 @@ def _create_port_group(did: int, g) -> tuple[int, int]:
     for i in range(g.start, g.start + g.count):
         front_name = f"{g.prefix}{i}"
         try:
-            front_id = db.execute("INSERT INTO ports(device_id, name, idx, medium, speed_mbps) VALUES (?,?,?,?,?)",
-                                  (did, front_name, i, g.medium, g.speed_mbps))
+            front_id = db.execute("INSERT INTO ports(device_id, name, idx, medium, speed_mbps, poe) VALUES (?,?,?,?,?,?)",
+                                  (did, front_name, i, g.medium, g.speed_mbps, getattr(g, "poe", "") or ""))
             created += 1
         except sqlite3.IntegrityError:
             front_id = None
@@ -502,6 +503,7 @@ def create_ports_bulk(did: int, body: PortBulkIn, me: Principal = Depends(requir
     if not db.row("SELECT id FROM devices WHERE id = ?", (did,)):
         raise HTTPException(404, "Gerät nicht gefunden")
     _one_of(body.medium, PORT_MEDIA, "Medium")
+    _one_of(body.poe, POE_CLASSES, "PoE")
     created, skipped = _create_port_group(did, body)
     audit.log(me.name, "port.bulk_create", "device", did,
               f"{body.prefix}{body.start}..: {created} angelegt, {skipped} übersprungen" + (" (dual)" if body.dual else ""))
@@ -539,9 +541,9 @@ def update_port(pid: int, body: PortIn, me: Principal = Depends(require_writer))
     _check_port(body)
     try:
         db.execute(
-            """UPDATE ports SET name=?, idx=?, medium=?, speed_mbps=?, description=?, admin_status=?, oper_status=? WHERE id=?""",
+            """UPDATE ports SET name=?, idx=?, medium=?, speed_mbps=?, description=?, admin_status=?, oper_status=?, poe=? WHERE id=?""",
             (body.name.strip(), body.idx, body.medium, body.speed_mbps, body.description.strip(),
-             body.admin_status, body.oper_status, pid))
+             body.admin_status, body.oper_status, body.poe, pid))
     except sqlite3.IntegrityError:
         raise HTTPException(409, f"Der Port '{body.name}' existiert an diesem Gerät bereits")
     audit.log(me.name, "port.update", "port", pid, body.name)

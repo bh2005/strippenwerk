@@ -33,6 +33,8 @@ export const CONTAINER_KINDS = ['rack', 'wallrack', 'cabinet']                 /
 export const PLACE_KINDS = ['room', 'machine', 'vehicle', 'rack', 'wallrack', 'cabinet']   // Orte, an denen Geräte stehen können
 export const MOVABLE_KINDS = ['vehicle', 'machine', 'cabinet', 'wallrack', 'rack']        // lassen sich an einen anderen Standort verlegen
 export const PORT_MEDIA = ['RJ45', 'SFP', 'SFP+', 'SFP28', 'QSFP', 'LWL', 'BNC', 'RJ11', 'RS232', 'RS485', 'C13', 'C14', 'Schuko', 'Klemme', 'UP0E', 'S0', 'S2M', 'a/b', 'TAE', 'LSA', 'other']
+export const POE_CLASSES = [['', 'kein PoE'], ['af', 'PoE (802.3af, 15 W)'], ['at', 'PoE+ (802.3at, 30 W)'], ['bt', 'PoE++ (802.3bt, 60–90 W)']]
+export const poeShort = k => ({ af: 'PoE', at: 'PoE+', bt: 'PoE++' }[k] || '')
 export const CABLE_CATEGORIES = [['copper', 'Kupfer (Daten)'], ['fiber', 'Glasfaser'], ['power', 'Strom'], ['coax', 'Koax'], ['serial', 'Seriell / Signal'], ['telco', 'Telefon'], ['other', 'Sonstiges']]
 // Welche Port-Medien zu welcher Kabelkategorie passen (spiegelt den Server; „other“ passt immer, Abweichungen sind nur ein Hinweis)
 export const CATEGORY_MEDIA = {

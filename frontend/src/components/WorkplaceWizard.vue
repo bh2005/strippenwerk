@@ -29,7 +29,7 @@
           <!-- 3. Switchport -->
           <div v-if="prev.state === 'open'"><label :class="lbl">{{ $t('Switchport') }}</label>
             <select v-model="f.switch_port_id" :class="inp" @change="check">
-              <option v-for="c in prev.candidates" :key="c.port_id" :value="c.port_id">{{ c.hostname }}:{{ c.port }} · {{ $t(c.distance_label) }}{{ c.location ? ' (' + c.location + ')' : '' }}</option></select>
+              <option v-for="c in prev.candidates" :key="c.port_id" :value="c.port_id">{{ c.hostname }}:{{ c.port }}{{ c.poe ? ' ⚡' + poeShort(c.poe) : '' }} · {{ $t(c.distance_label) }}{{ c.location ? ' (' + c.location + ')' : '' }}</option></select>
             <p class="text-xs text-slate-400 mt-1">{{ $t('Freie Ports (nicht belegt, reserviert oder verplant), zuerst im Rack des Patchfelds.') }}</p></div>
 
           <!-- 4. Profil / VLAN -->
@@ -45,12 +45,43 @@
             <div><label :class="lbl">{{ $t('Länge (m)') }}</label><input v-model.number="f.length_m" type="number" step="0.5" min="0" :class="inp" /></div>
             <div><label :class="lbl">{{ $t('Farbe') }}</label><input v-model="f.color" :class="inp" /></div>
           </div>
+          <!-- Telefon -->
+          <div class="rounded-lg border border-slate-200 dark:border-slate-700 p-3 space-y-3">
+            <div class="flex items-center gap-4 flex-wrap text-sm">
+              <span class="font-medium text-slate-700 dark:text-slate-200">☎ {{ $t('Telefon') }}</span>
+              <label v-for="[k, l] in PHONE_MODES" :key="k" class="flex items-center gap-1.5"><input type="radio" :value="k" v-model="phoneMode" @change="check" />{{ ' ' + $t(l) }}</label>
+            </div>
+            <div v-if="phoneMode === 'existing'"><label :class="lbl">{{ $t('Telefon') }}</label>
+              <select v-model="f.phone_device_id" :class="inp" @change="check"><option :value="null" disabled>{{ $t('wählen …') }}</option>
+                <option v-for="d in phones" :key="d.id" :value="d.id">{{ d.hostname }}{{ d.location_path ? ' · ' + d.location_path : '' }}{{ d.status === 'planned' ? ' (' + $t('geplant') + ')' : '' }}</option></select></div>
+            <div v-if="phoneMode === 'new'" class="grid sm:grid-cols-3 gap-3">
+              <div><label :class="lbl">{{ $t('Hostname') }}</label><input v-model="newPhone.hostname" :class="inp" @change="check" /></div>
+              <div><label :class="lbl">{{ $t('Hersteller') }}</label><input v-model="newPhone.vendor" :class="inp" :placeholder="$t('z. B. Unify')" /></div>
+              <div><label :class="lbl">{{ $t('Modell') }}</label><input v-model="newPhone.model" :class="inp" :placeholder="$t('z. B. OpenScape Desk Phone CP400')" /></div>
+              <p class="sm:col-span-3 text-xs text-slate-400 -mt-1">{{ $t('Wird geplant angelegt (Ports LAN und PC) und mit dem Auftrag eingebaut.') }}</p>
+            </div>
+            <template v-if="phoneMode !== 'none' && canNumbers">
+              <div class="grid sm:grid-cols-3 gap-3">
+                <div><label :class="lbl">{{ $t('Durchwahl aus Block (optional)') }}</label>
+                  <select v-model="num.block_id" :class="inp" @change="nextFree"><option :value="null">{{ $t('— keine —') }}</option>
+                    <option v-for="b in blocks" :key="b.id" :value="b.id">{{ b.name || b.prefix }} ({{ $t('{f} frei', { f: b.counts.free }) }})</option></select></div>
+                <template v-if="num.block_id">
+                  <div><label :class="lbl">{{ $t('Durchwahl') }}</label><input v-model.number="num.extension" type="number" min="0" :class="inp" @change="check" /></div>
+                  <div><label :class="lbl">{{ $t('Teilnehmer') }}</label><input v-model="num.holder" :class="inp" :placeholder="$t('z. B. Erika Müller')" @change="check" /></div>
+                </template>
+              </div>
+              <p v-if="num.block_id" class="text-xs text-slate-400 -mt-1">{{ $t('Die Durchwahl wird beim Anlegen des Auftrags sofort vergeben und dem Telefon zugeordnet.') }}</p>
+            </template>
+          </div>
+
           <div class="grid sm:grid-cols-2 gap-3">
             <div><label :class="lbl">{{ $t('Endgerät anschließen (optional)') }}</label>
               <select v-model="endpointId" :class="inp" @change="loadEndpointPorts"><option :value="null">{{ $t('— nein —') }}</option>
                 <option v-for="d in endpoints" :key="d.id" :value="d.id">{{ d.hostname }}</option></select></div>
             <div v-if="endpointId"><label :class="lbl">{{ $t('Port am Endgerät') }}</label>
               <select v-model="f.endpoint_port_id" :class="inp" @change="check"><option v-for="p in endpointPorts" :key="p.id" :value="p.id">{{ p.name }}</option></select></div>
+            <label v-if="endpointId && phoneMode !== 'none'" class="sm:col-span-2 flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
+              <input type="checkbox" v-model="f.pc_behind_phone" @change="check" />{{ ' ' + $t('Endgerät hinter dem Telefon (am PC-Port des Telefons)') }}</label>
           </div>
 
           <!-- 5. Auftrag -->
@@ -63,9 +94,10 @@
 
           <div v-if="prev.items.length" class="rounded-lg bg-slate-50 dark:bg-slate-700/40 p-3 text-sm">
             <div class="text-xs uppercase tracking-wide text-slate-400 mb-1">{{ $t('Positionen') }}</div>
-            <div v-for="(i, n) in prev.items" :key="n" class="font-mono text-xs">{{ i.action === 'configure' ? '⚙' : '→' }} {{ i.text }}</div>
+            <div v-for="(i, n) in prev.items" :key="n" class="font-mono text-xs">{{ i.action === 'configure' ? '⚙' : i.action === 'install_device' ? '＋' : '→' }} {{ i.text }}</div>
+            <div v-if="prev.number" class="font-mono text-xs">☎ {{ $t('Durchwahl {n} → {h}', { n: prev.number.number, h: prev.number.holder }) }}</div>
           </div>
-          <p v-for="w in prev.warnings" :key="w" class="text-sm text-amber-600 dark:text-amber-400">{{ w }}</p>
+          <p v-for="w in prev.warnings" :key="w" class="text-sm text-amber-600 dark:text-amber-400">⚠ {{ $tApi(w) }}</p>
         </template>
       </template>
       <p v-if="busy" class="text-sm text-slate-400">{{ $t('Prüfe …') }}</p>
@@ -82,9 +114,9 @@ import { computed, onMounted, reactive, ref, watch } from 'vue'
 import ModalDialog from './ModalDialog.vue'
 import PathGraphic from './PathGraphic.vue'
 import PortConfigFields from './PortConfigFields.vue'
-import { api, errText, conflictOf } from '../api.js'
+import { api, errText, conflictOf, canSee } from '../api.js'
 import { cableTypes, loadCableTypes } from '../catalog.js'
-import { inp, lbl, btnPrimary, btnGhost } from '../ui.js'
+import { inp, lbl, btnPrimary, btnGhost, poeShort } from '../ui.js'
 
 /** Arbeitsplatz-Assistent: Dose → Patchfeld → freier Switchport, Profil/VLAN → Patchauftrag. ``preset``: {deviceId, portId}. */
 const props = defineProps({ preset: { type: Object, default: null } })
@@ -97,10 +129,22 @@ const f = reactive({ outlet_port_id: props.preset?.portId ?? null, switch_port_i
                      length_m: null, color: '', workorder_id: null, workorder_title: '', use_reserved: false })
 const cfg = reactive({ port_mode: '', access_vid: null, voice_vid: null, native_vid: null, allowed_vids: '', profile_id: null })
 const prev = ref(null), result = ref(null), error = ref(''), busy = ref(false)
+const PHONE_MODES = [['none', 'kein Telefon'], ['existing', 'vorhandenes'], ['new', 'neues anlegen']]
+const phoneMode = ref('none'), phones = ref([]), blocks = ref([])
+const newPhone = reactive({ hostname: '', vendor: '', model: '' })
+const num = reactive({ block_id: null, extension: null, holder: '' })
+const canNumbers = canSee('telephony')
+f.phone_device_id = null; f.pc_behind_phone = true
 
 const canCreate = computed(() => prev.value && (prev.value.state === 'open' || (prev.value.state === 'connected' && cfg.port_mode)))
 const n = v => (v === '' ? null : v)
-const payload = dry => ({ ...f, endpoint_port_id: endpointId.value ? f.endpoint_port_id : null, dry_run: dry,
+const phonePayload = () => ({
+  phone_device_id: phoneMode.value === 'existing' ? f.phone_device_id : null,
+  new_phone: phoneMode.value === 'new' && newPhone.hostname.trim() ? { ...newPhone } : null,
+  pc_behind_phone: phoneMode.value !== 'none' && !!endpointId.value && f.pc_behind_phone,
+  number: phoneMode.value !== 'none' && num.block_id && num.extension != null && num.holder.trim() ? { ...num } : null,
+})
+const payload = dry => ({ ...f, ...phonePayload(), endpoint_port_id: endpointId.value ? f.endpoint_port_id : null, dry_run: dry,
   cfg: cfg.port_mode ? { ...cfg, access_vid: n(cfg.access_vid), voice_vid: n(cfg.voice_vid), native_vid: n(cfg.native_vid) } : null })
 
 async function check() {
@@ -126,6 +170,12 @@ async function loadOutletPorts() {
   const front = outletPorts.value.find(p => !p.name.toLowerCase().endsWith('-back'))
   if (front) { f.outlet_port_id = front.id; check() }
 }
+async function nextFree() {
+  num.extension = null
+  if (num.block_id) { try { num.extension = (await api.nextFreeNumber(num.block_id)).extension } catch (e) { error.value = errText(e) } }
+  check()
+}
+watch(phoneMode, m => { if (m === 'new' && !newPhone.hostname) newPhone.hostname = 'tel-' + (outlets.value.find(o => o.id === outletId.value)?.hostname || '').replace(/^(do|dose)-?/i, '') })
 async function loadEndpointPorts() {
   endpointPorts.value = endpointId.value ? (await api.device(endpointId.value)).ports : []
   f.endpoint_port_id = endpointPorts.value[0]?.id ?? null
@@ -139,6 +189,8 @@ onMounted(async () => {
   const [o, e, p, v, w] = await Promise.all([api.devices({ type: 'outlet', limit: 1000 }), api.devices({ type: 'endpoint', limit: 1000 }),
     api.portProfiles(), api.vlans(), api.workorders()]).catch(err => { error.value = errText(err); return [{ items: [] }, { items: [] }, [], [], []] })
   outlets.value = o.items; endpoints.value = e.items; profiles.value = p; vlans.value = v
+  api.devices({ type: 'phone', limit: 1000 }).then(r => { phones.value = r.items.filter(d => d.status !== 'retired') }).catch(() => {})
+  if (canNumbers) api.numberBlocks().then(b => { blocks.value = b }).catch(() => {})
   drafts.value = w.filter(x => ['draft', 'rework'].includes(x.status))
   if (outletId.value) { outletPorts.value = (await api.device(outletId.value)).ports; check() }
 })

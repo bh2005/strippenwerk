@@ -16,6 +16,7 @@ PORT_MEDIA = ("RJ45", "SFP", "SFP+", "SFP28", "QSFP", "LWL", "BNC", "RJ11", "RS2
               "C13", "C14", "Schuko", "Klemme",                         # Klemme/Schiene: Abgänge und Einspeisungen (Starkstrom)
               "UP0E", "S0", "S2M", "a/b", "TAE", "LSA",                # Telefonie: HiPath-Schnittstellen, TAE-Dose, LSA-Leiste (Verteiler)
               "other")
+POE_CLASSES = ("", "af", "at", "bt")                 # PoE am Port: keins/unbekannt, 802.3af, 802.3at (PoE+), 802.3bt
 SOURCES = ("manual", "csv", "json", "api", "checkmk", "openplan")
 CABLE_CATEGORIES = ("copper", "fiber", "power", "coax", "serial", "telco", "other")
 
@@ -87,6 +88,7 @@ class PortIn(BaseModel):
     description: str = ""
     admin_status: str = ""
     oper_status: str = ""
+    poe: str = ""                               # '' | af | at | bt
 
 
 class PortBulkIn(BaseModel):
@@ -98,6 +100,7 @@ class PortBulkIn(BaseModel):
     speed_mbps: Optional[int] = Field(default=None, ge=0)
     dual: bool = False
     back_suffix: str = Field(default="-back", max_length=16)
+    poe: str = ""                               # PoE an diesen Ports: '' | af | at | bt
 
 
 class PeerIn(BaseModel):
@@ -232,6 +235,7 @@ class PortGroup(BaseModel):
     speed_mbps: Optional[int] = Field(default=None, ge=0)
     dual: bool = False
     back_suffix: str = Field(default="-back", max_length=16)
+    poe: str = ""                               # PoE an diesen Ports: '' | af | at | bt
 
 
 class DeviceModelIn(BaseModel):
@@ -385,6 +389,20 @@ class CableWizardIn(BaseModel):
     dry_run: bool = False
 
 
+class NewPhoneIn(BaseModel):
+    """Neues Telefon für den Arbeitsplatz: wird geplant angelegt (Ports LAN und PC) und per Auftrag eingebaut."""
+    hostname: str = Field(min_length=1, max_length=120)
+    vendor:   str = Field(default="", max_length=80)
+    model:    str = Field(default="", max_length=120)
+
+
+class PhoneNumberIn(BaseModel):
+    """Durchwahl aus dem Rufnummernplan, die dem Telefon gleich zugeordnet wird."""
+    block_id:  int
+    extension: int
+    holder:    str = Field(min_length=1, max_length=200)
+
+
 class WorkplaceIn(BaseModel):
     """Arbeitsplatz-Assistent: Dose → Patchfeld → freier Switchport, mit Profil/VLAN, als Patchauftrag."""
     outlet_port_id: int
@@ -392,6 +410,10 @@ class WorkplaceIn(BaseModel):
     profile_id: Optional[int] = None
     cfg: Optional[dict] = None                      # eigene VLAN-Werte statt Profil
     endpoint_port_id: Optional[int] = None          # optional: Endgerät an der Dose anschließen
+    phone_device_id: Optional[int] = None           # optional: vorhandenes Telefon an der Dose
+    new_phone: Optional[NewPhoneIn] = None          # ... oder neues Telefon anlegen
+    pc_behind_phone: bool = False                   # Endgerät am PC-Port des Telefons statt direkt an der Dose
+    number: Optional[PhoneNumberIn] = None          # Durchwahl für das Telefon (Freigabe „Telefonie“ nötig)
     cable_type: str = "Cat6"
     cable_label: str = Field(default="", max_length=120)
     length_m: Optional[float] = Field(default=None, ge=0)

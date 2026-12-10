@@ -150,9 +150,10 @@
         <div v-for="(g, i) in mForm.ports" :key="i" class="grid grid-cols-12 gap-2 items-end mb-2">
           <div class="col-span-3"><label :class="lbl">{{ $t('Präfix') }}</label><input v-model="g.prefix" :class="inp" :placeholder="$t('Gi1/0/')" /></div>
           <div class="col-span-1"><label :class="lbl">{{ $t('Start') }}</label><input v-model.number="g.start" type="number" min="0" :class="inp" /></div>
-          <div class="col-span-2"><label :class="lbl">{{ $t('Anzahl') }}</label><input v-model.number="g.count" type="number" min="1" max="512" :class="inp" /></div>
+          <div class="col-span-1"><label :class="lbl">{{ $t('Anzahl') }}</label><input v-model.number="g.count" type="number" min="1" max="512" :class="inp" /></div>
           <div class="col-span-2"><label :class="lbl">{{ $t('Medium') }}</label><select v-model="g.medium" :class="inp"><option v-for="m in PORT_MEDIA" :key="m">{{ m }}</option></select></div>
-          <div class="col-span-2"><label :class="lbl">{{ $t('Mbit/s') }}</label><input v-model.number="g.speed_mbps" type="number" min="0" :class="inp" /></div>
+          <div class="col-span-1"><label :class="lbl">{{ $t('Mbit/s') }}</label><input v-model.number="g.speed_mbps" type="number" min="0" :class="inp" /></div>
+          <div class="col-span-2"><label :class="lbl">{{ $t('PoE') }}</label><select v-model="g.poe" :class="inp"><option v-for="[k, l] in POE_CLASSES" :key="k" :value="k">{{ k ? poeShort(k) : '–' }}</option></select></div>
           <div class="col-span-1 pb-2"><label class="text-[11px] text-slate-500 flex items-center gap-1" :title="$t('Vorder- und Rückseite (Patchfeld)')"><input type="checkbox" v-model="g.dual" />{{ ' ' + $t('dual') }}</label></div>
           <div class="col-span-1 pb-2 text-right"><button :class="btnDanger" @click="mForm.ports.splice(i, 1)">✕</button></div>
         </div>
@@ -194,7 +195,7 @@ import { ref, watch, onMounted } from 'vue'
 import ModalDialog from '../components/ModalDialog.vue'
 import { api, errText, isAdmin } from '../api.js'
 import { loadCableTypes } from '../catalog.js'
-import { inp, lbl, card, th, td, btnPrimary, btnGhost, btnDanger, btnLink, DEVICE_TYPES, PORT_MEDIA, CABLE_CATEGORIES, typeLabel } from '../ui.js'
+import { inp, lbl, card, th, td, btnPrimary, btnGhost, btnDanger, btnLink, DEVICE_TYPES, PORT_MEDIA, CABLE_CATEGORIES, POE_CLASSES, poeShort, typeLabel } from '../ui.js'
 import { helpContext } from '../content/helpContext.js'
 
 const canWrite = isAdmin()
@@ -208,7 +209,7 @@ const encKind = k => ({ rack: t('Rack'), wallrack: t('Wandgehäuse'), cabinet: t
 
 const categoryLabel = k => (CABLE_CATEGORIES.find(c => c[0] === k) || [k, k])[1]
 const portTotal = m => m.ports.reduce((n, g) => n + (Number(g.count) || 0) * (g.dual ? 2 : 1), 0)
-const portSummary = m => !m.ports.length ? '–' : m.ports.map(g => `${g.count}× ${g.medium}${g.dual ? ' dual' : ''}`).join(', ')
+const portSummary = m => !m.ports.length ? '–' : m.ports.map(g => `${g.count}× ${g.medium}${g.poe ? ' ' + poeShort(g.poe) : ''}${g.dual ? ' dual' : ''}`).join(', ')
 
 async function loadModels() {
   try { models.value = await api.deviceModels({ q: q.value, type: typeFilter.value, all: withInactive.value || undefined }) }
@@ -223,7 +224,7 @@ function openModel(m) {
   mForm.value = m ? JSON.parse(JSON.stringify(m))
     : { vendor: '', model: '', type: 'switch', height_u: 1, article_no: '', description: '', ports: [], note: '', active: true, orientation: 'horizontal', mount_side: 'both', side_slot: '' }
 }
-function addGroup() { mForm.value.ports.push({ prefix: 'Port', start: 1, count: 8, medium: 'RJ45', speed_mbps: null, dual: false, back_suffix: '-back' }) }
+function addGroup() { mForm.value.ports.push({ prefix: 'Port', start: 1, count: 8, medium: 'RJ45', speed_mbps: null, dual: false, back_suffix: '-back', poe: '' }) }
 async function saveModel() {
   try {
     const f = mForm.value

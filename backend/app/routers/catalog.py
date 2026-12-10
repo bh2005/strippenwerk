@@ -11,7 +11,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from .. import audit, db
 from ..auth import Principal, current_principal, require_admin, require_master_write
 from ..rackmount import check_mount
-from ..schemas import CABLE_CATEGORIES, CONTAINER_KINDS, DEVICE_TYPES, PORT_MEDIA, CableTypeIn, DeviceModelIn, EnclosureModelIn
+from ..schemas import CABLE_CATEGORIES, CONTAINER_KINDS, DEVICE_TYPES, PORT_MEDIA, POE_CLASSES, CableTypeIn, DeviceModelIn, EnclosureModelIn
 
 router = APIRouter(prefix="/api", tags=["katalog"])
 
@@ -110,6 +110,8 @@ def _check_model(body: DeviceModelIn) -> str:
     for g in body.ports:
         if g.medium not in PORT_MEDIA:
             raise HTTPException(400, f"Medium '{g.medium}' ist ungültig (erlaubt: {', '.join(PORT_MEDIA)})")
+        if g.poe not in POE_CLASSES:
+            raise HTTPException(400, f"PoE '{g.poe}' ist ungültig (erlaubt: af, at, bt oder leer)")
         total += g.count * (2 if g.dual else 1)
     if total > MAX_TEMPLATE_PORTS:
         raise HTTPException(400, f"Die Vorlage erzeugt {total} Ports (höchstens {MAX_TEMPLATE_PORTS})")

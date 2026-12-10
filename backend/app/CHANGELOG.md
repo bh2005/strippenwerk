@@ -2,6 +2,11 @@
 
 Format: `## <Version> – <Datum>`, darunter je Änderung eine Zeile `- Titel: Beschreibung`. Neueste Version zuerst. Wird in der Verwaltung unter „Releases“ angezeigt.
 
+## 0.35.0 – 2026-12-10
+- PoE an Ports: je Port 802.3af, at oder bt erfassbar (auch beim Sammelanlegen und in den Port-Vorlagen des Katalogs); die Porttabelle zeigt PoE mit ⚡.
+- Telefon am Arbeitsplatz: Der Arbeitsplatz-Assistent schließt ein vorhandenes oder neues Telefon an (neues wird geplant angelegt und mit dem Auftrag eingebaut), optional mit PC hinter dem Telefon (PC-Port). Mit Telefon werden Switchports mit PoE bevorzugt; fehlt PoE oder das Voice-VLAN, gibt es einen Hinweis. Mit der Freigabe „Telefonie“ wird gleich eine Durchwahl aus dem Rufnummernplan vergeben.
+- Anschluss von Telefonen: Die Geräteseite eines Telefons zeigt Dose, Switchport, VLAN, PoE, PC dahinter und Durchwahl mit Hinweisen; neuer Reiter „Telefone“ unter Telefonie listet alle Telefone so (Filter „nur mit Hinweisen“).
+
 ## 0.34.0 – 2026-12-10
 - Energie: ausdrückliches „gespeist von“. Im Reiter „Starkstromkabel“ lässt sich je Kabel die Speiserichtung festlegen (Von → Nach, Nach → Von oder automatisch). „Automatisch“ bleibt das bisherige Verhalten (Trafo → Verteiler → Sicherung, bei gleichem Typ speist Seite A Seite B); eine ausdrückliche Richtung gilt immer, auch bei zwei Verteilern oder umgekehrt verlegten Kabeln, und fließt in Leistungsplanung, Speisung und N-1-Prüfung ein. Änderung nur mit Freigabe für Energie (Migration 0050, API `PUT /api/energy/cables/{id}/feed`, Feld `feed_dir` am Kabel).
 

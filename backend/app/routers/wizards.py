@@ -839,6 +839,59 @@ def _port_label_by_id(pid: int) -> str:
 
 # ── Arbeitsplatz-Assistent ────────────────────────────────────────────────────
 
+def _workplace_phone(body: WorkplaceIn, me: Principal) -> tuple:
+    """Telefon für den Arbeitsplatz: vorhandenes (mit LAN-/PC-Port) oder neu anzulegendes. Liefert (phone, lan_port, pc_port)."""
+    if body.phone_device_id and body.new_phone:
+        raise HTTPException(400, "Entweder ein vorhandenes Telefon wählen oder ein neues anlegen")
+    if body.phone_device_id:
+        d = db.row("SELECT id, hostname, type, status FROM devices WHERE id = ?", (body.phone_device_id,))
+        if not d or not access.can_read_site(me, access.site_of_device(d["id"])):
+            raise HTTPException(404, "Telefon nicht gefunden")
+        if d["type"] not in workplace.PHONE_TYPES:
+            raise HTTPException(400, "Das gewählte Gerät ist kein Telefon")
+        if d["status"] == "retired":
+            raise HTTPException(400, "Das Telefon ist außer Betrieb")
+        lan, pc = workplace.phone_ports(d["id"])
+        if not lan:
+            raise HTTPException(400, "Das Telefon hat keinen Port – bitte Ports anlegen (z. B. LAN und PC)")
+        if body.pc_behind_phone and body.endpoint_port_id and not pc:
+            raise HTTPException(400, "Das Telefon hat keinen PC-Port (Port namens „PC“)")
+        return {"id": d["id"], "hostname": d["hostname"], "status": d["status"], "new": False}, lan, pc
+    if body.new_phone:
+        hn = body.new_phone.hostname.strip()
+        if db.row("SELECT id FROM devices WHERE hostname = ? COLLATE NOCASE", (hn,)):
+            raise HTTPException(409, f"Den Hostnamen „{hn}“ gibt es schon")
+        return {"id": None, "hostname": hn, "status": "planned", "new": True}, None, None
+    if body.number:
+        raise HTTPException(400, "Eine Durchwahl gibt es nur zusammen mit einem Telefon")
+    return None, None, None
+
+
+def _workplace_number(body: WorkplaceIn, me: Principal, phone: Optional[dict]) -> Optional[dict]:
+    """Durchwahl aus dem Rufnummernplan prüfen (frei oder reserviert, Rechte wie bei der Vergabe)."""
+    if not body.number or not phone:
+        return None
+    if not me.can_see("telephony"):
+        raise HTTPException(403, "Kein Zugriff auf diesen Bereich (Freigabe durch einen Administrator nötig)")
+    from . import numbers as numbers_router
+    b = numbers_router.block_or_404(body.number.block_id, me)
+    numbers_router._require_assign(me, b["site_id"])
+    ext = body.number.extension
+    if not b["range_from"] <= ext <= b["range_to"]:
+        raise HTTPException(422, "Die Durchwahl liegt nicht im Bereich des Blocks")
+    cur = db.row("SELECT status, holder FROM number_assignments WHERE block_id = ? AND extension = ?", (b["id"], ext))
+    full = numbers_router.full_number(b, ext)
+    if cur and cur["status"] == "assigned":
+        raise HTTPException(409, f"{full} ist bereits vergeben ({cur['holder']})")
+    return {"block": b, "extension": ext, "number": full, "holder": body.number.holder.strip()}
+
+
+@router.get("/phone/{did}")
+def phone_info(did: int, me: Principal = Depends(current_principal)):
+    """Anschluss eines Telefons (Dose, Switchport, VLAN, PoE, PC dahinter, Durchwahlen) mit Hinweisen."""
+    return workplace.phone_connection(did, me)
+
+
 @router.post("/workplace")
 def workplace_wizard(body: WorkplaceIn, me: Principal = Depends(current_principal)):
     """Neuer Arbeitsplatz an einer Dose: Strecke bis zum Patchfeld, freier Switchport (Vorschlag oder Auswahl), Profil/VLAN →
@@ -848,7 +901,9 @@ def workplace_wizard(body: WorkplaceIn, me: Principal = Depends(current_principa
     cfg = workplace.target_cfg(body.profile_id, body.cfg)
     user_port = info["user_port"]
     out: dict = {"state": info["state"], "why": info["why"], "path": info["path"], "user_port": workplace.label(user_port),
-                 "patch_point": None, "candidates": [], "switch_port": None, "items": [], "warnings": []}
+                 "patch_point": None, "candidates": [], "switch_port": None, "items": [], "warnings": [], "phone": None, "number": None}
+    phone, phone_lan, phone_pc = _workplace_phone(body, me)
+    out["phone"] = phone
     if info["state"] == "undocumented":
         if body.dry_run:
             return {"dry_run": True, **out}
@@ -861,12 +916,15 @@ def workplace_wizard(body: WorkplaceIn, me: Principal = Depends(current_principa
         if sp and cfg:
             items.append({"action": "configure", "port_a_id": sp["id"], "port_b_id": None, "cfg": cfg, "cfg_port_id": sp["id"],
                           "text": f"{workplace.label(sp)} umkonfigurieren → {portcfg.describe(cfg)}"})
-        elif not body.dry_run:
+        elif not body.dry_run and not phone:
             raise HTTPException(400, "Die Dose ist bereits verbunden – für eine Änderung ein Profil oder VLAN wählen")
+        if phone and sp:
+            cur = db.row("SELECT port_mode, voice_vid FROM ports WHERE id = ?", (sp["id"],))
+            out["warnings"] += workplace.phone_warnings(sp, cfg or (dict(cur) if cur else None))
     else:
         pp = info["patch_point"]
         out["patch_point"] = {"port_id": pp["id"], "label": workplace.label(pp)}
-        out["candidates"] = workplace.candidates(pp, me)
+        out["candidates"] = workplace.candidates(pp, me, prefer_poe=bool(phone))
         sw_id = body.switch_port_id or (out["candidates"][0]["port_id"] if out["candidates"] else None)
         if not sw_id:
             if body.dry_run:
@@ -879,19 +937,38 @@ def workplace_wizard(body: WorkplaceIn, me: Principal = Depends(current_principa
         out["switch_port"] = {"port_id": sp["id"], "label": workplace.label(sp)}
         items.append({"action": "connect", "port_a_id": pp["id"], "port_b_id": sp["id"], "cfg": cfg, "cfg_port_id": sp["id"] if cfg else None,
                       "patch_cable": True, "text": f"{workplace.label(pp)} ↔ {workplace.label(sp)}" + (f" · VLAN: {portcfg.describe(cfg)}" if cfg else "")})
+        if phone:
+            out["warnings"] += workplace.phone_warnings(sp, cfg)
+    if phone:
+        if phone["status"] == "planned":
+            items.insert(0, {"action": "install_device", "device_id": phone["id"], "new_phone": phone["new"],
+                             "text": f"Telefon {phone['hostname']} einbauen" + (" (neu)" if phone["new"] else "")})
+        items.append({"action": "connect", "port_a_id": user_port["id"], "port_b_id": phone_lan["id"] if phone_lan else None, "phone_port": "LAN",
+                      "cfg": None, "cfg_port_id": None,
+                      "text": f"{workplace.label(user_port)} ↔ {phone['hostname']}:{phone_lan['name'] if phone_lan else 'LAN'} (Telefon)"})
     if body.endpoint_port_id:
         ep = workplace._port(body.endpoint_port_id)
         if not ep:
             raise HTTPException(404, "Endgerät-Port nicht gefunden")
-        items.append({"action": "connect", "port_a_id": user_port["id"], "port_b_id": ep["id"], "cfg": None, "cfg_port_id": None,
-                      "text": f"{workplace.label(user_port)} ↔ {workplace.label(ep)} (Endgerät)"})
+        if body.pc_behind_phone and phone:
+            items.append({"action": "connect", "port_a_id": phone_pc["id"] if phone_pc else None, "port_b_id": ep["id"], "phone_port_a": "PC",
+                          "cfg": None, "cfg_port_id": None,
+                          "text": f"{phone['hostname']}:{phone_pc['name'] if phone_pc else 'PC'} ↔ {workplace.label(ep)} (Endgerät hinter dem Telefon)"})
+        else:
+            items.append({"action": "connect", "port_a_id": user_port["id"], "port_b_id": ep["id"], "cfg": None, "cfg_port_id": None,
+                          "text": f"{workplace.label(user_port)} ↔ {workplace.label(ep)} (Endgerät)"})
+    if phone and body.endpoint_port_id and not body.pc_behind_phone:
+        raise HTTPException(400, "Telefon und Endgerät an derselben Dose: das Endgerät bitte hinter das Telefon (PC-Port) hängen")
+    num = _workplace_number(body, me, phone)
+    if num:
+        out["number"] = {"number": num["number"], "holder": num["holder"]}
     out["items"] = [{"action": i["action"], "text": i["text"]} for i in items]
 
     # Rechte und Prüfungen wie bei den anderen Assistenten
     site = user_port["site_id"]
     if me.kind != "user" or not me.has_at(site, "planer"):
         raise HTTPException(403, "Für Patchaufträge ist die Rolle „Planer“ am Standort nötig")
-    ports = [p for i in items if i["action"] == "connect" for p in (i["port_a_id"], i["port_b_id"])]
+    ports = [p for i in items if i["action"] == "connect" for p in (i["port_a_id"], i["port_b_id"]) if p]
     reservations.check(ports, use_reserved=body.use_reserved, by=me.name, workorder_id=body.workorder_id, dry_run=body.dry_run)
     busy = workorders.port_conflicts(ports)
     if busy:
@@ -909,6 +986,22 @@ def workplace_wizard(body: WorkplaceIn, me: Principal = Depends(current_principa
         return {"dry_run": True, **out}
 
     now = time.time()
+    if phone and phone["new"]:                                           # neues Telefon geplant anlegen (Ports LAN und PC)
+        phone["id"] = db.execute(
+            """INSERT INTO devices(hostname, type, vendor, model, serial, mgmt_ip, location_id, rack_position, height_u, status,
+                                   source, note, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+            (phone["hostname"], "phone", body.new_phone.vendor.strip(), body.new_phone.model.strip(), "", "", user_port["location_id"], None, 1,
+             "planned", "manual", f"Arbeitsplatz {workplace.label(user_port)}", now, now))
+        lan_id = db.execute("INSERT INTO ports(device_id, name, idx, medium) VALUES (?,?,?,?)", (phone["id"], "LAN", 1, "RJ45"))
+        pc_id = db.execute("INSERT INTO ports(device_id, name, idx, medium) VALUES (?,?,?,?)", (phone["id"], "PC", 2, "RJ45"))
+        for i in items:
+            if i["action"] == "install_device":
+                i["device_id"] = phone["id"]
+            if i.get("phone_port") == "LAN":
+                i["port_b_id"] = lan_id
+            if i.get("phone_port_a") == "PC":
+                i["port_a_id"] = pc_id
+        audit.log(me.name, "device.create", "device", phone["id"], f"{phone['hostname']} (Telefon, geplant, Arbeitsplatz-Assistent)")
     if wo:
         wid = wo["id"]
     else:
@@ -917,6 +1010,9 @@ def workplace_wizard(body: WorkplaceIn, me: Principal = Depends(current_principa
                          (workorders._next_number(), title, f"Arbeitsplatz-Assistent: {workplace.label(user_port)}", "draft", "normal",
                           user_port["location_id"], "", "", "", "", me.name, now, now))
     for i in items:
+        if i["action"] == "install_device":
+            workorders._add_item_raw(wid, "install_device", device_id=i["device_id"], note=i["text"])
+            continue
         if i.get("patch_cable"):                                         # Kabeldaten gehören zum Patchkabel Patchfeld ↔ Switch
             cable = {"cable_label": body.cable_label.strip(), "cable_type": ctype, "length_m": body.length_m, "color": body.color.strip()}
         else:
@@ -924,5 +1020,10 @@ def workplace_wizard(body: WorkplaceIn, me: Principal = Depends(current_principa
         workorders._add_item_raw(wid, i["action"], port_a_id=i["port_a_id"], port_b_id=i["port_b_id"], note=body.note.strip(),
                                  cfg=workplace.cfg_json(i["cfg"]), cfg_port_id=i["cfg_port_id"], **cable)
     w = db.row("SELECT id, number, title FROM workorders WHERE id = ?", (wid,))
-    audit.log(me.name, "wizard.workplace", "workorder", wid, f"{w['number']}: " + "; ".join(i["text"] for i in items))
+    if num:
+        from . import numbers as numbers_router
+        numbers_router.assign_raw(num["block"], num["extension"], holder=num["holder"], device_id=phone["id"], by=me.name,
+                                  note=f"Arbeitsplatz {workplace.label(user_port)} · {w['number']}")
+    audit.log(me.name, "wizard.workplace", "workorder", wid, f"{w['number']}: " + "; ".join(i["text"] for i in items)
+              + (f"; Durchwahl {num['number']} → {num['holder']}" if num else ""))
     return {**out, "dry_run": False, "workorder": {"id": w["id"], "number": w["number"], "title": w["title"], "new": not wo}}
