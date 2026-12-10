@@ -28,7 +28,7 @@ def search(q: str = Query("", max_length=100), me: Principal = Depends(current_p
              "OR d.planned_hostname LIKE ?1 ESCAPE '\\' OR d.former_hostname LIKE ?1 ESCAPE '\\')")
     sql = f"""SELECT d.id, d.hostname, d.type, d.status, d.model, d.vendor, d.mgmt_ip, d.location_id, d.rack_position, d.height_u, d.mount_side, l.site_id,
                      l.kind AS loc_kind, l.rack_units
-              FROM devices d LEFT JOIN locations l ON l.id = d.location_id WHERE {where}"""
+              FROM devices d LEFT JOIN locations l ON l.id = d.location_id WHERE d.id > 0 AND {where}"""
     rows = db.rows(f"{sql} ORDER BY (d.hostname LIKE ?2 ESCAPE '\\') DESC, d.hostname COLLATE NOCASE LIMIT 60", (pat, q.replace("\\", "").replace("%", "") + "%"))
     for d in rows:
         if vs is not None and d["site_id"] not in vs:

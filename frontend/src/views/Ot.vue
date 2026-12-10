@@ -76,7 +76,7 @@ import { inp, lbl, card, th, td, btnGhost, btnLink, typeLabel } from '../ui.js'
 import SidePanel from '../components/SidePanel.vue'
 import JournalPanel from '../components/JournalPanel.vue'
 
-const TYPES = ['plc', 'hmi', 'io_module', 'drive']
+const TYPES = ['plc', 'hmi', 'io_module', 'drive', 'ot_switch']
 const tab = ref('equipment'), err = ref(''), q = ref(''), siteId = ref(null), type = ref('')
 const sites = ref([]), equipment = ref([]), cables = ref([]), journal = ref(null)
 let timer

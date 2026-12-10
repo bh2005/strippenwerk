@@ -41,9 +41,12 @@ class Principal:
     user_id: Optional[int] = None
     scopes: dict = field(default_factory=dict)   # Standort-ID -> Rollen nur an diesem Standort
     areas: set = field(default_factory=set)      # freigeschaltete Sonderbereiche (AREAS)
+    lan: bool = True                             # LAN-Details sehen und ändern (Standard: ja, wird gezielt entzogen)
 
     def can_see(self, area: str) -> bool:
         """Sonderbereich (WAN, Telefonie): nur globale Admins und ausdrücklich zugelassene Benutzer/API-Zugänge."""
+        if area == "lan":
+            return self.is_admin or self.lan
         return self.is_admin or area in self.areas
 
     def has(self, *roles: str) -> bool:
@@ -123,7 +126,7 @@ def scope_map(user_id: int) -> dict:
 def public_user(u: dict) -> dict:
     return {
         "id": u["id"], "username": u["username"], "full_name": u["full_name"], "email": u["email"],
-        "roles": parse_roles(u["roles"]), "scopes": user_scopes(u["id"]), "areas": parse_areas(u.get("areas") or ""), "source": u["source"], "active": bool(u["active"]),
+        "roles": parse_roles(u["roles"]), "scopes": user_scopes(u["id"]), "areas": parse_areas(u.get("areas") or ""), "lan": bool(u.get("lan_access", 1)), "source": u["source"], "active": bool(u["active"]),
         "created_at": u["created_at"], "last_login": u["last_login"],
         "notify": _notify_prefs(u),
         "prefs": ui_prefs(u.get("ui_prefs") or ""),
@@ -305,7 +308,7 @@ def _principal_from_session(token: str) -> Principal:
     if not u or not u["active"] or u["token_version"] != s["tv"]:
         _sessions.pop(token, None)
         raise HTTPException(401, "Sitzung nicht mehr gültig")
-    return Principal("user", u["username"], set(parse_roles(u["roles"])), user_id=u["id"], scopes=scope_map(u["id"]), areas=set(parse_areas(u["areas"])))
+    return Principal("user", u["username"], set(parse_roles(u["roles"])), user_id=u["id"], scopes=scope_map(u["id"]), areas=set(parse_areas(u["areas"])), lan=bool(u["lan_access"]))
 
 
 def _principal_from_api_token(raw: str) -> Principal:
@@ -314,7 +317,7 @@ def _principal_from_api_token(raw: str) -> Principal:
     if not t or t["revoked"] or (t["expires_at"] and t["expires_at"] < now):
         raise HTTPException(401, "Ungültiger oder abgelaufener API-Zugang")
     db.execute("UPDATE api_tokens SET last_used_at = ? WHERE id = ?", (now, t["id"]))
-    return Principal("token", t["name"], set(), scope=t["scope"], areas=set(parse_areas(t["areas"])))
+    return Principal("token", t["name"], set(), scope=t["scope"], areas=set(parse_areas(t["areas"])), lan=bool(t["lan_access"]))
 
 
 def current_principal(

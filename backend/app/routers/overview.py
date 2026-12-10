@@ -39,6 +39,7 @@ def stats(me: Principal = Depends(current_principal)):
     sc, sa = access.sites_clause(me, "s.id")                    # Standorte
     lc, la = access.sites_clause(me, "l.site_id")               # Locations
     dc, da = access.device_clause(me, "d")                      # Geräte
+    dc = f"{dc} AND d.id > 0" if dc else "d.id > 0"             # ohne Platzhalter für verborgene LAN-Ziele
     cdc_a, cda_a = access.device_clause(me, "da")               # Kabel: ein Ende im eigenen Bereich genügt
     cdc_b, cda_b = access.device_clause(me, "db_")
     cable_join = ("FROM cables c JOIN ports pa ON pa.id = c.port_a_id JOIN devices da ON da.id = pa.device_id "
@@ -65,7 +66,7 @@ def stats(me: Principal = Depends(current_principal)):
         "racks": db.row("SELECT COUNT(*) AS n FROM locations l" + _where(lc, "l.kind IN ('rack', 'wallrack', 'cabinet')"), tuple(la))["n"],
         "devices": db.row(f"SELECT COUNT(*) AS n FROM devices d{_where(dc)}", tuple(da))["n"],
         "ports": db.row(f"SELECT COUNT(*) AS n FROM ports p JOIN devices d ON d.id = p.device_id{_where(dc)}", tuple(da))["n"],
-        "devices_without_location": db.row("SELECT COUNT(*) AS n FROM devices WHERE location_id IS NULL")["n"] if glob else 0,
+        "devices_without_location": db.row("SELECT COUNT(*) AS n FROM devices WHERE location_id IS NULL AND id > 0")["n"] if glob else 0,
         "devices_by_type": devices_by("type"),
         "devices_by_status": devices_by("status"),
         "devices_by_source": devices_by("source"),
