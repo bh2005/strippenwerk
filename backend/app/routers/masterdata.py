@@ -586,6 +586,12 @@ def set_peer(pid: int, body: PeerIn, me: Principal = Depends(require_writer)):
     return _port_with_cable(db.row("SELECT * FROM ports WHERE id = ?", (pid,)))
 
 
+# Bereich -> (eigene Kabelart, Gerätetypen); für die Kabelansichten der Sonderbereiche
+AREA_CABLES = {
+    "building": ("KNX", ("bms", "hvac", "lighting", "building_sensor")),
+    "security": ("Brandmeldekabel", ("fire_panel", "fire_detector", "alarm_panel", "access_control", "card_reader", "camera", "video_recorder")),
+}
+
 @router.get("/cables")
 def list_cables(
     cable_type: Optional[str] = None,
@@ -596,6 +602,7 @@ def list_cables(
     fixed: Optional[bool] = None,
     power: Optional[bool] = None,
     ot: Optional[bool] = None,
+    area: str = "",
     site_id: Optional[int] = None,
     me: Principal = Depends(current_principal),
 ):
@@ -626,6 +633,10 @@ def list_cables(
     if ot:                                                                  # OT: Industrie-Kabelarten oder Ende an Steuerung/Panel/I/O/Antrieb
         where.append("(c.cable_type IN ('Profinet', 'Profibus')"
                      " OR da.type IN ('plc', 'hmi', 'io_module', 'drive') OR db_.type IN ('plc', 'hmi', 'io_module', 'drive'))")
+    if area in AREA_CABLES:                                                 # Gebäude-/Sicherheitstechnik: eigene Kabelart oder Ende an einer Einrichtung
+        kind, types = AREA_CABLES[area]
+        marks = ",".join("?" * len(types))
+        where.append(f"(c.cable_type = ? OR da.type IN ({marks}) OR db_.type IN ({marks}))"); args += [kind, *types, *types]
     if site_id:                                                             # Kabel, von denen mindestens ein Ende am Standort liegt
         where.append("(la.site_id = ? OR lb.site_id = ?)"); args += [site_id, site_id]
     if q:

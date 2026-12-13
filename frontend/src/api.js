@@ -31,9 +31,13 @@ export function canWriteMaster() { return isAdmin() || isSiteAdmin() }          
 export function canSee(area) { return isAdmin() || (getUser().areas || []).includes(area) }
 /** Sonderbereich, dessen Freigabe für einen Gerätetyp fehlt ('' = frei). Spiegelt die Schreibsperre des Servers (nur Hinweis). */
 const ENERGY_TYPES = ['transformer', 'distribution', 'fuse'], OT_TYPES = ['plc', 'hmi', 'io_module', 'drive']
+export const BUILDING_TYPES = ['bms', 'hvac', 'lighting', 'building_sensor']
+export const SECURITY_TYPES = ['fire_panel', 'fire_detector', 'alarm_panel', 'access_control', 'card_reader', 'camera', 'video_recorder']
 export function lockedAreaOf(type) {
   if (ENERGY_TYPES.includes(type) && !canSee('energy')) return 'Energie'
   if (OT_TYPES.includes(type) && !canSee('ot')) return 'OT / Anlagennetz'
+  if (BUILDING_TYPES.includes(type) && !canSee('building')) return 'Gebäudetechnik'
+  if (SECURITY_TYPES.includes(type) && !canSee('security')) return 'Sicherheitstechnik'
   return ''
 }
 export function canAdministerUsers() { return isAdmin() || isSiteAdmin() }
@@ -184,6 +188,8 @@ export const api = {
   energyCables:     params => get('/api/energy/cables', params),
   otEquipment:      params => get('/api/ot/equipment', params),
   otCables:         params => get('/api/ot/cables', params),
+  areaEquipment:    (area, params) => get(`/api/${area}/equipment`, params),
+  areaCables:       (area, params) => get(`/api/${area}/cables`, params),
   setCableFeed:     (id, feed_dir) => put(`/api/energy/cables/${id}/feed`, { feed_dir }),
   energyCapacity:   params => get('/api/energy/capacity', params),
   journal:          (object_type, object_id) => get('/api/journal', { object_type, object_id }),

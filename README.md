@@ -40,7 +40,9 @@ Der **Soll/Ist-Abgleich** (LLDP/CDP aus Checkmk) prüft, ob die dokumentierte Ve
 - **Energie:** Transformatoren, Verteiler, Sicherungen, USV, PDU und Starkstromkabel; **Leistungsplanung in kVA** (Nennleistung des Trafos gegen die geplante
   Last der angeschlossenen Verteiler, Restleistung je Speisepunkt)
 - **OT / Anlagennetz:** Steuerungen, Bedienpanels, I/O-Module, Antriebe und Industrie-Verkabelung (PROFINET, PROFIBUS)
-- **Schreibsperre:** Änderungen an Energie- und OT-Geräten und an ihren Kabeln sind im ganzen System – Oberfläche, API, Assistenten, Aufträge, Importe –
+- **Gebäudetechnik:** Gebäudeautomation (DDC/GLT), Klima/Lüftung/Heizung, Lichtsteuerung, Sensoren und Zähler mit Verkabelung (z. B. KNX)
+- **Sicherheitstechnik:** Brandmelde- und Einbruchmeldeanlagen, Zutrittssteuerung und Leser, Kameras und Videorekorder
+- **Schreibsperre:** Änderungen an Geräten der Bereiche Energie, OT, Gebäude- und Sicherheitstechnik und an ihren Kabeln sind im ganzen System – Oberfläche, API, Assistenten, Aufträge, Importe –
   nur mit der jeweiligen Freigabe möglich (Datenbank-Trigger, Antwort 403). Wer nur Netzwerkports pflegt, kann so keine Trafo-Abgänge oder SPS umstecken.
 
 **Ablauf**

@@ -18,6 +18,10 @@ _lock = threading.RLock()
 # Außerhalb einer Anfrage (Start, Migrationen, Hintergrundjobs, Tests) bleibt der Standard False -> nichts wird gesperrt.
 energy_blocked_var: contextvars.ContextVar[bool] = contextvars.ContextVar("energy_blocked", default=False)
 ot_blocked_var: contextvars.ContextVar[bool] = contextvars.ContextVar("ot_blocked", default=False)
+building_blocked_var: contextvars.ContextVar[bool] = contextvars.ContextVar("building_blocked", default=False)
+security_blocked_var: contextvars.ContextVar[bool] = contextvars.ContextVar("security_blocked", default=False)
+BUILDING_MSG = "Änderungen an Einrichtungen der Gebäudetechnik erfordern die Freigabe für den Bereich Gebäudetechnik"
+SECURITY_MSG = "Änderungen an Brandmelde-, Einbruchmelde-, Zutritts- und Videotechnik erfordern die Freigabe für den Bereich Sicherheitstechnik"
 OT_MSG = "Änderungen an Steuerungen, Antrieben, Bedienpanels und I/O-Modulen erfordern die Freigabe für den Bereich OT / Anlagennetz"
 ENERGY_MSG = "Änderungen an Energie-Einrichtungen und Starkstromkabeln erfordern die Freigabe für den Bereich Energie"
 MIGRATIONS_DIR = Path(__file__).resolve().parent.parent / "migrations"
@@ -36,6 +40,8 @@ def conn() -> Iterator[sqlite3.Connection]:
     c.execute("PRAGMA foreign_keys = ON")
     c.create_function("energy_blocked", 0, lambda: 1 if energy_blocked_var.get() else 0)
     c.create_function("ot_blocked", 0, lambda: 1 if ot_blocked_var.get() else 0)
+    c.create_function("building_blocked", 0, lambda: 1 if building_blocked_var.get() else 0)
+    c.create_function("security_blocked", 0, lambda: 1 if security_blocked_var.get() else 0)
     try:
         with c:
             yield c
@@ -46,6 +52,10 @@ def conn() -> Iterator[sqlite3.Connection]:
         if "OT_FORBIDDEN" in str(e):
             from fastapi import HTTPException
             raise HTTPException(403, OT_MSG) from None
+        for code, msg in (("BUILDING_FORBIDDEN", BUILDING_MSG), ("SECURITY_FORBIDDEN", SECURITY_MSG)):
+            if code in str(e):
+                from fastapi import HTTPException
+                raise HTTPException(403, msg) from None
         raise
     finally:
         c.close()

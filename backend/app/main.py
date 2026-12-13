@@ -11,7 +11,7 @@ from fastapi.responses import RedirectResponse
 
 from . import acme_client, auth, db, backup, livechange, notifications, releases
 from .config import settings
-from .routers import live as live_router, accounts, backups, catalog, clusters, cleanup as cleanup_router, compare, documents, history, imports, labels, numbers, portreservations, rackreservations, bundles, journal, energy, ot, routing as routing_router, stations, vlans, masterdata, notify, openplan, overview, patchlists, releases as releases_router, search, serverconfig, siptrunks, wan, wizards, workorders
+from .routers import live as live_router, accounts, backups, catalog, clusters, cleanup as cleanup_router, compare, documents, history, imports, labels, numbers, portreservations, rackreservations, bundles, journal, energy, ot, building, security, routing as routing_router, stations, vlans, masterdata, notify, openplan, overview, patchlists, releases as releases_router, search, serverconfig, siptrunks, wan, wizards, workorders
 from .static import find_static_dir, register_static
 
 logger = logging.getLogger("opp")
@@ -58,17 +58,17 @@ async def https_redirect(request, call_next):
 
 @app.middleware("http")
 async def energy_guard(request, call_next):
-    """Schreibende Aufrufe ohne Freigabe für den Bereich Energie setzen die DB-Sperre (Trigger, Migration 0047)."""
+    """Schreibende Aufrufe ohne Freigabe setzen je Sonderbereich die DB-Sperre (Trigger, Migrationen 0047, 0049, 0052)."""
+    guards = (("energy", db.energy_blocked_var), ("ot", db.ot_blocked_var), ("building", db.building_blocked_var), ("security", db.security_blocked_var))
     if request.method in ("POST", "PUT", "PATCH", "DELETE") and request.url.path.startswith("/api/"):
         def resolve():
             try:
                 p = auth._resolve_principal(request.headers.get("x-auth-token"), request.headers.get("x-api-key"), request.headers.get("authorization"))
-                return not p.can_see("energy"), not p.can_see("ot")
+                return [not p.can_see(area) for area, _ in guards]
             except Exception:       # nicht angemeldet o. Ä.: die Endpunkte lehnen selbst ab
-                return False, False
-        e, o = await anyio.to_thread.run_sync(resolve)
-        db.energy_blocked_var.set(e)
-        db.ot_blocked_var.set(o)
+                return [False] * len(guards)
+        for (_, var), blocked in zip(guards, await anyio.to_thread.run_sync(resolve)):
+            var.set(blocked)
     return await call_next(request)
 
 
@@ -112,6 +112,8 @@ app.include_router(bundles.router)
 app.include_router(journal.router)
 app.include_router(energy.router)
 app.include_router(ot.router)
+app.include_router(building.router)
+app.include_router(security.router)
 app.include_router(rackreservations.router)
 app.include_router(cleanup_router.router)
 app.include_router(vlans.router)
