@@ -136,7 +136,8 @@ def test_every_get_endpoint_survives_the_filter(client, admin):
     h = _token(client, admin, False, ["wan", "telephony", "energy", "ot", "building", "security"])
     fill = {"did": ids["acc"], "pid": ids["acc1"], "lid": room, "location_id": room, "wid": wo.json().get("id", 1), "sid": 1}
     crashed, leaked, checked = [], [], 0
-    paths = sorted({r.path for r in app.routes if "GET" in getattr(r, "methods", set()) and r.path.startswith("/api/")})
+    # Über das OpenAPI-Schema statt app.routes: ab FastAPI 0.16x stehen eingebundene Router dort nicht mehr flach drin
+    paths = sorted(p for p, ops in app.openapi()["paths"].items() if "get" in ops and p.startswith("/api/"))
     for path in paths:
         url = path
         for k, v in fill.items():
