@@ -235,7 +235,7 @@ def list_devices(
     limit: int = Query(100, ge=1, le=1000), offset: int = Query(0, ge=0),
     me: Principal = Depends(current_principal),
 ):
-    where, args = [], []
+    where, args = ["d.id > 0"], []                       # -1 ist der Platzhalter für verborgene LAN-Ziele
     cl, a2 = access.device_clause(me, "d")
     if cl:
         where.append(cl); args += a2
@@ -299,6 +299,8 @@ def _check_device(body: DeviceIn, own_id: Optional[int] = None, ignore_ids: tupl
 
 @router.get("/devices/{did}")
 def get_device(did: int, me: Principal = Depends(current_principal)):
+    if did < 0:
+        raise HTTPException(404, "Gerät nicht gefunden")
     d = db.row("SELECT * FROM devices WHERE id = ?", (did,))
     if not d:
         raise HTTPException(404, "Gerät nicht gefunden")
@@ -435,7 +437,9 @@ def _ports_with_cables(ports: list[dict]) -> list[dict]:
 @router.get("/ports/{pid}/path")
 def port_path(pid: int, at: Optional[str] = None, me: Principal = Depends(current_principal)):
     """Vollständiger Pfad ab diesem Port (beide Richtungen, über Patchfelder/Dosen) mit Kabeldaten, Planungen und LLDP-Abgleich der Enden."""
-    if not db.row("SELECT id FROM ports WHERE id = ?", (pid,)):
+    if at and not me.can_see("lan"):
+        raise HTTPException(403, "Frühere Stände nur mit Freigabe für den Bereich LAN")
+    if pid < 0 or not db.row("SELECT id FROM ports WHERE id = ?", (pid,)):
         raise HTTPException(404, "Port nicht gefunden")
     access.require_read(me, access.site_of_port(pid), "Port")
     from .. import pathtrace
@@ -445,6 +449,8 @@ def port_path(pid: int, at: Optional[str] = None, me: Principal = Depends(curren
 
 @router.get("/devices/{did}/ports")
 def list_ports(did: int, me: Principal = Depends(current_principal)):
+    if did < 0:
+        raise HTTPException(404, "Gerät nicht gefunden")
     if not db.row("SELECT id FROM devices WHERE id = ?", (did,)):
         raise HTTPException(404, "Gerät nicht gefunden")
     access.require_read(me, access.site_of_device(did), "Gerät")
@@ -632,7 +638,7 @@ def list_cables(
                      " OR (da.type IN ('transformer', 'distribution', 'fuse') AND db_.type IN ('transformer', 'distribution', 'fuse')))")
     if ot:                                                                  # OT: Industrie-Kabelarten oder Ende an Steuerung/Panel/I/O/Antrieb
         where.append("(c.cable_type IN ('Profinet', 'Profibus')"
-                     " OR da.type IN ('plc', 'hmi', 'io_module', 'drive') OR db_.type IN ('plc', 'hmi', 'io_module', 'drive'))")
+                     " OR da.type IN ('plc', 'hmi', 'io_module', 'drive', 'ot_switch') OR db_.type IN ('plc', 'hmi', 'io_module', 'drive', 'ot_switch'))")
     if area in AREA_CABLES:                                                 # Gebäude-/Sicherheitstechnik: eigene Kabelart oder Ende an einer Einrichtung
         kind, types = AREA_CABLES[area]
         marks = ",".join("?" * len(types))

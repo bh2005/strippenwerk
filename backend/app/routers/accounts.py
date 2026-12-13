@@ -37,7 +37,7 @@ def auth_logout(token: Optional[str] = Security(session_header), _: Principal = 
 @router.get("/auth/me")
 def auth_me(p: Principal = Depends(current_principal)):
     if p.kind == "token":
-        return {"kind": "token", "name": p.name, "scope": p.scope, "areas": sorted(p.areas)}
+        return {"kind": "token", "name": p.name, "scope": p.scope, "areas": sorted(p.areas), "lan": p.lan}
     u = db.row("SELECT * FROM users WHERE id = ?", (p.user_id,))
     return {"kind": "user", **auth.public_user(u)}
 
@@ -304,13 +304,15 @@ def create_user(body: UserCreate, me: Principal = Depends(require_user_admin)):
     if body.areas and not me.is_admin:
         raise HTTPException(403, "Bereiche (WAN, Telefonie) geben nur globale Administratoren frei")
     areas = auth.check_areas(body.areas)
+    if not body.lan and not me.is_admin:
+        raise HTTPException(403, "Die LAN-Freigabe ändern nur globale Administratoren")
     scopes = _clean_scopes(me, body.scopes)
     if not roles and not scopes:
         raise HTTPException(400, "Mindestens eine globale Rolle oder eine Berechtigung für einen Standort ist erforderlich")
     auth.check_password_policy(body.password)
     try:
-        uid = db.execute("INSERT INTO users(username, full_name, email, roles, source, password_hash, created_at, areas) VALUES (?,?,?,?,?,?,?,?)",
-                         (name, body.full_name.strip(), body.email.strip(), ",".join(roles), "local", hash_password(body.password), time.time(), ",".join(areas)))
+        uid = db.execute("INSERT INTO users(username, full_name, email, roles, source, password_hash, created_at, areas, lan_access) VALUES (?,?,?,?,?,?,?,?,?)",
+                         (name, body.full_name.strip(), body.email.strip(), ",".join(roles), "local", hash_password(body.password), time.time(), ",".join(areas), 1 if body.lan else 0))
     except sqlite3.IntegrityError:
         raise HTTPException(409, "Benutzername existiert bereits")
     _set_manual_scopes(me, uid, scopes)
@@ -337,9 +339,13 @@ def update_user(uid: int, body: UserUpdate, me: Principal = Depends(require_user
     areas = auth.check_areas(body.areas) if body.areas is not None else old_areas
     if areas != old_areas and not me.is_admin:
         raise HTTPException(403, "Bereiche (WAN, Telefonie) geben nur globale Administratoren frei")
+    old_lan = bool(u.get("lan_access", 1))
+    lan = old_lan if body.lan is None else body.lan
+    if lan != old_lan and not me.is_admin:
+        raise HTTPException(403, "Die LAN-Freigabe ändern nur globale Administratoren")
     wanted = _clean_scopes(me, body.scopes) if body.scopes is not None else None
-    db.execute("UPDATE users SET roles=?, active=?, areas=?, full_name=?, email=? WHERE id=?",
-               (",".join(roles), 1 if active else 0, ",".join(areas), body.full_name.strip() if body.full_name is not None else u["full_name"],
+    db.execute("UPDATE users SET roles=?, active=?, areas=?, lan_access=?, full_name=?, email=? WHERE id=?",
+               (",".join(roles), 1 if active else 0, ",".join(areas), 1 if lan else 0, body.full_name.strip() if body.full_name is not None else u["full_name"],
                 body.email.strip() if body.email is not None else u["email"], uid))
     if wanted is not None:
         _set_manual_scopes(me, uid, wanted)
@@ -394,7 +400,7 @@ def delete_user(uid: int, me: Principal = Depends(require_user_admin)):
 # ── API-Zugänge (Admin) ───────────────────────────────────────────────────────
 
 def _token_out(t: dict) -> dict:
-    return {k: t[k] for k in ("id", "name", "prefix", "scope", "created_by", "created_at", "expires_at", "last_used_at")} | {"revoked": bool(t["revoked"]), "areas": auth.parse_areas(t["areas"])}
+    return {k: t[k] for k in ("id", "name", "prefix", "scope", "created_by", "created_at", "expires_at", "last_used_at")} | {"revoked": bool(t["revoked"]), "lan": bool(t["lan_access"]), "areas": auth.parse_areas(t["areas"])}
 
 
 @router.get("/api/tokens")
@@ -409,9 +415,9 @@ def create_token(body: TokenCreate, me: Principal = Depends(require_admin)):
     areas = auth.check_areas(body.areas)
     raw = new_api_token()
     now = time.time()
-    tid = db.execute("INSERT INTO api_tokens(name, prefix, token_hash, scope, created_by, created_at, expires_at, areas) VALUES (?,?,?,?,?,?,?,?)",
+    tid = db.execute("INSERT INTO api_tokens(name, prefix, token_hash, scope, created_by, created_at, expires_at, areas, lan_access) VALUES (?,?,?,?,?,?,?,?,?)",
                      (body.name.strip(), raw[:10], token_hash(raw), body.scope, me.name, now,
-                      now + body.expires_days * 86400 if body.expires_days else None, ",".join(areas)))
+                      now + body.expires_days * 86400 if body.expires_days else None, ",".join(areas), 1 if body.lan else 0))
     audit.log(me.name, "token.create", "token", tid, f"{body.name} ({body.scope})" + (f" Bereiche: {','.join(areas)}" if areas else ""))
     return {**_token_out(db.row("SELECT * FROM api_tokens WHERE id = ?", (tid,))), "token": raw,
             "hinweis": "Das Token wird nur jetzt angezeigt und kann nicht erneut abgerufen werden."}

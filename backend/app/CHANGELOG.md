@@ -2,6 +2,10 @@
 
 Format: `## <Version> – <Datum>`, darunter je Änderung eine Zeile `- Titel: Beschreibung`. Neueste Version zuerst. Wird in der Verwaltung unter „Releases“ angezeigt.
 
+## 0.37.0 – 2026-12-10
+- LAN als geschützter Bereich: In der Verwaltung lässt sich je Benutzer und API-Zugang „LAN“ abwählen. Ohne LAN bleiben Switches, Router und Firewalls mit Name, Standort, Rack-Position und Stromanschlüssen sichtbar, jeder Port zeigt frei oder belegt; IP-Adressen, Seriennummern, Portkonfiguration und das Ziel der Datenverbindungen sind verborgen, ebenso Glasfaser-Strecken zwischen zwei Patchfeldern (samt ihren Kabelbündeln) – auch in Suche, Pfaden, Kabellisten und Exporten. VLANs, Soll/Ist, Zeitreise, Aufräumen, Routing und die Assistenten stehen dann nicht zur Verfügung. Änderungen an Netzwerkgeräten und ihren Datenverbindungen sind gesperrt, Stromanschlüsse bleiben bearbeitbar. Bestehende Benutzer behalten den Zugriff (Migration 0054).
+- Neuer Gerätetyp „Industrie-Switch (OT)“ für Switches im Schaltschrank: gehört zum Bereich OT, mit generischem Katalogmodell. Vorhandene Switches bei Bedarf auf diesen Typ umstellen.
+
 ## 0.36.1 – 2026-12-10
 - Schreibsperre: Die Port-Trigger der Bereiche Energie und OT decken jetzt auch die PoE-Einstellung ab (Migration 0053). Über Oberfläche und API war die Änderung schon vorher gesperrt.
 

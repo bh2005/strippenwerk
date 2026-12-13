@@ -28,12 +28,17 @@ export function isSiteAdmin() { return scopesOf().some(s => s.role === 'admin') 
 export function siteAdminIds() { return scopesOf().filter(s => s.role === 'admin').map(s => s.site_id) }
 export function canWriteMaster() { return isAdmin() || isSiteAdmin() }                                  // Stammdaten ändern (Server prüft den Standort)
 /** Sonderbereich (wan, telephony): globale Admins und ausdrücklich freigeschaltete Benutzer. */
-export function canSee(area) { return isAdmin() || (getUser().areas || []).includes(area) }
+export function canSee(area) {
+  if (area === 'lan') return isAdmin() || getUser().lan !== false          // LAN hat jeder, bis es gezielt entzogen wird
+  return isAdmin() || (getUser().areas || []).includes(area)
+}
 /** Sonderbereich, dessen Freigabe für einen Gerätetyp fehlt ('' = frei). Spiegelt die Schreibsperre des Servers (nur Hinweis). */
-const ENERGY_TYPES = ['transformer', 'distribution', 'fuse'], OT_TYPES = ['plc', 'hmi', 'io_module', 'drive']
+const ENERGY_TYPES = ['transformer', 'distribution', 'fuse'], OT_TYPES = ['plc', 'hmi', 'io_module', 'drive', 'ot_switch']
+const LAN_TYPES = ['switch', 'router', 'firewall']
 export const BUILDING_TYPES = ['bms', 'hvac', 'lighting', 'building_sensor']
 export const SECURITY_TYPES = ['fire_panel', 'fire_detector', 'alarm_panel', 'access_control', 'card_reader', 'camera', 'video_recorder']
 export function lockedAreaOf(type) {
+  if (LAN_TYPES.includes(type) && !canSee('lan')) return 'LAN'
   if (ENERGY_TYPES.includes(type) && !canSee('energy')) return 'Energie'
   if (OT_TYPES.includes(type) && !canSee('ot')) return 'OT / Anlagennetz'
   if (BUILDING_TYPES.includes(type) && !canSee('building')) return 'Gebäudetechnik'

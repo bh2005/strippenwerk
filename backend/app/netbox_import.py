@@ -161,7 +161,7 @@ def load_files(files: list[tuple[str, bytes]], delimiter: str = "") -> tuple[dic
 TYPE_KEYWORDS = [                                   # (Schlüsselwörter im Namen der Rolle/des Gerätetyps, Strippenwerk-Typ); erster Treffer gilt
     (("patch panel", "patchpanel", "patchfeld", "patch-panel"), "patchpanel"), (("outlet", "faceplate", "dose", "wall jack"), "outlet"),
     (("firewall", "fortigate", "palo alto"), "firewall"), (("access point", "wireless", "wlan", "wifi"), "ap"), (("router",), "router"),
-    (("switch",), "switch"), (("server", "hypervisor", "esx"), "server"), (("pdu", "power distribution"), "pdu"), (("ups", "usv"), "ups"),
+    (("scalance", "industrial switch", "industrie-switch"), "ot_switch"), (("switch",), "switch"), (("server", "hypervisor", "esx"), "server"), (("pdu", "power distribution"), "pdu"), (("ups", "usv"), "ups"),
     (("transformer", "trafo"), "transformer"), (("panelboard", "distribution board", "verteiler", "unterverteilung"), "distribution"),
     (("fuse", "sicherung", "circuit breaker"), "fuse"),
     (("brandmeldezentrale", "fire alarm panel", "fire panel"), "fire_panel"), (("brandmelder", "smoke detector", "fire detector"), "fire_detector"),

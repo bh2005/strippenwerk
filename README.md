@@ -35,6 +35,8 @@ Der **Soll/Ist-Abgleich** (LLDP/CDP aus Checkmk) prüft, ob die dokumentierte Ve
 - **Aufräumen:** vorläufige Kabel, tote Patchungen, abgelaufene Reservierungen, liegengebliebene Aufträge
 
 **Sonderbereiche** (Menü „Netze“; nur für ausdrücklich freigegebene Benutzer und API-Zugänge sowie globale Administratoren)
+- **LAN:** Netzdetails von Switches, Routern und Firewalls. Anders als die übrigen Bereiche hat ihn jeder, bis er gezielt entzogen wird (z. B. Elektrikern). Dann
+  bleiben Name, Standort, Rack-Position, Stromanschlüsse und frei/belegt je Port sichtbar; IP-Adressen, Ziele der Datenverbindungen, Glasfaser-Strecken zwischen Patchfeldern, VLANs, Abgleich und Historie nicht
 - **WAN:** Leitungsverzeichnis mit Provider, Leitungs-ID, Bandbreite, Vertrag
 - **Telefonie:** SIP-Trunks, Kanäle, Rufnummern, SBC und TK-Anlage; Einrichten, Ändern und Kündigen laufen als Positionen in Patchaufträgen
 - **Energie:** Transformatoren, Verteiler, Sicherungen, USV, PDU und Starkstromkabel; **Leistungsplanung in kVA** (Nennleistung des Trafos gegen die geplante

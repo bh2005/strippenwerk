@@ -12,7 +12,7 @@ export const th = 'px-3 py-2 text-left text-xs font-medium uppercase tracking-wi
 export const td = 'px-3 py-2'
 
 export const DEVICE_TYPES = [
-  ['switch', 'Switch'], ['router', 'Router'], ['firewall', 'Firewall'], ['ap', 'Access Point'], ['server', 'Server'],
+  ['switch', 'Switch'], ['ot_switch', 'Industrie-Switch (OT)'], ['router', 'Router'], ['firewall', 'Firewall'], ['ap', 'Access Point'], ['server', 'Server'],
   ['patchpanel', 'Patchfeld'], ['outlet', 'Dose'], ['endpoint', 'Endgerät'], ['pdu', 'Steckdosenleiste (PDU)'], ['ups', 'USV'],
   ['timeserver', 'Zeitserver / Funkuhr'], ['media_converter', 'Medienkonverter'],
   ['cable_mgmt', 'Kabelführung'], ['blank_panel', 'Blindblende'], ['shelf', 'Fachboden'],

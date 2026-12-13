@@ -19,7 +19,7 @@ from . import db
 FIELDS = ("port_mode", "access_vid", "voice_vid", "native_vid", "allowed_vids", "profile_id")
 MODES = ("", "access", "trunk")
 EMPTY = {"port_mode": "", "access_vid": None, "voice_vid": None, "native_vid": None, "allowed_vids": "", "profile_id": None}
-SWITCH_TYPES = ("switch", "router", "firewall")
+SWITCH_TYPES = ("switch", "router", "firewall", "ot_switch")
 
 
 def parse_vids(text: Optional[str]) -> str:

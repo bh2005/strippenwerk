@@ -14,7 +14,7 @@ from .masterdata import list_cables, location_path
 
 router = APIRouter(prefix="/api/ot", tags=["ot"], dependencies=[Depends(access.require_area("ot"))])
 
-OT_TYPES = ("plc", "hmi", "io_module", "drive")
+OT_TYPES = ("plc", "hmi", "io_module", "drive", "ot_switch")
 
 
 @router.get("/equipment")
