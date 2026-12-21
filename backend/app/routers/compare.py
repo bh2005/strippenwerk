@@ -7,7 +7,7 @@ import json
 import re
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
@@ -82,6 +82,23 @@ def test_checkmk_api(_: Principal = Depends(require_admin)):
 def checkmk_status(_: Principal = Depends(current_principal)):
     s = checkmk_api.settings()
     return {"enabled": bool(s["enabled"] and s["api_url"] and s["user"] and s["secret"]), "default_folder": s["default_folder"]}
+
+
+@router.get("/api/checkmk/states")
+def checkmk_states(ids: str = Query(max_length=8000), me: Principal = Depends(current_principal)):
+    """Up/Down aus Checkmk für die angefragten Geräte – nur solche mit Quelle „checkmk“, die der Benutzer sehen darf."""
+    wanted = [int(x) for x in ids.split(",") if x.isdigit()][:1000]
+    if not wanted:
+        return {}
+    where, args = [f"d.id IN ({','.join('?' * len(wanted))})", "d.id > 0", "d.source = 'checkmk'"], list(wanted)
+    cl, extra = access.device_clause(me, "d")
+    if cl:
+        where.append(cl); args += extra
+    devs = db.rows(f"SELECT d.id, d.hostname FROM devices d WHERE {' AND '.join(where)}", tuple(args))
+    if not devs:
+        return {}
+    states = checkmk_api.host_states()
+    return {str(d["id"]): states.get(d["hostname"].lower(), "missing") for d in devs}
 
 
 @router.get("/api/checkmk/host")

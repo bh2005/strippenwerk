@@ -2313,4 +2313,12 @@ export const en = {
   "Keine Kapazität hinterlegt": "No capacity set",
   "Leistungsaufnahme (W)": "Power draw (W)",
   "Typischer Verbrauch am Netz – Grundlage für die Rack-Last": "Typical mains consumption – basis for the rack load",
+  "Up": "Up",
+  "Down": "Down",
+  "nicht erreichbar": "unreachable",
+  "Host antwortet": "Host responds",
+  "Host antwortet nicht": "Host does not respond",
+  "Weg zum Host gestört (Parent ist down)": "Path to host broken (parent is down)",
+  "Noch nicht geprüft": "Not checked yet",
+  "Kein Host mit diesem Namen in Checkmk": "No host with this name in Checkmk",
 }
