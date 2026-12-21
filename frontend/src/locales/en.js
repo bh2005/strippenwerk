@@ -2068,4 +2068,6 @@ export const en = {
   "Weg zum Host gestört (Parent ist down)": "Path to host broken (parent is down)",
   "Noch nicht geprüft": "Not checked yet",
   "Kein Host mit diesem Namen in Checkmk": "No host with this name in Checkmk",
+  "Alle Treffer der gesetzten Filter als CSV": "All matches of the current filters as CSV",
+  "Checkmk nicht erreichbar – CSV ohne Up/Down exportiert": "Checkmk unreachable – CSV exported without up/down",
 }

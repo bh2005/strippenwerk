@@ -20,6 +20,7 @@
       <select v-model="f.status" :class="inp" class="!w-36" @change="reload"><option value="">{{ $t('Alle Status') }}</option><option v-for="[k, l] in DEVICE_STATUS" :key="k" :value="k">{{ $t(l) }}</option></select>
       <select v-model="f.source" :class="inp" class="!w-36" @change="reload"><option value="">{{ $t('Alle Quellen') }}</option><option v-for="[k, l] in SOURCES" :key="k" :value="k">{{ $t(l) }}</option></select>
       <select v-model="f.site_id" :class="inp" class="!w-40" @change="reload"><option value="">{{ $t('Alle Standorte') }}</option><option v-for="s in sites" :key="s.id" :value="s.id">{{ s.code }}</option></select>
+      <button :class="btnGhost" class="ml-auto whitespace-nowrap" :disabled="!total || exporting" :title="$t('Alle Treffer der gesetzten Filter als CSV')" @click="exportCsv">{{ $t('CSV exportieren') }}</button>
     </div>
     <p v-if="error" class="text-sm text-red-500 dark:text-red-400">{{ error }}</p>
 
@@ -117,11 +118,17 @@ const limit = 50
 const items = ref([]), total = ref(0), offset = ref(0), sites = ref([]), error = ref('')
 const f = reactive({ q: '', type: '', status: '', source: '', site_id: '', location_id: route.query.location_id || '' })
 const form = ref(null), formError = ref('')
+const exporting = ref(false)
+
+function filterParams(extra) {
+  const params = { ...extra }
+  for (const [k, v] of Object.entries(f)) if (v) params[k] = v
+  return params
+}
 
 async function load() {
   try {
-    const params = { limit, offset: offset.value }
-    for (const [k, v] of Object.entries(f)) if (v) params[k] = v
+    const params = filterParams({ limit, offset: offset.value })
     const r = await api.devices(params)
     items.value = r.items; total.value = r.total; error.value = ''
     cmk.value = {}; loadStates()
@@ -131,6 +138,34 @@ function reload() { offset.value = 0; load() }
 let timer
 function reloadSoon() { clearTimeout(timer); timer = setTimeout(reload, 300) }
 function page(dir) { offset.value = Math.max(0, offset.value + dir * limit); load() }
+
+// Alle Treffer der Filter (nicht nur die angezeigte Seite); der Checkmk-Status wird dafür frisch geholt
+async function exportCsv() {
+  exporting.value = true
+  try {
+    const filters = filterParams({ limit: 1000 }), all = []
+    for (let start = 0, n = 1; start < n; start += 1000) {
+      const r = await api.devices({ ...filters, offset: start })
+      all.push(...r.items); n = r.total
+    }
+    const states = {}
+    let statesMissing = false
+    if (cmkEnabled.value) {
+      const ids = all.filter(d => d.source === 'checkmk').map(d => d.id)
+      try {
+        for (let i = 0; i < ids.length; i += 500) Object.assign(states, await api.checkmkStates(ids.slice(i, i + 500)))
+      } catch { statesMissing = true }
+    }
+    const head = ['Hostname', 'Typ', 'Hersteller', 'Modell', 'Seriennummer', 'Mgmt-IP', 'Location', 'Ports', 'Status', ...(cmkEnabled.value ? ['Checkmk'] : []), 'Quelle'].map(h => t(h))
+    const rows = [head, ...all.map(d => [d.hostname, typeLabel(d.type), d.vendor, d.model, d.serial, d.mgmt_ip, d.location_path, d.port_count, statusLabel(d.status),
+      ...(cmkEnabled.value ? [CMK[states[d.id]] ? t(CMK[states[d.id]].label) : ''] : []), sourceLabel(d.source)])]
+    const cell = x => { x = x == null ? '' : String(x); if (/^[=+\-@]/.test(x)) x = "'" + x; return /[;"\r\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x }
+    const blob = new Blob(['\ufeff' + rows.map(r => r.map(cell).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' })
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'geraete.csv'; a.click(); URL.revokeObjectURL(a.href)
+    error.value = statesMissing ? t('Checkmk nicht erreichbar – CSV ohne Up/Down exportiert') : ''
+  } catch (e) { error.value = errText(e) }
+  finally { exporting.value = false }
+}
 
 function openNew() { formError.value = ''; form.value = { hostname: '', type: 'switch', status: 'active', vendor: '', model: '' } }
 async function create() {
