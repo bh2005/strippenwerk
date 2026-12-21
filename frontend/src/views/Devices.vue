@@ -21,6 +21,7 @@
       <select v-model="f.source" :class="inp" class="!w-36" @change="reload"><option value="">{{ $t('Alle Quellen') }}</option><option v-for="[k, l] in SOURCES" :key="k" :value="k">{{ $t(l) }}</option></select>
       <select v-model="f.site_id" :class="inp" class="!w-40" @change="reload"><option value="">{{ $t('Alle Standorte') }}</option><option v-for="s in sites" :key="s.id" :value="s.id">{{ s.code }}</option></select>
       <select v-if="tags.length" v-model="f.tag" :class="inp" class="!w-40" @change="reload"><option value="">{{ $t('Alle Tags') }}</option><option v-for="g in tags" :key="g.id" :value="g.id">{{ g.name }}</option></select>
+      <button :class="btnGhost" class="ml-auto whitespace-nowrap" :disabled="!total || exporting" :title="$t('Alle Treffer der gesetzten Filter als CSV')" @click="exportCsv">{{ $t('CSV exportieren') }}</button>
     </div>
     <SavedFilters view="devices" :params="filterParams" @apply="applyFilter" />
     <div v-if="canWrite && selected.size" class="flex flex-wrap items-center gap-3 rounded-lg border border-ks-200 dark:border-ks-700 bg-ks-50 dark:bg-slate-700/40 px-3 py-2 text-sm">
@@ -30,7 +31,8 @@
       <button v-if="total > items.length && total <= 500 && selected.size < total" :class="btnLink" @click="selectAllMatching">{{ $t('alle {n} Treffer auswählen', { n: total }) }}</button>
       <span v-else-if="total > 500" class="text-xs text-slate-400">{{ $t('Mehr als 500 Treffer: Filter eingrenzen, um alle auszuwählen.') }}</span>
       <button :class="btnLink" @click="selected = new Set()">{{ $t('Auswahl aufheben') }}</button>
-    </div>    <p v-if="error" class="text-sm text-red-500 dark:text-red-400">{{ error }}</p>
+    </div>
+    <p v-if="error" class="text-sm text-red-500 dark:text-red-400">{{ error }}</p>
 
     <div :class="card" class="overflow-x-auto">
       <table class="w-full text-sm">
@@ -145,11 +147,17 @@ function bulkDone2() { bulkOpen.value = false; selected.value = new Set(); load(
 const filterParams = computed(() => ({ q: f.q, type: f.type, status: f.status, source: f.source, site_id: f.site_id, tag: f.tag }))   // ohne Location: gilt nur für den Aufruf
 function applyFilter(p) { for (const k of ['q', 'type', 'status', 'source', 'site_id', 'tag']) f[k] = p[k] ?? ''; reload() }
 const form = ref(null), formError = ref('')
+const exporting = ref(false)
+
+function queryParams(extra) {
+  const params = { ...extra }
+  for (const [k, v] of Object.entries(f)) if (v) params[k] = v
+  return params
+}
 
 async function load() {
   try {
-    const params = { limit, offset: offset.value }
-    for (const [k, v] of Object.entries(f)) if (v) params[k] = v
+    const params = queryParams({ limit, offset: offset.value })
     const r = await api.devices(params)
     items.value = r.items; total.value = r.total; error.value = ''
     cmk.value = {}; loadStates()
@@ -159,6 +167,34 @@ function reload() { offset.value = 0; load() }
 let timer
 function reloadSoon() { clearTimeout(timer); timer = setTimeout(reload, 300) }
 function page(dir) { offset.value = Math.max(0, offset.value + dir * limit); load() }
+
+// Alle Treffer der Filter (nicht nur die angezeigte Seite); der Checkmk-Status wird dafür frisch geholt
+async function exportCsv() {
+  exporting.value = true
+  try {
+    const filters = queryParams({ limit: 1000 }), all = []
+    for (let start = 0, n = 1; start < n; start += 1000) {
+      const r = await api.devices({ ...filters, offset: start })
+      all.push(...r.items); n = r.total
+    }
+    const states = {}
+    let statesMissing = false
+    if (cmkEnabled.value) {
+      const ids = all.filter(d => d.source === 'checkmk').map(d => d.id)
+      try {
+        for (let i = 0; i < ids.length; i += 500) Object.assign(states, await api.checkmkStates(ids.slice(i, i + 500)))
+      } catch { statesMissing = true }
+    }
+    const head = ['Hostname', 'Typ', 'Hersteller', 'Modell', 'Seriennummer', 'Mgmt-IP', 'Location', 'Ports', 'Status', ...(cmkEnabled.value ? ['Checkmk'] : []), 'Quelle'].map(h => t(h))
+    const rows = [head, ...all.map(d => [d.hostname, typeLabel(d.type), d.vendor, d.model, d.serial, d.mgmt_ip, d.location_path, d.port_count, statusLabel(d.status),
+      ...(cmkEnabled.value ? [CMK[states[d.id]] ? t(CMK[states[d.id]].label) : ''] : []), sourceLabel(d.source)])]
+    const cell = x => { x = x == null ? '' : String(x); if (/^[=+\-@]/.test(x)) x = "'" + x; return /[;"\r\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x }
+    const blob = new Blob(['\ufeff' + rows.map(r => r.map(cell).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' })
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'geraete.csv'; a.click(); URL.revokeObjectURL(a.href)
+    error.value = statesMissing ? t('Checkmk nicht erreichbar – CSV ohne Up/Down exportiert') : ''
+  } catch (e) { error.value = errText(e) }
+  finally { exporting.value = false }
+}
 
 function openNew() { formError.value = ''; form.value = { hostname: '', type: 'switch', status: 'active', vendor: '', model: '' } }
 async function create() {
