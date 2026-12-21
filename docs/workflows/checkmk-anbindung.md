@@ -104,6 +104,17 @@ Die Aktivierung nutzt nie `force_foreign_changes`.
 
 Wer die Hosts wiederfinden will, filtert in Checkmk nach dem Label `source:strippenwerk` oder nach dem Ordner.
 
+### Up/Down in der Geräteliste
+
+Geräte mit Quelle „Checkmk“ zeigen in der Spalte **Checkmk**, ob sie erreichbar sind (Zuordnung über den Hostnamen, Abfrage höchstens einmal pro Minute):
+
+1. Der Service `Check_MK` hat per SNMP oder Agent Daten geholt: **Up**.
+2. Sonst entscheidet der Service `PING`, falls es ihn gibt.
+3. Sonst die Ping-Meldung des Hosts.
+
+Ein Ausfall wird so auch dann angezeigt, wenn Checkmk den Host per „Host-Status-Übersetzung“ als UP führt. Der Automation-User braucht das Recht, alle Hosts und Services zu sehen
+(`general.see_all`), sonst steht bei allen Geräten „unbekannt“.
+
 ## Fehlerbilder
 
 | Meldung in Strippenwerk | Ursache | Abhilfe |

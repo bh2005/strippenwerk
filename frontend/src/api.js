@@ -224,6 +224,7 @@ export const api = {
   saveCheckmkApi: b => put('/api/admin/checkmk-api', b),
   testCheckmkApi: () => post('/api/admin/checkmk-api/test', {}),
   checkmkStatus:  () => get('/api/checkmk/status'),
+  checkmkStates:  ids => get('/api/checkmk/states', { ids: ids.join(',') }),
   checkmkHost:    name => get('/api/checkmk/host', { name }),
   checkmkFolders: () => get('/api/checkmk/folders'),
   checkmkPending: () => get('/api/checkmk/pending'),

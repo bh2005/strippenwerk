@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 import re
 import ssl
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -194,6 +195,61 @@ def create_host(name: str, ip: str = "", folder: str = "", labels: Optional[dict
     if st not in (200, 201):
         raise _fail(st, js)
     return {"host_name": n, "folder": normalize_folder(folder or cfg["default_folder"]), "ping_only": True, "pending_activation": True, "location_tag": tag}
+
+
+# ── Host-Zustände (Up/Down) ──────────────────────────────────────────────────
+
+STATE_TTL = 60                                                  # Sekunden; die Geräteliste soll Checkmk nicht bei jedem Blättern fragen
+_STATES = {0: "up", 1: "down", 2: "unreach"}
+_state_cache: dict = {}                                         # (Adresse, User) -> (Zeit, {hostname klein: Zustand})
+
+
+def _no_reply(output: str) -> bool:
+    """Meldet der Ping, dass gar nichts zurückkommt?"""
+    return "lost 100%" in output or output.startswith("No IP packet received")
+
+
+def _services(cfg: dict, description: str) -> dict:
+    """``{hostname (klein): (Zustand, Ausgabe)}`` für alle Services mit diesem Namen."""
+    query = urllib.parse.quote(json.dumps({"op": "=", "left": "description", "right": description}))
+    st, js = request(cfg, "GET", f"/domain-types/service/collections/all?columns=host_name&columns=state&columns=plugin_output&query={query}", timeout=10)
+    if st != 200:
+        raise _fail(st, js)
+    out = {}
+    for x in (js or {}).get("value", []):
+        e = x.get("extensions", {})
+        out[str(e.get("host_name") or "").lower()] = (e.get("state"), str(e.get("plugin_output") or ""))
+    return out
+
+
+def host_states() -> dict:
+    """Zustand aller für den User sichtbaren Hosts: ``{hostname (klein): up|down|unreach|pending}``.
+
+    Checkmk kann per Regel einen Ausfall als UP anzeigen („Host-Status-Übersetzung“). Deshalb zählt zusätzlich der Ping selbst:
+    1. ``Check_MK`` hat per SNMP oder Agent Daten geholt: up. (Ein Fehlschlag allein heißt nicht down – oft ist nur SNMP/Agent falsch eingerichtet.)
+    2. sonst entscheidet der Service ``PING``, falls es ihn gibt,
+    3. sonst die Ping-Meldung des Hosts.
+    """
+    cfg = configured()
+    key = (cfg["api_url"], cfg["user"])
+    hit = _state_cache.get(key)
+    if hit and time.monotonic() - hit[0] < STATE_TTL:
+        return hit[1]
+    st, js = request(cfg, "GET", "/domain-types/host/collections/all?columns=name&columns=state&columns=has_been_checked&columns=plugin_output", timeout=10)
+    if st != 200:
+        raise _fail(st, js)
+    ping_lost = {n: state == 2 and _no_reply(o) for n, (state, o) in _services(cfg, "PING").items()}
+    answered = {n for n, (state, o) in _services(cfg, "Check_MK").items() if state != 3 and ("[snmp] Success" in o or "[agent] Success" in o)}
+    out = {}
+    for h in (js or {}).get("value", []):
+        e = h.get("extensions", {})
+        name = str(e.get("name") or h.get("id") or "").lower()
+        state = _STATES.get(e.get("state"), "pending") if e.get("has_been_checked", 1) else "pending"
+        if state == "up" and name not in answered and ping_lost.get(name, _no_reply(str(e.get("plugin_output") or ""))):
+            state = "down"
+        out[name] = state
+    _state_cache[key] = (time.monotonic(), out)
+    return out
 
 
 # ── Ausstehende Änderungen und Aktivierung ───────────────────────────────────

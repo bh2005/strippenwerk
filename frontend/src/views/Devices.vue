@@ -27,9 +27,9 @@
       <table class="w-full text-sm">
         <thead><tr class="bg-slate-50 dark:bg-slate-700/40">
           <th :class="th">{{ $t('Hostname') }}</th><th :class="th">{{ $t('Typ') }}</th><th :class="th">{{ $t('Modell') }}</th><th :class="th">{{ $t('Mgmt-IP') }}</th>
-          <th :class="th">{{ $t('Location') }}</th><th :class="th">{{ $t('Ports') }}</th><th :class="th">{{ $t('Status') }}</th><th :class="th">{{ $t('Quelle') }}</th></tr></thead>
+          <th :class="th">{{ $t('Location') }}</th><th :class="th">{{ $t('Ports') }}</th><th :class="th">{{ $t('Status') }}</th><th v-if="cmkEnabled" :class="th">Checkmk</th><th :class="th">{{ $t('Quelle') }}</th></tr></thead>
         <tbody>
-          <tr v-if="!items.length"><td colspan="8" class="px-3 py-6 text-center text-slate-400">{{ $t('Keine Geräte gefunden.') }}</td></tr>
+          <tr v-if="!items.length"><td :colspan="cmkEnabled ? 9 : 8" class="px-3 py-6 text-center text-slate-400">{{ $t('Keine Geräte gefunden.') }}</td></tr>
           <tr v-for="d in items" :key="d.id" class="border-t border-slate-100 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/30">
             <td :class="td"><router-link :to="`/devices/${d.id}`" class="text-ks-600 dark:text-ks-400 hover:underline font-medium">{{ d.hostname }}</router-link>
               <div v-if="d.cluster_id" class="text-[11px] text-slate-400">{{ d.node_label || $t('Node') }} · {{ $t('Cluster') }} {{ d.cluster_name }}</div>
@@ -42,6 +42,9 @@
             <td :class="td" class="text-slate-500">{{ d.location_path || '–' }}</td>
             <td :class="td">{{ d.port_count }}</td>
             <td :class="td"><span class="text-[11px] px-2 py-0.5 rounded-full" :class="statusClass(d.status)">{{ statusLabel(d.status) }}</span></td>
+            <td v-if="cmkEnabled" :class="td">
+              <span v-if="CMK[cmk[d.id]]" class="text-[11px] px-2 py-0.5 rounded-full whitespace-nowrap" :class="CMK[cmk[d.id]].cls" :title="$t(CMK[cmk[d.id]].hint)">{{ $t(CMK[cmk[d.id]].label) }}</span>
+              <span v-else class="text-slate-400">–</span></td>
             <td :class="td" class="text-slate-500">{{ sourceLabel(d.source) }}</td>
           </tr>
         </tbody>
@@ -96,6 +99,20 @@ function bulkDone(r) { bulkWizard.value = false; if (r.workorder) router.push(`/
 async function cableDone() { cableWizard.value = false; reload() }
 const TITLES = { switch: t('Assistent: Gerät platzieren'), patchpanel: t('Assistent: Patchfeld platzieren'), placeholder: t('Assistent: Platzhalter einplanen'), vertical: t('Assistent: Hochkant-Gerät (PDU …) platzieren') }
 async function wizardDone() { wizard.value = null; reload() }
+// Up/Down aus Checkmk (nur Geräte mit Quelle „checkmk“); fällt Checkmk aus, bleibt die Liste ohne diese Angabe nutzbar
+const cmkEnabled = ref(false), cmk = ref({})
+const CMK = {
+  up:      { label: 'Up', hint: 'Host antwortet', cls: 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' },
+  down:    { label: 'Down', hint: 'Host antwortet nicht', cls: 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400' },
+  unreach: { label: 'nicht erreichbar', hint: 'Weg zum Host gestört (Parent ist down)', cls: 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400' },
+  pending: { label: 'offen', hint: 'Noch nicht geprüft', cls: 'bg-slate-100 text-slate-500 dark:bg-slate-700 dark:text-slate-400' },
+  missing: { label: 'unbekannt', hint: 'Kein Host mit diesem Namen in Checkmk', cls: 'bg-slate-100 text-slate-500 dark:bg-slate-700 dark:text-slate-400' },
+}
+async function loadStates() {
+  const list = items.value, ids = list.filter(d => d.source === 'checkmk').map(d => d.id)
+  if (!cmkEnabled.value || !ids.length) return
+  try { const r = await api.checkmkStates(ids); if (list === items.value) cmk.value = r } catch { cmk.value = {} }
+}
 const limit = 50
 const items = ref([]), total = ref(0), offset = ref(0), sites = ref([]), error = ref('')
 const f = reactive({ q: '', type: '', status: '', source: '', site_id: '', location_id: route.query.location_id || '' })
@@ -107,6 +124,7 @@ async function load() {
     for (const [k, v] of Object.entries(f)) if (v) params[k] = v
     const r = await api.devices(params)
     items.value = r.items; total.value = r.total; error.value = ''
+    cmk.value = {}; loadStates()
   } catch (e) { error.value = errText(e) }
 }
 function reload() { offset.value = 0; load() }
@@ -122,6 +140,7 @@ async function create() {
 
 onMounted(async () => {
   try { sites.value = await api.sites() } catch {} ; load()
+  api.checkmkStatus().then(s => { cmkEnabled.value = s.enabled; loadStates() }).catch(() => {})
   api.openplanStatus().then(s => { opEnabled.value = s.enabled }).catch(() => {})
 })
 </script>
