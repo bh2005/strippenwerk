@@ -206,6 +206,7 @@ export const api = {
   createReport:     b => post('/api/reports', b),
   updateReport:     (id, b) => put(`/api/reports/${id}`, b),
   deleteReport:     id => del(`/api/reports/${id}`),
+  sendReport:       id => post(`/api/reports/${id}/send`, {}),
   runReport:        (id, format) => http.get(`/api/reports/${id}/run`, { params: { format }, responseType: 'blob' }).then(r => r.data),
   runAdhocReport:   b => http.post('/api/reports/run', b, { responseType: 'blob' }).then(r => r.data),
   contacts:         params => get('/api/contacts', params),

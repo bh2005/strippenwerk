@@ -9,7 +9,9 @@ from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
-from .. import audit, db, reports
+from datetime import datetime
+
+from .. import audit, db, mailer, report_schedule, reports
 from ..auth import Principal, current_principal
 
 router = APIRouter(prefix="/api/reports", tags=["reports"])
@@ -22,6 +24,11 @@ class ReportIn(BaseModel):
     columns: list[str] = Field(default_factory=list, max_length=60)
     format: str = "csv"
     shared: bool = False
+    schedule: str = ""                                 # "" | daily | weekly | monthly
+    send_time: str = "06:00"
+    weekday: int = Field(default=0, ge=0, le=6)
+    monthday: int = Field(default=1, ge=1, le=28)
+    recipients: list[str] = Field(default_factory=list, max_length=20)
 
 
 class AdhocIn(BaseModel):
@@ -46,7 +53,12 @@ def _checked(body: ReportIn | AdhocIn) -> tuple[dict, list]:
 
 def _out(r: dict, me: Principal) -> dict:
     mine = r["owner"] == me.name
-    return {"id": r["id"], "name": r["name"], "dataset": r["dataset"], "dataset_label": reports.LABELS.get(r["dataset"], r["dataset"]),
+    nxt = None
+    if r["schedule"]:
+        nxt = report_schedule.next_slot(r["schedule"], r["send_time"], r["weekday"], r["monthday"], datetime.now()).strftime("%Y-%m-%d %H:%M")
+    return {"schedule": r["schedule"], "send_time": r["send_time"], "weekday": r["weekday"], "monthday": r["monthday"],
+            "recipients": json.loads(r["recipients"]) if (mine or me.is_admin) else [], "last_sent_at": r["last_sent_at"], "last_status": r["last_status"] if (mine or me.is_admin) else "",
+            "next_send": nxt, "id": r["id"], "name": r["name"], "dataset": r["dataset"], "dataset_label": reports.LABELS.get(r["dataset"], r["dataset"]),
             "params": json.loads(r["params"]), "columns": json.loads(r["columns"]), "format": r["format"], "shared": bool(r["shared"]),
             "owner": r["owner"], "mine": mine, "can_edit": mine or me.is_admin}
 
@@ -70,6 +82,22 @@ def list_templates(me: Principal = Depends(current_principal)):
     return [_out(r, me) for r in rows]
 
 
+def _schedule_checked(body: ReportIn) -> tuple[str, list]:
+    """Zeitplan und Empfänger prüfen; ohne Zeitplan bleiben die Empfänger trotzdem gespeichert (für „Jetzt senden“)."""
+    cfg = mailer.settings()
+    recips = mailer.check_recipients(body.recipients, cfg) if body.recipients else []
+    if not body.schedule:
+        return "", recips
+    if body.schedule not in report_schedule.SCHEDULES:
+        raise HTTPException(400, f"Zeitplan '{body.schedule}' ist ungültig (erlaubt: {', '.join(report_schedule.SCHEDULES)})")
+    report_schedule.parse_time(body.send_time)
+    if not recips:
+        raise HTTPException(400, "Für den Versand ist mindestens ein Empfänger nötig")
+    if not cfg["enabled"]:
+        raise HTTPException(409, "Der E-Mail-Versand ist nicht eingerichtet (Verwaltung → E-Mail)")
+    return body.schedule, recips
+
+
 def _store(body: ReportIn, me: Principal, rid: int | None) -> dict:
     params, columns = _checked(body)
     name = body.name.strip()
@@ -83,12 +111,20 @@ def _store(body: ReportIn, me: Principal, rid: int | None) -> dict:
     if db.row("SELECT 1 AS x FROM report_templates WHERE owner = ? AND name = ? AND id != ?", (owner, name, rid or 0)):
         raise HTTPException(409, f"Vorlage „{name}“ gibt es schon")
     pj, cj = json.dumps(params, ensure_ascii=False, sort_keys=True), json.dumps(columns)
+    sched, recips = _schedule_checked(body)
+    sj = json.dumps(recips)
     if rid:
-        db.execute("UPDATE report_templates SET name=?, dataset=?, params=?, columns=?, format=?, shared=? WHERE id=?",
-                   (name, body.dataset, pj, cj, body.format, int(body.shared), rid))
+        old = db.row("SELECT * FROM report_templates WHERE id = ?", (rid,))
+        changed = (old["schedule"], old["send_time"], old["weekday"], old["monthday"]) != (sched, body.send_time, body.weekday, body.monthday)
+        db.execute("UPDATE report_templates SET name=?, dataset=?, params=?, columns=?, format=?, shared=?, schedule=?, send_time=?, weekday=?, monthday=?, recipients=? WHERE id=?",
+                   (name, body.dataset, pj, cj, body.format, int(body.shared), sched, body.send_time, body.weekday, body.monthday, sj, rid))
+        if changed and sched:                                       # neuer Zeitplan: nicht rückwirkend den zuletzt verpassten Termin nachholen
+            db.execute("UPDATE report_templates SET last_sent_at = ?, last_status = '' WHERE id = ?", (time.time(), rid))
     else:
-        rid = db.execute("INSERT INTO report_templates(name, dataset, params, columns, format, shared, owner, created_at) VALUES (?,?,?,?,?,?,?,?)",
-                         (name, body.dataset, pj, cj, body.format, int(body.shared), owner, time.time()))
+        rid = db.execute("INSERT INTO report_templates(name, dataset, params, columns, format, shared, owner, created_at, schedule, send_time, weekday, monthday, recipients, last_sent_at) "
+                         "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                         (name, body.dataset, pj, cj, body.format, int(body.shared), owner, time.time(), sched, body.send_time, body.weekday, body.monthday, sj,
+                          time.time() if sched else None))
     audit.log(me.name, "report.save", body.dataset, rid, f"{name}{' (für alle)' if body.shared else ''}")
     return _out(db.row("SELECT * FROM report_templates WHERE id = ?", (rid,)), me)
 
@@ -128,6 +164,25 @@ def run_template(rid: int, format: str = "", me: Principal = Depends(current_pri
     content, mime, ext = reports.render(r["dataset"], json.loads(r["params"]), json.loads(r["columns"]), format or r["format"], r["name"], me)
     audit.log(me.name, "report.run", r["dataset"], rid, r["name"])
     return _file(r["name"], content, mime, ext)
+
+
+@router.post("/{rid}/send")
+def send_now(rid: int, me: Principal = Depends(current_principal)):
+    """Schickt den Bericht sofort an die gespeicherten Empfänger (nur Eigentümer oder Administrator)."""
+    r = db.row("SELECT * FROM report_templates WHERE id = ?", (rid,)) if me.is_admin else _visible_or_404(rid, me)
+    if not r:
+        raise HTTPException(404, "Berichtsvorlage nicht gefunden")
+    if not (r["owner"] == me.name or me.is_admin):
+        raise HTTPException(403, "Nur der Eigentümer oder ein Administrator darf den Bericht versenden")
+    mailer.rate_check(me.name)
+    try:
+        status = "ok: " + report_schedule.send_template(r, by=me.name)
+    except HTTPException as e:
+        db.execute("UPDATE report_templates SET last_status = ? WHERE id = ?", (f"Fehler: {e.detail}"[:300], rid))
+        raise
+    db.execute("UPDATE report_templates SET last_status = ? WHERE id = ?", (status[:300], rid))
+    audit.log(me.name, "report.send", r["dataset"], rid, f"{r['name']}: {status}")
+    return {"ok": True, "status": status}
 
 
 @router.post("/run")

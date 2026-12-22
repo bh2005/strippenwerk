@@ -9,19 +9,25 @@
 
     <div :class="card" class="overflow-x-auto">
       <table class="w-full text-sm">
-        <thead><tr><th :class="th">{{ $t('Name') }}</th><th :class="th">{{ $t('Datenart') }}</th><th :class="th">{{ $t('Filter') }}</th><th :class="th">{{ $t('Spalten') }}</th><th :class="th">{{ $t('Format') }}</th><th :class="th"></th></tr></thead>
+        <thead><tr><th :class="th">{{ $t('Name') }}</th><th :class="th">{{ $t('Datenart') }}</th><th :class="th">{{ $t('Filter') }}</th><th :class="th">{{ $t('Spalten') }}</th><th :class="th">{{ $t('Format') }}</th><th :class="th">{{ $t('Versand') }}</th><th :class="th"></th></tr></thead>
         <tbody>
-          <tr v-if="!templates.length"><td colspan="6" class="px-3 py-6 text-center text-slate-400">{{ $t('Noch keine Berichtsvorlagen.') }}</td></tr>
+          <tr v-if="!templates.length"><td colspan="7" class="px-3 py-6 text-center text-slate-400">{{ $t('Noch keine Berichtsvorlagen.') }}</td></tr>
           <tr v-for="r in templates" :key="r.id" class="border-t border-slate-100 dark:border-slate-700">
             <td :class="td" class="font-medium">{{ r.name }}<span v-if="r.shared" class="ml-1 text-amber-500" :title="$t('Für alle freigegeben')">★</span></td>
             <td :class="td">{{ $t(r.dataset_label) }}</td>
             <td :class="td" class="text-xs text-slate-500">{{ filterText(r.params) }}</td>
             <td :class="td" class="text-xs text-slate-500">{{ r.columns.length || $t('Standard') }}</td>
             <td :class="td" class="uppercase text-xs">{{ r.format }}</td>
+            <td :class="td" class="text-xs text-slate-500">
+              <template v-if="r.schedule">{{ scheduleText(r) }}<br /><span class="text-slate-400">{{ $t('nächster Versand') }}: {{ r.next_send }}</span></template>
+              <span v-else-if="r.recipients.length">{{ $t('nur manuell') }}</span>
+              <div v-if="r.last_status" :class="r.last_status.startsWith('ok') ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-500'" :title="r.last_status">{{ r.last_status.slice(0, 60) }}</div>
+            </td>
             <td :class="td" class="text-right whitespace-nowrap">
               <button :class="btnPrimary" :disabled="busy === r.id" @click="run(r, r.format)">{{ r.format.toUpperCase() }}</button>
               <button :class="btnGhost" class="ml-1" :disabled="busy === r.id" @click="run(r, r.format === 'csv' ? 'pdf' : 'csv')">{{ (r.format === 'csv' ? 'PDF' : 'CSV') }}</button>
-              <template v-if="r.can_edit"><button :class="btnLink" class="ml-2" @click="openForm(r)">{{ $t('Bearbeiten') }}</button>
+              <template v-if="r.can_edit"><button v-if="r.recipients.length" :class="btnGhost" class="ml-1" :disabled="busy === r.id" @click="sendNow(r)">{{ $t('Jetzt mailen') }}</button>
+                <button :class="btnLink" class="ml-2" @click="openForm(r)">{{ $t('Bearbeiten') }}</button>
                 <button :class="btnDanger" class="ml-2" @click="remove(r)">{{ $t('Löschen') }}</button></template>
             </td>
           </tr>
@@ -49,6 +55,21 @@
             {{ $t(c.label) }}<span v-if="form.columns.includes(c.key)" class="text-[10px] text-slate-400">{{ form.columns.indexOf(c.key) + 1 }}</span></label>
         </div>
       </div>
+      <fieldset class="border border-slate-200 dark:border-slate-700 rounded p-3 space-y-2">
+        <legend class="text-xs font-medium px-1 text-slate-500">{{ $t('Versand per E-Mail') }}</legend>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div><label :class="lbl">{{ $t('Zeitplan') }}</label>
+            <select v-model="form.schedule" :class="inp"><option value="">{{ $t('kein (nur manuell)') }}</option><option value="daily">{{ $t('täglich') }}</option>
+              <option value="weekly">{{ $t('wöchentlich') }}</option><option value="monthly">{{ $t('monatlich') }}</option></select></div>
+          <div v-if="form.schedule"><label :class="lbl">{{ $t('Uhrzeit') }}</label><input v-model="form.send_time" type="time" :class="inp" /></div>
+          <div v-if="form.schedule === 'weekly'"><label :class="lbl">{{ $t('Wochentag') }}</label>
+            <select v-model.number="form.weekday" :class="inp"><option v-for="(d, i) in weekdays" :key="i" :value="i">{{ $t(d) }}</option></select></div>
+          <div v-if="form.schedule === 'monthly'"><label :class="lbl">{{ $t('Tag im Monat') }}</label><input v-model.number="form.monthday" type="number" min="1" max="28" :class="inp" /></div>
+        </div>
+        <div><label :class="lbl">{{ $t('Empfänger (eine Adresse pro Zeile oder mit Komma getrennt, höchstens 20)') }}</label>
+          <textarea v-model="form.recipientsText" rows="2" :class="inp" placeholder="name@firma.example"></textarea>
+          <p class="text-[11px] text-slate-400 mt-0.5">{{ $t('Der Bericht wird mit Ihren Rechten erzeugt und als Anhang verschickt. Der E-Mail-Versand muss unter Verwaltung → E-Mail eingerichtet sein.') }}</p></div>
+      </fieldset>
       <label v-if="admin" class="flex items-center gap-1.5 text-sm"><input v-model="form.shared" type="checkbox" /> {{ $t('Für alle Benutzer freigeben') }}</label>
       <template #footer>
         <button :class="btnGhost" @click="form = null">{{ $t('Abbrechen') }}</button>
@@ -79,8 +100,10 @@ async function load() {
 async function loadFilters() { try { savedFilters.value = await api.savedFilters(form.value.dataset) } catch { savedFilters.value = [] } }
 function openForm(r) {
   formErr.value = ''; pickFilter.value = ''
-  form.value = r ? { id: r.id, name: r.name, dataset: r.dataset, params: { ...r.params }, columns: [...r.columns], format: r.format, shared: r.shared }
-                 : { id: null, name: '', dataset: datasets.value[0]?.key || 'devices', params: {}, columns: [], format: 'csv', shared: false }
+  form.value = r ? { id: r.id, name: r.name, dataset: r.dataset, params: { ...r.params }, columns: [...r.columns], format: r.format, shared: r.shared,
+                     schedule: r.schedule, send_time: r.send_time, weekday: r.weekday, monthday: r.monthday, recipientsText: r.recipients.join('\n') }
+                 : { id: null, name: '', dataset: datasets.value[0]?.key || 'devices', params: {}, columns: [], format: 'csv', shared: false,
+                     schedule: '', send_time: '06:00', weekday: 0, monthday: 1, recipientsText: '' }
   if (!r) form.value.columns = [...(datasets.value[0]?.default_columns || [])]
   loadFilters()
 }
@@ -103,8 +126,22 @@ async function blobErr(e) {                                   // Fehlertext stec
 }
 async function save() {
   const f = form.value
-  const b = { name: f.name, dataset: f.dataset, params: f.params, columns: f.columns, format: f.format, shared: f.shared }
+  const b = { name: f.name, dataset: f.dataset, params: f.params, columns: f.columns, format: f.format, shared: f.shared,
+    schedule: f.schedule, send_time: f.send_time || '06:00', weekday: f.weekday, monthday: f.monthday,
+    recipients: f.recipientsText.split(/[\s,;]+/).map(x => x.trim()).filter(Boolean) }
   try { f.id ? await api.updateReport(f.id, b) : await api.createReport(b); form.value = null; await load() } catch (e) { formErr.value = errText(e) }
+}
+const weekdays = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag']
+function scheduleText(r) {
+  const at = `${t('um')} ${r.send_time}`
+  if (r.schedule === 'daily') return `${t('täglich')} ${at}`
+  if (r.schedule === 'weekly') return `${t('wöchentlich')} ${t(weekdays[r.weekday])} ${at}`
+  return `${t('monatlich')} ${t('am')} ${r.monthday}. ${at}`
+}
+async function sendNow(r) {
+  if (!confirm(t('Bericht „{n}“ jetzt an {m} Empfänger senden?', { n: r.name, m: r.recipients.length }))) return
+  busy.value = r.id
+  try { const j = await api.sendReport(r.id); err.value = ''; alert(j.status) } catch (e) { err.value = errText(e) } finally { busy.value = 0; await load() }
 }
 async function remove(r) {
   if (!confirm(t('Berichtsvorlage „{n}“ löschen?', { n: r.name }))) return
