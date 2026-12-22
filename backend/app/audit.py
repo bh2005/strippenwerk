@@ -7,11 +7,67 @@ from typing import Optional
 from . import db
 
 
-def log(actor: str, action: str, entity: str = "", entity_id: object = "", detail: str = "") -> None:
-    db.execute(
+MAX_VALUE = 500          # längere Werte (z. B. Notizen) werden im Change-Log gekürzt
+
+
+def log(actor: str, action: str, entity: str = "", entity_id: object = "", detail: str = "") -> int:
+    """Schreibt einen Audit-Eintrag und liefert dessen ID."""
+    return db.execute(
         "INSERT INTO audit_log(ts, actor, action, entity, entity_id, detail) VALUES (?,?,?,?,?,?)",
         (time.time(), actor or "?", action, entity, str(entity_id), detail[:2000]),
     )
+
+
+def _show(v: object) -> Optional[str]:
+    if v is None:
+        return None
+    if isinstance(v, bool):
+        return "ja" if v else "nein"
+    s = str(v)
+    return s if len(s) <= MAX_VALUE else s[:MAX_VALUE] + " …"
+
+
+def diff(before: dict, after: dict, labels: Optional[dict] = None, fields: Optional[list] = None) -> list[dict]:
+    """Geänderte Felder zwischen zwei Zuständen: ``[{field, label, old, new}]``. Gleichwertige Werte (``1`` und ``"1"``, ``None`` und ``""``) gelten als gleich."""
+    labels = labels or {}
+    out = []
+    for f in fields or list(after):
+        if f not in before or f not in after:
+            continue
+        o, n = _show(before[f]), _show(after[f])
+        if (o or "") != (n or ""):
+            out.append({"field": f, "label": labels.get(f, f), "old": o, "new": n})
+    return out
+
+
+def log_changes(actor: str, action: str, entity: str, entity_id: object, detail: str, changes: list[dict]) -> int:
+    """Audit-Eintrag mit Vorher/Nachher je Feld (``changes`` aus :func:`diff`)."""
+    aid = log(actor, action, entity, entity_id, detail)
+    if changes:
+        with db._lock, db.conn() as c:
+            c.executemany("INSERT INTO audit_changes(audit_id, field, label, old, new) VALUES (?,?,?,?,?)",
+                          [(aid, ch["field"], ch.get("label") or ch["field"], _show(ch.get("old")), _show(ch.get("new"))) for ch in changes])
+    return aid
+
+
+def with_changes(entries: list[dict]) -> list[dict]:
+    """Hängt an Audit-Einträge ihre Feldänderungen an (``changes``)."""
+    if not entries:
+        return entries
+    ids = [e["id"] for e in entries]
+    by: dict = {}
+    for i in range(0, len(ids), 500):
+        part = ids[i:i + 500]
+        for r in db.rows(f"SELECT audit_id, field, label, old, new FROM audit_changes WHERE audit_id IN ({','.join('?' * len(part))}) ORDER BY id", tuple(part)):
+            by.setdefault(r["audit_id"], []).append({"field": r["field"], "label": r["label"], "old": r["old"], "new": r["new"]})
+    return [{**e, "changes": by.get(e["id"], [])} for e in entries]
+
+
+def object_history(entity: str, entity_id: object, limit: int = 100, offset: int = 0) -> list[dict]:
+    """Änderungen an einem Objekt (neueste zuerst), nur Einträge mit Feldänderungen."""
+    rows = db.rows("SELECT * FROM audit_log WHERE entity = ? AND entity_id = ? AND id IN (SELECT audit_id FROM audit_changes) ORDER BY id DESC LIMIT ? OFFSET ?",
+                   (entity, str(entity_id), max(1, min(limit, 500)), max(0, offset)))
+    return with_changes(rows)
 
 
 def recent(limit: int = 200, actor: Optional[str] = None, entity: Optional[str] = None) -> list[dict]:

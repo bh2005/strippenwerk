@@ -349,6 +349,7 @@ export const api = {
   revokeToken:    id => del(`/api/tokens/${id}`),
   audit:          params => get('/api/audit', params),
   auditFacets:    () => get('/api/audit/facets'),
+  objectChanges:  (type, id, params) => get(`/api/changes/${type}/${id}`, params),
   ldapSettings:     () => get('/api/admin/ldap'),
   saveLdapSettings: b => put('/api/admin/ldap', b),
   testLdap:         (settings, username, password) => post('/api/admin/ldap/test', { settings, username, password }),

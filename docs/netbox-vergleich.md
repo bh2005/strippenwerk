@@ -27,13 +27,13 @@ Stand 2026-12-22 (Strippenwerk 0.46.0). Erstellt am 2026-12-08 aus der NetBox-Fe
 | Funktion in NetBox | Nutzen bei uns | Aufwand |
 |---|---|---|
 | **Halbe HE** (Position 2.5) | Einbauten mit ½ HE | klein |
-| **Change-Log mit Vorher/Nachher** + Request-UUID | Audit-Log feiner; Gruppierung einer Aktion | klein–mittel |
+| **Request-UUID** zu Change-Log-Einträgen | Mehrere Änderungen einer Aktion zusammenfassen; Löschungen und Aufträge im Change-Log | klein |
 
 ## Eher nicht
 IPAM (Prefixes/IPs/VRF), Virtualisierung, Config-Contexts/Jinja-Templates, Data Sources (Git/S3), Cooling-Modell, Mandanten (Tenancy), Plugin-System, GraphQL – gehört zu Checkmk bzw. NetBox selbst, nicht zu Patchplanung.
 
 ## Empfehlung Reihenfolge
 Journal, Stromversorgung, Tags und Custom Fields, gespeicherte Filter sowie Bulk-Edit sind erledigt. Weiter mit:
-1. Change-Log mit Vorher/Nachher
+1. Request-ID und Change-Log für Löschungen/Aufträge
 
 Weitere offene Punkte stehen in [../Ideen.md](../Ideen.md).

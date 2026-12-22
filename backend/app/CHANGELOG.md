@@ -2,6 +2,9 @@
 
 Format: `## <Version> – <Datum>`, darunter je Änderung eine Zeile `- Titel: Beschreibung`. Neueste Version zuerst. Wird in der Verwaltung unter „Releases“ angezeigt.
 
+## 0.49.0 – 2026-12-22
+- Change-Log mit Vorher/Nachher: Änderungen an Geräten, Ports, Kabeln, Standorten, Locations und WAN-Leitungen, an Tags und eigenen Feldern sowie Massenänderungen werden je Feld mit altem und neuem Wert aufgezeichnet. Auf Geräte-, Standort-, Location- und WAN-Seite zeigt „Änderungsverlauf“ (aufklappbar) wer wann was geändert hat; im Audit-Log (Verwaltung) stehen die Werte unter dem Eintrag. Sichtbar für alle, die das Objekt lesen dürfen. Ältere Änderungen haben nur die bisherige Kurzzeile.
+
 ## 0.48.0 – 2026-12-22
 - Gespeicherte Filter für Energie, OT, Gebäudetechnik und Sicherheitstechnik: Reiter, Suche, Standort und Typ lassen sich unter einem Namen speichern (persönlich oder von Administratoren für alle freigegeben), je Bereich getrennt.
 

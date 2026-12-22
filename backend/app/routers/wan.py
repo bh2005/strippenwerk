@@ -219,8 +219,9 @@ def update_link(lid: int, body: WanIn, me: Principal = Depends(access.require_wr
     if v["status"] == "terminated" and r["status"] != "terminated":
         v["terminated_at"] = now
     db.execute(f"UPDATE wan_links SET {','.join(k + '=?' for k in v)} WHERE id = ?", (*v.values(), lid))
-    audit.log(me.name, "wan.update", "wan", lid, v["name"])
-    return out(db.row("SELECT * FROM wan_links WHERE id = ?", (lid,)))
+    new = db.row("SELECT * FROM wan_links WHERE id = ?", (lid,))
+    audit.log_changes(me.name, "wan.update", "wan", lid, v["name"], audit.diff(r, new, fields=[k for k in v if k not in ("updated_at", "activated_at", "terminated_at")]))
+    return out(new)
 
 
 @router.delete("/{lid}")

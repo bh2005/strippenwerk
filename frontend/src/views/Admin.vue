@@ -99,7 +99,9 @@
             <tr v-if="!audit.length"><td colspan="5" class="px-3 py-6 text-center text-slate-400">{{ $t('Keine Einträge') }}{{ auditFiltered ? ' ' + $t('für diese Suche') : '' }}.</td></tr>
             <tr v-for="a in audit" :key="a.id" class="border-t border-slate-100 dark:border-slate-700">
               <td :class="td" class="whitespace-nowrap">{{ fmtTime(a.ts) }}</td><td :class="td">{{ a.actor }}</td><td :class="td" class="font-mono">{{ a.action }}</td>
-              <td :class="td">{{ a.entity }} {{ a.entity_id }}</td><td :class="td" class="text-slate-500 dark:text-slate-400">{{ a.detail }}</td>
+              <td :class="td">{{ a.entity }} {{ a.entity_id }}</td><td :class="td" class="text-slate-500 dark:text-slate-400">{{ a.detail }}
+                <div v-for="c in a.changes" :key="c.field" class="text-xs mt-0.5"><span class="text-slate-500">{{ c.label }}:</span>
+                  <span class="text-red-600 dark:text-red-400 line-through">{{ c.old ?? '–' }}</span> → <span class="text-emerald-700 dark:text-emerald-400">{{ c.new ?? '–' }}</span></div></td>
             </tr>
           </tbody>
         </table>

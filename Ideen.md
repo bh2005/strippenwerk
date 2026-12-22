@@ -1,6 +1,6 @@
 # Strippenwerk – Ideen und offene Punkte
 
-Stand: 2026-12-22 (Version 0.46.0). Ursprünglich ein Abgleich von [docs/konzept.md](docs/konzept.md) mit dem Code (22.11.2026); die Punkte sind seitdem großteils umgesetzt.
+Stand: 2026-12-22 (Version 0.49.0). Ursprünglich ein Abgleich von [docs/konzept.md](docs/konzept.md) mit dem Code (22.11.2026); die Punkte sind seitdem großteils umgesetzt.
 
 ## Offen
 
@@ -31,7 +31,7 @@ Stand: 2026-12-22 (Version 0.46.0). Ursprünglich ein Abgleich von [docs/konzept
 - **Tags und Felder ausweiten**
   Tags und eigene Felder gibt es an Geräten, Locations/Racks, Kabeln, Standorten, WAN-Leitungen und Aufträgen (0.43.0), mit Pflichtfeld, Standardwert, „Objekte mit diesem Tag“, Suche, CSV-Export von Kabelliste/WAN und NetBox-Import (0.45.0). Offen: Ports als Objektart, Tags/Felder in weiteren Exporten, Pflichtfelder für schon vorhandene Objekte nachträglich erzwingen.
 - **Weitere NetBox-Kandidaten** (siehe [docs/netbox-vergleich.md](docs/netbox-vergleich.md))
-  Kontakte an weiteren Objekten (Gerät, Kabel, Telefonie) und Kontakt-Import, Schacht-Definitionen am Gerätemodell (Module gibt es seit 0.41.0, Stacks über Cluster), halbe HE, Change-Log mit Vorher/Nachher.
+  Kontakte an weiteren Objekten (Gerät, Kabel, Telefonie) und Kontakt-Import, Schacht-Definitionen am Gerätemodell (Module gibt es seit 0.41.0, Stacks über Cluster), halbe HE, Gruppierung einer Aktion über mehrere Änderungen (Request-ID), Change-Log auch für Löschungen, Patchaufträge und Kataloge.
 - **Bulk-Edit ausweiten**
   Die Massenänderung mit Vorschau gibt es für Geräte (Status, Typ, Hersteller, Modell, Location, Notiz, Tags, eigene Felder) und Kabel (Kabelart, Farbe, Notiz, vorläufig, Tags, eigene Felder), jeweils mit „Rückgängig“ (0.46.0). Offen: Ports und Locations, Geräte ins Rack/auf HE verschieben, Massenänderung direkt aus Importergebnis oder Soll/Ist-Abgleich, Rückgängig über die Zeitreise statt über das Änderungsprotokoll.
 - **Daten gegen Datenblätter prüfen**
@@ -106,5 +106,6 @@ Stand: 2026-12-22 (Version 0.46.0). Ursprünglich ein Abgleich von [docs/konzept
 | Berichtsvorlagen (CSV/PDF, feste Spalten) und gespeicherte Filter für Aufträge und WAN | 0.44.0 |
 | Berichte per E-Mail: Zeitplan (täglich/wöchentlich/monatlich), Empfänger, „Jetzt mailen“ | 0.47.0 |
 | Gespeicherte Filter für Energie, OT, Gebäude- und Sicherheitstechnik | 0.48.0 |
+| Change-Log mit Vorher/Nachher (Geräte, Ports, Kabel, Standorte, Locations, WAN, Tags/Felder, Massenänderung), Änderungsverlauf an den Objekten | 0.49.0 |
 | Tags und Felder in Suche, CSV-Export (Kabelliste, WAN) und NetBox-Import | 0.45.0 |
 | Bulk-Edit für Kabel, Typ/Modell für Geräte, Rückgängig-Protokoll | 0.46.0 |

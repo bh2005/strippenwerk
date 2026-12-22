@@ -101,6 +101,7 @@
       <div><label :class="lbl">{{ $t('Notiz') }}</label><input v-model="form.note" :class="inp" /></div>
       <ContactsPanel v-if="editId && !asOrder" object-type="wan" :object-id="editId" />
       <MetaPanel v-if="editId && !asOrder" object-type="wan" :object-id="editId" />
+      <ChangeLogPanel v-if="editId && !asOrder" object-type="wan" :object-id="editId" />
       <template #footer>
         <button :class="btnGhost" @click="form = null">{{ $t('Abbrechen') }}</button>
         <button :class="btnPrimary" :disabled="busy || !form.name || !form.site_a_id" @click="submit">{{ asOrder ? $t('Änderungsauftrag anlegen') : $t('Speichern') }}</button>
@@ -118,6 +119,7 @@ import SidePanel from '../components/SidePanel.vue'
 import ContactsPanel from '../components/ContactsPanel.vue'
 import SavedFilters from '../components/SavedFilters.vue'
 import MetaPanel from '../components/MetaPanel.vue'
+import ChangeLogPanel from '../components/ChangeLogPanel.vue'
 import { api, errText, canWriteMaster, getToken, isGlobal, scopesOf, siteAdminIds } from '../api.js'
 import { inp, lbl, card, btnPrimary, btnGhost, btnDanger, btnLink, th, td } from '../ui.js'
 

@@ -59,9 +59,21 @@ def create_site(body: SiteIn, me: Principal = Depends(require_master_write)):
     return db.row("SELECT * FROM sites WHERE id = ?", (sid,))
 
 
+SITE_LABELS = {"code": "Code", "name": "Name", "address": "Adresse", "note": "Notiz"}
+LOCATION_LABELS = {"site_id": "Standort-ID", "parent_id": "Übergeordnet (ID)", "kind": "Art", "name": "Name", "rack_units": "Höheneinheiten", "note": "Notiz", "ident": "Kennung", "model": "Modell"}
+DEVICE_LABELS = {"hostname": "Hostname", "type": "Typ", "vendor": "Hersteller", "model": "Modell", "serial": "Seriennummer", "mgmt_ip": "Management-IP", "location_id": "Location (ID)",
+                 "rack_position": "Position im Rack", "height_u": "Höhe (HE)", "status": "Status", "note": "Notiz", "model_id": "Katalogmodell (ID)", "mount_side": "Einbauseite",
+                 "orientation": "Ausrichtung", "side_slot": "Seitenplatz", "rated_kva": "Nennleistung (kVA)", "load_kva": "Last (kVA)"}
+PORT_LABELS = {"name": "Name", "idx": "Index", "medium": "Medium", "speed_mbps": "Geschwindigkeit (Mbit/s)", "description": "Beschreibung", "admin_status": "Admin-Status", "oper_status": "Betriebsstatus", "poe": "PoE"}
+CABLE_LABELS = {"cable_label": "Kabelnummer", "cable_type": "Kabelart", "fiber_count": "Fasern", "length_m": "Länge (m)", "color": "Farbe", "installed_at": "Installiert am",
+                "measurement_ref": "Messprotokoll", "measurement_ok": "Messung in Ordnung", "note": "Notiz", "parallel_count": "Parallele Leitungen", "core_count": "Adern",
+                "cross_section_mm2": "Querschnitt (mm²)", "provisional": "Vorläufig"}
+
+
 @router.put("/sites/{sid}")
 def update_site(sid: int, body: SiteIn, me: Principal = Depends(require_writer)):
-    if not db.row("SELECT id FROM sites WHERE id = ?", (sid,)):
+    old = db.row("SELECT * FROM sites WHERE id = ?", (sid,))
+    if not old:
         raise HTTPException(404, "Standort nicht gefunden")
     access.require_write(me, sid)
     try:
@@ -69,8 +81,9 @@ def update_site(sid: int, body: SiteIn, me: Principal = Depends(require_writer))
                    (body.code.strip(), body.name.strip(), body.address.strip(), body.note.strip(), sid))
     except sqlite3.IntegrityError:
         raise HTTPException(409, f"Der Standortcode '{body.code}' existiert bereits")
-    audit.log(me.name, "site.update", "site", sid, body.code)
-    return db.row("SELECT * FROM sites WHERE id = ?", (sid,))
+    new = db.row("SELECT * FROM sites WHERE id = ?", (sid,))
+    audit.log_changes(me.name, "site.update", "site", sid, body.code, audit.diff(old, new, SITE_LABELS, list(SITE_LABELS)))
+    return new
 
 
 @router.delete("/sites/{sid}")
@@ -159,8 +172,9 @@ def update_location(lid: int, body: LocationIn, me: Principal = Depends(require_
     _check_location(body, own_id=lid)
     db.execute("UPDATE locations SET site_id=?, parent_id=?, kind=?, name=?, rack_units=?, note=?, ident=?, model=? WHERE id=?",
                (body.site_id, body.parent_id, body.kind, body.name.strip(), body.rack_units, body.note.strip(), body.ident.strip(), body.model.strip(), lid))
-    audit.log(me.name, "location.update", "location", lid, body.name)
-    return {**db.row("SELECT * FROM locations WHERE id = ?", (lid,)), "path": location_path(lid)}
+    new = db.row("SELECT * FROM locations WHERE id = ?", (lid,))
+    audit.log_changes(me.name, "location.update", "location", lid, body.name, audit.diff(cur, new, LOCATION_LABELS, list(LOCATION_LABELS)))
+    return {**new, "path": location_path(lid)}
 
 
 @router.post("/locations/{lid}/move")
@@ -361,8 +375,9 @@ def update_device(did: int, body: DeviceIn, me: Principal = Depends(require_writ
              body.location_id, body.rack_position, body.height_u, body.status, body.note.strip(), model_id, body.mount_side, body.orientation, body.side_slot, body.rated_kva, body.load_kva, time.time(), did))
     except sqlite3.IntegrityError:
         raise HTTPException(409, f"Ein Gerät mit dem Hostnamen '{body.hostname}' existiert bereits")
-    audit.log(me.name, "device.update", "device", did, body.hostname)
-    return _device_out(db.row("SELECT * FROM devices WHERE id = ?", (did,)))
+    new = db.row("SELECT * FROM devices WHERE id = ?", (did,))
+    audit.log_changes(me.name, "device.update", "device", did, body.hostname, audit.diff(cur, new, DEVICE_LABELS, list(DEVICE_LABELS)))
+    return _device_out(new)
 
 
 @router.delete("/devices/{did}")
@@ -554,8 +569,9 @@ def update_port(pid: int, body: PortIn, me: Principal = Depends(require_writer))
              body.admin_status, body.oper_status, body.poe, pid))
     except sqlite3.IntegrityError:
         raise HTTPException(409, f"Der Port '{body.name}' existiert an diesem Gerät bereits")
-    audit.log(me.name, "port.update", "port", pid, body.name)
-    return _port_with_cable(db.row("SELECT * FROM ports WHERE id = ?", (pid,)))
+    new = db.row("SELECT * FROM ports WHERE id = ?", (pid,))
+    audit.log_changes(me.name, "port.update", "port", pid, body.name, audit.diff(p, new, PORT_LABELS, list(PORT_LABELS)))
+    return _port_with_cable(new)
 
 
 @router.delete("/ports/{pid}")
@@ -744,7 +760,8 @@ def update_cable(cid: int, body: CableIn, me: Principal = Depends(require_writer
          None if body.measurement_ok is None else int(body.measurement_ok),
          body.note.strip(), body.parallel_count, body.core_count, body.cross_section_mm2, None if body.provisional is None else int(body.provisional), cid),
     )
-    audit.log(me.name, "cable.update", "cable", cid, body.cable_label)
+    audit.log_changes(me.name, "cable.update", "cable", cid, body.cable_label,
+                      audit.diff(c, db.row("SELECT * FROM cables WHERE id = ?", (cid,)), CABLE_LABELS, list(CABLE_LABELS)))
     row = db.row(
         """SELECT c.*,
                   pa.name AS port_a_name, da.hostname AS device_a_hostname, da.id AS device_a_id,
