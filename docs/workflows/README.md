@@ -20,6 +20,7 @@ Beschreibungen der wichtigsten Abläufe in Strippenwerk, jeweils mit Beispielen.
 | [Änderungsverlauf und Audit-Log](change-log.md) | Vorher/Nachher je Feld, Aktion-ID, Löschungen nachvollziehen |
 | [Module am Gerät](module.md) | SFP und Linecards mit Schacht und Seriennummer führen |
 | [PoE-Budget je Switch](poe-budget.md) | Verbraucher gegen das Netzteil rechnen, aktueller Verbrauch aus Checkmk, Überblick auf der Kapazitätsseite |
+| [Strom und Umgebung je Rack](rack-strom-umgebung.md) | Geplante Last gegen Kapazität, Temperatur und Feuchte aus den env-Hosts |
 
 Weitere Dokumente: [Konzept](../konzept.md), [Import aus Checkmk](../checkmk-import.md), [Anbindung an OpenPlan](../openplan.md).
 

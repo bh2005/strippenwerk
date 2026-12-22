@@ -28,6 +28,8 @@
     <p v-if="notice" class="text-sm text-green-600 dark:text-green-400">{{ notice }}</p>
     <p v-if="loaded && !racks.length" class="text-sm text-slate-400">{{ $t('Noch kein Rack, Schaltschrank oder keine Anlage angelegt. Lege unter „Standorte“ eine passende Location an.') }}</p>
 
+    <RackPowerPanel v-if="rack && canSee('lan')" :location-id="rack.id" :reload="powerReload" :key="'rp' + rack.id" />
+
     <div v-if="rack" class="grid lg:grid-cols-5 gap-4">
       <!-- Schrank -->
       <!-- Ohne HE-Teilung (Anlage, Maschine, mobile Maschine, Schaltschrank ohne HE): Geräteliste -->
@@ -184,11 +186,13 @@ import ModalDialog from '../components/ModalDialog.vue'
 import DeviceWizard from '../components/DeviceWizard.vue'
 import AutoRouteWizard from '../components/AutoRouteWizard.vue'
 import CableWizard from '../components/CableWizard.vue'
-import { api, errText, canWriteMaster, hasRole } from '../api.js'
+import RackPowerPanel from '../components/RackPowerPanel.vue'
+import { api, errText, canWriteMaster, hasRole, canSee } from '../api.js'
 import { checkmkUrl, loadCheckmk } from '../checkmk.js'
 import { inp, card, th, td, btnPrimary, btnGhost, btnLink, typeLabel, fmtSpeed, PASSIVE_TYPES, mountLabel, PLACE_KINDS, CONTAINER_KINDS, kindLabel } from '../ui.js'
 
 const UNIT = 26                      // Pixel pro Höheneinheit
+const powerReload = ref(0)
 const view = ref('front')            // Ansicht: Vorderseite oder Rückseite
 const racks = ref([]), rackId = ref(null), devices = ref([]), autoRoute = ref(false)
 const sites = ref([]), fSite = ref(''), fKind = ref(''), fText = ref('')

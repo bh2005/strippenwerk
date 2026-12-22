@@ -2,6 +2,9 @@
 
 Format: `## <Version> – <Datum>`, darunter je Änderung eine Zeile `- Titel: Beschreibung`. Neueste Version zuerst. Wird in der Verwaltung unter „Releases“ angezeigt.
 
+## 0.55.0 – 2026-12-22
+- Strom und Umgebung je Rack: Geräte haben das Feld „Leistungsaufnahme (W)“, Racks und andere Locations eine Kapazität in Watt. Die Rack-Ansicht zeigt die geplante Last (Summe der Geräte) gegen die Kapazität mit Rest, Auslastung und Warnung ab 80 %. Dazu lassen sich Checkmk-Hosts mit Temperatur- und Feuchte-Sensoren (z. B. die env-Hosts) einer Location zuordnen; Racks erben die Sensoren ihres Raums und Gebäudes. Die Werte erscheinen live mit Warnfarbe (Temperatur ab 27/32 °C, Feuchte außerhalb 20–80 %). Messung an der PDU folgt.
+
 ## 0.54.0 – 2026-12-22
 - Checkmk live neben den Stammdaten: Die Geräteseite zeigt rechts eine Spalte mit dem aktuellen Host-Status aus Checkmk (UP/DOWN/UNREACHABLE mit Ausgabe und letzter Prüfung), dem PoE-Verbrauch und den Netzteil-/Strom-Services des Hosts. Das PoE-Budget-Panel darunter behält die Planung (Budget, Summe, Worst-Case, Verbraucher).
 
