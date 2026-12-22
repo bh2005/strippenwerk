@@ -297,7 +297,7 @@ def _run(otype: str, ids_in: list[int], plan: dict, evaluate, me: Principal, app
     if applied:
         for item in items:
             if item["changes"]:
-                audit.log(me.name, f"{otype}.bulk_update", otype, item["id"], ", ".join(ch["label"] for ch in item["changes"]))
+                audit.log_changes(me.name, f"{otype}.bulk_update", otype, item["id"], ", ".join(ch["label"] for ch in item["changes"]), item["changes"])
         audit.log(me.name, f"bulk.{otype}s", otype, run_id or "", f"{result['changed']} {'Geräte' if otype == 'device' else 'Kabel'} geändert")
     return result
 

@@ -184,6 +184,7 @@
     <ModulesPanel v-if="d?.id && d.id > 0" :device-id="d.id" :can-write="canWrite" @changed="load" />
     <MetaPanel v-if="d?.id" object-type="device" :object-id="d.id" />
     <JournalPanel v-if="d?.id" object-type="device" :object-id="d.id" />
+    <ChangeLogPanel v-if="d?.id" object-type="device" :object-id="d.id" />
 
     <CableHistoryPanel :open="hist.open" :device-id="d?.id" :port-id="hist.port?.id ?? null" :hostname="d?.hostname || ''" :port-name="hist.port?.name || ''"
                        @close="hist.open = false" @all-ports="hist.port = null" />
@@ -294,6 +295,7 @@
 <script setup>
 import JournalPanel from '../components/JournalPanel.vue'
 import MetaPanel from '../components/MetaPanel.vue'
+import ChangeLogPanel from '../components/ChangeLogPanel.vue'
 import ModulesPanel from '../components/ModulesPanel.vue'
 import { t } from '../i18n.js'
 import { computed, ref, reactive, onMounted, watch } from 'vue'

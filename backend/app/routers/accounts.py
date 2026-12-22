@@ -445,7 +445,7 @@ def get_audit(limit: int = 200, offset: int = 0, q: str = "", actor: str = "", a
                 audit.day_start(v)
             except ValueError:
                 raise HTTPException(400, f"{name}: Datum im Format JJJJ-MM-TT erwartet")
-    return audit.search(q.strip(), actor.strip(), action.strip(), entity.strip(), date_from, date_to, limit, offset)
+    return audit.with_changes(audit.search(q.strip(), actor.strip(), action.strip(), entity.strip(), date_from, date_to, limit, offset))
 
 
 @router.get("/api/audit/facets")

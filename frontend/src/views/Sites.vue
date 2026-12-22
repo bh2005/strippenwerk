@@ -74,6 +74,7 @@
       <div><label :class="lbl">{{ $t('Notiz') }}</label><input v-model="siteForm.note" :class="inp" /></div>
       <ContactsPanel v-if="siteForm.id" object-type="site" :object-id="siteForm.id" />
       <MetaPanel v-if="siteForm.id" object-type="site" :object-id="siteForm.id" />
+      <ChangeLogPanel v-if="siteForm.id" object-type="site" :object-id="siteForm.id" />
       <template #footer>
         <button @click="siteForm = null" :class="btnGhost">{{ $t('Abbrechen') }}</button>
         <button @click="saveSite" :class="btnPrimary" :disabled="!siteForm.code || !siteForm.name">{{ $t('Speichern') }}</button>
@@ -111,6 +112,7 @@
       <ContactsPanel v-if="locForm.id" object-type="location" :object-id="locForm.id" />
       <MetaPanel v-if="locForm.id" object-type="location" :object-id="locForm.id" />
       <JournalPanel v-if="locForm.id" object-type="location" :object-id="locForm.id" />
+      <ChangeLogPanel v-if="locForm.id" object-type="location" :object-id="locForm.id" />
       <template #footer>
         <button @click="locForm = null" :class="btnGhost">{{ $t('Abbrechen') }}</button>
         <button @click="saveLoc" :class="btnPrimary" :disabled="!locForm.name">{{ $t('Speichern') }}</button>
@@ -127,6 +129,7 @@ import ModalDialog from '../components/ModalDialog.vue'
 import SiteWizard from '../components/SiteWizard.vue'
 import JournalPanel from '../components/JournalPanel.vue'
 import MetaPanel from '../components/MetaPanel.vue'
+import ChangeLogPanel from '../components/ChangeLogPanel.vue'
 import ContactsPanel from '../components/ContactsPanel.vue'
 import { api, errText, canWriteMaster } from '../api.js'
 import { inp, lbl, card, btnPrimary, btnGhost, btnDanger, btnLink, LOCATION_KINDS, CONTAINER_KINDS, MOVABLE_KINDS, kindLabel } from '../ui.js'

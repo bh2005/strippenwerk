@@ -46,6 +46,22 @@ def _sites_of(object_type: str, object_id: int) -> list:
     return [_base_site_of(object_type, object_id)]
 
 
+def _snapshot(c, object_type: str, object_id: int) -> dict:
+    """Tags (Namen) und Feldwerte eines Objekts als flaches Dict für das Change-Log: ``tags`` und ``cf:<key>`` (mit Beschriftung in ``_label:<key>``)."""
+    snap = {"tags": ", ".join(sorted(r[0] for r in c.execute(
+        "SELECT t.name FROM tag_assignments a JOIN tags t ON t.id = a.tag_id WHERE a.object_type = ? AND a.object_id = ?", (object_type, object_id)))) or None}
+    for r in c.execute("SELECT f.key, f.label, v.value FROM custom_fields f LEFT JOIN custom_field_values v "
+                       "ON v.field_id = f.id AND v.object_type = ? AND v.object_id = ?", (object_type, object_id)):
+        snap["cf:" + r[0]] = r[2]
+        snap["_label:" + r[0]] = r[1]
+    return snap
+
+
+def _meta_diff(before: dict, after: dict) -> list:
+    labels = {"tags": "Tags", **{k: after.get("_label:" + k[3:], k[3:]) for k in after if k.startswith("cf:")}}
+    return audit.diff(before, after, labels, list(labels))
+
+
 def _readable(me: Principal, object_type: str, object_id: int) -> bool:
     return any(access.can_read_site(me, x) for x in _sites_of(object_type, object_id))
 
@@ -313,6 +329,7 @@ def put_meta(object_type: str, object_id: int, body: MetaIn, me: Principal = Dep
         raise HTTPException(403, "Keine Berechtigung für diesen Standort")
     changes: list[str] = []
     with db._lock, db.conn() as c:
+        before = _snapshot(c, object_type, object_id)
         if body.tags is not None:
             ids = sorted(set(body.tags))
             known = {r["id"] for r in c.execute("SELECT id FROM tags")}
@@ -338,6 +355,7 @@ def put_meta(object_type: str, object_id: int, body: MetaIn, me: Principal = Dep
                     c.execute("INSERT INTO custom_field_values(field_id, object_type, object_id, value) VALUES (?,?,?,?) "
                               "ON CONFLICT(field_id, object_type, object_id) DO UPDATE SET value = excluded.value", (f["id"], object_type, object_id, norm))
             changes.append(f"{len(body.fields)} Felder")
+        after = _snapshot(c, object_type, object_id)
     if changes:
-        audit.log(me.name, "meta.update", object_type, object_id, ", ".join(changes))
+        audit.log_changes(me.name, "meta.update", object_type, object_id, ", ".join(changes), _meta_diff(before, after))
     return _meta_out(object_type, object_id, True)

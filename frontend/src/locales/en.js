@@ -2234,4 +2234,8 @@ export const en = {
   "um": "at",
   "am": "on",
   "Bericht „{n}“ jetzt an {m} Empfänger senden?": "Send report “{n}” to {m} recipients now?",
+  "Änderungsverlauf": "Change history",
+  "Anzeigen": "Show",
+  "Noch keine Änderungen an Feldern aufgezeichnet.": "No field changes recorded yet.",
+  "Massenänderung": "Bulk change",
 }
