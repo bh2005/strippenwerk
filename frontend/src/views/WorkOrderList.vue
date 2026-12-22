@@ -19,6 +19,7 @@
       <select v-model="filterAssigned" :class="inp" class="w-44" @change="load"><option value="">{{ $t('Alle Aufträge') }}</option><option value="me">{{ $t('Mir zugewiesen') }}</option></select>
       <input v-model="filterQ" :class="inp" class="flex-1 min-w-48" :placeholder="$t('Suche Nummer / Titel / Ersteller…')" @keyup.enter="load" />
       <button :class="btnGhost" @click="load">{{ $t('Suchen') }}</button>
+      <SavedFilters view="workorders" :params="savedParams" @apply="applyFilter" />
     </div>
 
     <p v-if="err" class="text-sm text-red-500 dark:text-red-400">{{ err }}</p>
@@ -107,6 +108,7 @@
 import { t } from '../i18n.js'
 import WorkplaceWizard from '../components/WorkplaceWizard.vue'
 import { ref, computed, onMounted } from 'vue'
+import SavedFilters from '../components/SavedFilters.vue'
 import { useRouter } from 'vue-router'
 import OpenPlanBulkDialog from '../components/OpenPlanBulkDialog.vue'
 import { api, errText, hasRole } from '../api.js'
@@ -154,6 +156,8 @@ const router = useRouter()
 
 const form = ref({ title: '', description: '', priority: 'normal', planned_from: '', planned_to: '' })
 
+const savedParams = computed(() => ({ status: filterStatus.value, q: filterQ.value.trim(), assigned: filterAssigned.value }))
+function applyFilter(p) { filterStatus.value = p.status ?? ''; filterQ.value = p.q ?? ''; filterAssigned.value = p.assigned ?? ''; load() }
 async function load() {
   try {
     const params = {}

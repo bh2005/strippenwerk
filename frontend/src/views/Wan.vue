@@ -15,6 +15,7 @@
       <select v-model="fStatus" :class="inp" class="max-w-[11rem]" @change="load"><option value="">{{ $t('alle Status') }}</option><option v-for="s in meta.statuses" :key="s.value" :value="s.value">{{ s.label }}</option></select>
       <select v-model="fSite" :class="inp" class="max-w-[14rem]" @change="load"><option value="">{{ $t('alle Standorte') }}</option><option v-for="s in sites" :key="s.id" :value="s.id">{{ s.code }} · {{ s.name }}</option></select>
       <label class="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300"><input type="checkbox" v-model="expiring" @change="load" />{{ ' ' + $t('Vertrag läuft in 90 Tagen aus') }}</label>
+      <SavedFilters view="wan" :params="savedParams" @apply="applyFilter" />
     </div>
 
     <div :class="card" class="overflow-x-auto">
@@ -115,6 +116,7 @@ import { useRoute, useRouter } from 'vue-router'
 import ModalDialog from '../components/ModalDialog.vue'
 import SidePanel from '../components/SidePanel.vue'
 import ContactsPanel from '../components/ContactsPanel.vue'
+import SavedFilters from '../components/SavedFilters.vue'
 import MetaPanel from '../components/MetaPanel.vue'
 import { api, errText, canWriteMaster, getToken, isGlobal, scopesOf, siteAdminIds } from '../api.js'
 import { inp, lbl, card, btnPrimary, btnGhost, btnDanger, btnLink, th, td } from '../ui.js'
@@ -149,6 +151,8 @@ const details = computed(() => !sel.value ? [] : [
 watch([() => form.value?.site_a_id, () => form.value?.site_b_id], refreshPorts)
 let timer
 const loadSoon = () => { clearTimeout(timer); timer = setTimeout(load, 250) }
+const savedParams = computed(() => ({ q: q.value, status: fStatus.value, site_id: fSite.value, expiring_days: expiring.value ? 90 : '' }))
+function applyFilter(p) { q.value = p.q ?? ''; fStatus.value = p.status ?? ''; fSite.value = p.site_id ?? ''; expiring.value = !!p.expiring_days; load() }
 async function load() {
   error.value = ''
   try {

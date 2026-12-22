@@ -1,6 +1,6 @@
 # Strippenwerk – Ideen und offene Punkte
 
-Stand: 2026-12-22 (Version 0.43.0). Ursprünglich ein Abgleich von [docs/konzept.md](docs/konzept.md) mit dem Code (22.11.2026); die Punkte sind seitdem großteils umgesetzt.
+Stand: 2026-12-22 (Version 0.44.0). Ursprünglich ein Abgleich von [docs/konzept.md](docs/konzept.md) mit dem Code (22.11.2026); die Punkte sind seitdem großteils umgesetzt.
 
 ## Offen
 
@@ -27,7 +27,7 @@ Stand: 2026-12-22 (Version 0.43.0). Ursprünglich ein Abgleich von [docs/konzept
 - **Energie erweitern**
   Leistungsplanung nur nach kVA; Einspeisung/Redundanz mit N-1-Prüfung gibt es seit 0.33.0; offen sind Auslastung je Phase und Sicherungs-Selektivität (die Warnung bei Last über Nennleistung zeigt die Geräteansicht von Trafo/Verteiler/Sicherung seit 0.32.2). Das ausdrückliche „gespeist von“ je Kabel gibt es seit 0.34.0.
 - **Gespeicherte Filter ausweiten, Export-Vorlagen** (aus dem NetBox-Vergleich)
-  Gespeicherte Filter und der Filter nach Tag gibt es seit 0.39.0 für Geräte- und Kabelliste. Offen: dieselben Filter für Energie, OT, Gebäude- und Sicherheitstechnik, Standorte und Aufträge sowie wiederkehrende CSV/PDF-Exporte mit festen Spalten.
+  Gespeicherte Filter gibt es für Geräte, Kabel, Aufträge und WAN-Leitungen; Berichtsvorlagen (CSV/PDF mit festen Spalten, auch Tags und Felder) seit 0.44.0. Offen: dieselben Filter für Energie, OT, Gebäude- und Sicherheitstechnik und Standorte sowie **wiederkehrender Versand per E-Mail** (Zeitplan, Empfänger) und weitere Datenarten (Ports, Racks, Kontakte).
 - **Tags und Felder ausweiten**
   Tags und eigene Felder gibt es seit 0.43.0 für Geräte, Locations/Racks, Kabel, Standorte, WAN-Leitungen und Aufträge, mit Pflichtfeld, Standardwert und der Ansicht „Objekte mit diesem Tag“. Offen: Ports, Tags und Felder in Suche, CSV-Export und NetBox-Import, Pflichtfelder für schon vorhandene Objekte nachträglich erzwingen.
 - **Weitere NetBox-Kandidaten** (siehe [docs/netbox-vergleich.md](docs/netbox-vergleich.md))
@@ -103,3 +103,4 @@ Stand: 2026-12-22 (Version 0.43.0). Ursprünglich ein Abgleich von [docs/konzept
 | Module und Modulschächte: Modulmodelle im Katalog, Einbau erzeugt Ports, Ausbau nur ohne Kabel | 0.41.0 |
 | Kontakte und Rollen an Standort, Location/Rack und WAN-Leitung (Verzeichnis, Rechte je Standort) | 0.42.0 |
 | Tags und Felder auch an Standorten, WAN-Leitungen, Aufträgen; Pflichtfeld, Standardwert, Objekte je Tag | 0.43.0 |
+| Berichtsvorlagen (CSV/PDF, feste Spalten) und gespeicherte Filter für Aufträge und WAN | 0.44.0 |
