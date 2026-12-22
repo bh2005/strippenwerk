@@ -180,6 +180,7 @@
       </div>
     </template>
 
+    <MetaPanel v-if="d?.id" object-type="device" :object-id="d.id" />
     <JournalPanel v-if="d?.id" object-type="device" :object-id="d.id" />
 
     <CableHistoryPanel :open="hist.open" :device-id="d?.id" :port-id="hist.port?.id ?? null" :hostname="d?.hostname || ''" :port-name="hist.port?.name || ''"
@@ -290,6 +291,7 @@
 
 <script setup>
 import JournalPanel from '../components/JournalPanel.vue'
+import MetaPanel from '../components/MetaPanel.vue'
 import { t } from '../i18n.js'
 import { computed, ref, reactive, onMounted, watch } from 'vue'
 import PhoneLine from '../components/PhoneLine.vue'

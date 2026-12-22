@@ -2,6 +2,9 @@
 
 Format: `## <Version> – <Datum>`, darunter je Änderung eine Zeile `- Titel: Beschreibung`. Neueste Version zuerst. Wird in der Verwaltung unter „Releases“ angezeigt.
 
+## 0.38.0 – 2026-12-22
+- Tags und eigene Felder (wie bei NetBox): In der Verwaltung unter „Tags und Felder“ legen Administratoren Schlagwörter mit Farbe und Zusatzfelder an (Text, Zahl, Ja/Nein, Datum, Auswahlliste; je Feld einstellbar, ob es für Geräte, Locations und/oder Kabel gilt). Am Gerät, an der Location und am Kabel erscheint der Block „Tags und Felder“; Tags vergeben und Werte setzen darf, wer am Standort schreiben darf. Felder lassen sich ohne Migration ergänzen. Technischer Name und Feldart eines Feldes sind nachträglich nicht änderbar. API: `/api/tags`, `/api/custom-fields`, `/api/meta/{device|location|cable}/{id}`, `GET /api/tags/{id}/objects` (Migration 0055).
+
 ## 0.37.0 – 2026-12-10
 - LAN als geschützter Bereich: In der Verwaltung lässt sich je Benutzer und API-Zugang „LAN“ abwählen. Ohne LAN bleiben Switches, Router und Firewalls mit Name, Standort, Rack-Position und Stromanschlüssen sichtbar, jeder Port zeigt frei oder belegt; IP-Adressen, Seriennummern, Portkonfiguration und das Ziel der Datenverbindungen sind verborgen, ebenso Glasfaser-Strecken zwischen zwei Patchfeldern (samt ihren Kabelbündeln) – auch in Suche, Pfaden, Kabellisten und Exporten. VLANs, Soll/Ist, Zeitreise, Aufräumen, Routing und die Assistenten stehen dann nicht zur Verfügung. Änderungen an Netzwerkgeräten und ihren Datenverbindungen sind gesperrt, Stromanschlüsse bleiben bearbeitbar. Bestehende Benutzer behalten den Zugriff (Migration 0054).
 - Neuer Gerätetyp „Industrie-Switch (OT)“ für Switches im Schaltschrank: gehört zum Bereich OT, mit generischem Katalogmodell. Vorhandene Switches bei Bedarf auf diesen Typ umstellen.
