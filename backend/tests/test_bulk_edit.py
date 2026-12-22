@@ -201,3 +201,19 @@ def test_undo_rights(client, admin):
     v = login(client, "nurlesen", "Passwort-123")
     assert client.get("/api/bulk/runs", headers=v).status_code == 403
     assert [r["id"] for r in client.get("/api/bulk/runs", headers=admin).json()] == [run]                      # Administrator sieht alle
+
+
+def test_import_result_carries_device_ids_for_bulk_edit(client, admin):
+    devices = [{"hostname": "imp-a", "type": "switch"}, {"hostname": "imp-b", "type": "switch"}]
+    dry = client.post("/api/import/json", headers=admin, json={"devices": devices, "dry_run": True}).json()
+    assert all("device_id" not in i for i in dry["items"])                                          # Trockenlauf: nichts gespeichert, keine IDs
+    real = client.post("/api/import/json", headers=admin, json={"devices": devices, "dry_run": False}).json()
+    ids = [i["device_id"] for i in real["items"]]
+    assert real["applied"] and len(ids) == 2 and all(isinstance(x, int) for x in ids)
+    r = client.post("/api/bulk/devices/apply", headers=admin, json={"ids": ids, "status": "planned", "note": "aus Import"})
+    assert r.status_code == 200 and r.json()["changed"] == 2, r.text
+    assert client.get(f"/api/devices/{ids[0]}", headers=admin).json()["status"] == "planned"
+    again = client.post("/api/import/json", headers=admin, json={"devices": devices, "dry_run": False}).json()          # zweiter Lauf: dieselben IDs
+    assert [i["device_id"] for i in again["items"]] == ids
+    bad = client.post("/api/import/json", headers=admin, json={"devices": [{"hostname": "imp-c", "type": "gibts-nicht"}, {"hostname": "imp-d", "type": "switch"}], "dry_run": False}).json()
+    assert bad["applied"] is False and all("device_id" not in i for i in bad["items"])                  # atomar zurückgerollt: keine IDs

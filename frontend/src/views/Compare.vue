@@ -23,11 +23,18 @@
       <input v-model="q" :class="inp" class="max-w-xs" :placeholder="$t('Gerät/Port filtern …')" />
     </div>
 
+    <div v-if="canWrite && shownDevices.length" class="flex items-center gap-3 text-sm">
+      <button :class="btnLink" @click="pickAll">{{ allPicked ? $t('Auswahl aufheben') : $t('Alle {n} Geräte der Liste auswählen', { n: shownDevices.length }) }}</button>
+      <button v-if="picked.size" :class="btnPrimary" @click="bulkOpen = true">{{ $t('Massenänderung für {n} Geräte …', { n: picked.size }) }}</button>
+      <span class="text-xs text-slate-400">{{ $t('Geräte aus dem Abgleich ankreuzen, z. B. um sie mit einem Tag zu versehen oder den Status zu setzen.') }}</span>
+    </div>
+    <BulkEditDialog v-if="bulkOpen" :ids="[...picked]" @close="bulkOpen = false" @done="bulkDone" />
     <div :class="card" class="overflow-x-auto">
       <table class="w-full text-sm">
-        <thead><tr><th :class="th">{{ $t('Ergebnis') }}</th><th :class="th">{{ $t('Gerät : Port') }}</th><th :class="th">{{ $t('Soll (dokumentiert)') }}</th><th :class="th">{{ $t('Ist (gesehen)') }}</th><th :class="th"></th></tr></thead>
+        <thead><tr><th v-if="canWrite" :class="th" class="w-8"></th><th :class="th">{{ $t('Ergebnis') }}</th><th :class="th">{{ $t('Gerät : Port') }}</th><th :class="th">{{ $t('Soll (dokumentiert)') }}</th><th :class="th">{{ $t('Ist (gesehen)') }}</th><th :class="th"></th></tr></thead>
         <tbody>
           <tr v-for="r in shown" :key="r.device_id + ':' + r.port" class="border-t border-slate-100 dark:border-slate-700 align-top">
+            <td v-if="canWrite" :class="td"><input type="checkbox" :checked="picked.has(r.device_id)" :aria-label="$t('Gerät auswählen')" @change="pick(r.device_id)" /></td>
             <td :class="td"><span class="px-2 py-0.5 rounded-full text-xs font-medium whitespace-nowrap" :class="chipClass(r.status)">{{ $t(r.status_label) }}</span>
               <div v-if="r.status === 'not_seen' && r.missing_since" class="text-[11px] text-slate-500 mt-1 whitespace-nowrap" :title="r.last_ok ? `zuletzt gesehen ${fmtDay(r.last_ok)}` : $t('seit Beginn der Aufzeichnung nicht gesehen')">
                 {{ $t('seit {d}', { d: fmtDay(r.missing_since) }) }}</div></td>
@@ -51,7 +58,7 @@
               <button v-if="r.port_id" :class="btnLink" class="mr-3" :title="$t('Frühere Verbindungen dieses Ports')" @click="hist = { id: r.port_id, name: r.port, hostname: r.device, deviceId: r.device_id }">{{ $t('Historie') }}</button>
               <router-link v-if="r.soll?.label || r.ist[0]?.port_id" class="text-xs text-ks-600 dark:text-ks-400 hover:underline" :to="`/devices/${r.device_id}`">{{ $t('Gerät →') }}</router-link></td>
           </tr>
-          <tr v-if="!shown.length"><td colspan="5" class="px-3 py-6 text-center text-slate-400">
+          <tr v-if="!shown.length"><td :colspan="canWrite ? 6 : 5" class="px-3 py-6 text-center text-slate-400">
             {{ res && !res.devices ? $t('Noch keine Nachbardaten – sie kommen mit dem Checkmk-Import (Verwaltung → Checkmk).') : $t('Keine Einträge für diese Auswahl.') }}</td></tr>
         </tbody>
       </table>
@@ -112,6 +119,7 @@ import CableHistoryPanel from '../components/CableHistoryPanel.vue'
 import PathEditor from '../components/PathEditor.vue'
 import CheckmkActivate from '../components/CheckmkActivate.vue'
 import VlanCompare from '../components/VlanCompare.vue'
+import BulkEditDialog from '../components/BulkEditDialog.vue'
 
 const TABS = [['lldp', 'Verkabelung (LLDP/CDP)'], ['vlan', 'VLANs (Checkmk)']]
 const route = useRoute(), router = useRouter()
@@ -120,6 +128,12 @@ function setTab(k) { tab.value = k; router.replace({ query: k === 'vlan' ? { tab
 
 const res = ref(null), sites = ref([]), fSite = ref(defaultSite() || ''), q = ref(''), error = ref(''), msg = ref(''), busy = ref(null), hist = ref(null), strecke = ref(null), dev = ref(null), cmkOn = ref(false), cmkFolders = ref([]), cmkDefault = ref('/')
 const canWrite = canWriteMaster()
+const picked = ref(new Set()), bulkOpen = ref(false)          // Geräte (IDs) für die Massenänderung
+const shownDevices = computed(() => [...new Set(shown.value.map(r => r.device_id).filter(Boolean))])
+const allPicked = computed(() => shownDevices.value.length > 0 && shownDevices.value.every(d => picked.value.has(d)))
+function pick(id) { const s = new Set(picked.value); s.has(id) ? s.delete(id) : s.add(id); picked.value = s }
+function pickAll() { picked.value = allPicked.value ? new Set() : new Set(shownDevices.value) }
+function bulkDone() { bulkOpen.value = false; picked.value = new Set(); load() }
 const cmkTags = computed(() => sites.value.filter(s => /^LOC\d+$/i.test(s.code)).map(s => ({ code: s.code, name: s.name })))
 const fmtDay = ts => new Date(ts * 1000).toLocaleDateString('de-DE')
 const active = ref(new Set(['mismatch', 'port_mismatch', 'undocumented', 'not_seen', 'unmapped']))

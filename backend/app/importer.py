@@ -228,7 +228,7 @@ def _resolve_location(c: sqlite3.Connection, spec: str, create: bool, site_name:
     return parent
 
 
-def _apply_one(c: sqlite3.Connection, rec: dict, source: str, create_locations: bool, now: float) -> tuple[str, list[str]]:
+def _apply_one(c: sqlite3.Connection, rec: dict, source: str, create_locations: bool, now: float) -> tuple[str, list[str], int]:
     existing = None
     matched_by_ext = False
     if rec["ext_id"]:
@@ -293,7 +293,7 @@ def _apply_one(c: sqlite3.Connection, rec: dict, source: str, create_locations: 
         changes.append(f"Ports: {port_new} neu, {port_upd} geändert")
         if outcome == "unchanged":
             outcome = "updated"
-    return outcome, changes
+    return outcome, changes, did
 
 
 def run(records: list[dict], source: str, actor: str = "", dry_run: bool = False, atomic: bool = True,
@@ -327,10 +327,10 @@ def run(records: list[dict], source: str, actor: str = "", dry_run: bool = False
                         continue
                     try:
                         c.execute("SAVEPOINT rec")
-                        outcome, changes = _apply_one(c, n, source, create_locations, started)
+                        outcome, changes, did = _apply_one(c, n, source, create_locations, started)
                         c.execute("RELEASE rec")
                         stats[outcome] += 1
-                        items.append({"row": i, "hostname": n["hostname"], "outcome": outcome, "changes": changes})
+                        items.append({"row": i, "hostname": n["hostname"], "outcome": outcome, "changes": changes, "device_id": did})
                     except (ValueError, sqlite3.IntegrityError) as e:
                         c.execute("ROLLBACK TO rec"); c.execute("RELEASE rec")
                         stats["errors"] += 1
@@ -354,6 +354,9 @@ def run(records: list[dict], source: str, actor: str = "", dry_run: bool = False
     import json as _json
     run_id = db.execute("INSERT INTO import_runs(source, started_at, finished_at, dry_run, actor, stats, log) VALUES (?,?,?,?,?,?,?)",
                         (source, started, time.time(), 1 if dry_run else 0, actor, _json.dumps({**stats, "applied": applied}), log))
+    if not applied:                                           # nichts gespeichert: die IDs gibt es nicht
+        for it in items:
+            it.pop("device_id", None)
     out = {"run_id": run_id, "dry_run": dry_run, "applied": applied, "atomic": atomic, "stats": stats,
            "items": items[:MAX_ITEMS_IN_RESULT], "truncated": len(items) > MAX_ITEMS_IN_RESULT}
     if extra is not None:

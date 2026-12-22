@@ -127,6 +127,12 @@
           {{ result.applied ? $t('gespeichert') : $t('nichts gespeichert') }}</span>
         <span class="text-sm text-slate-500">{{ $t('{a} neu · {b} geändert · {c} gleich', { a: result.stats.created, b: result.stats.updated, c: result.stats.unchanged }) }} · {{ $t('{n} Fehler', { n: result.stats.errors }) }}</span>
       </div>
+      <div v-if="result.applied && bulkIds.length" class="flex items-center gap-2 flex-wrap text-sm">
+        <select v-model="bulkScope" :class="inp" class="!w-auto"><option value="created">{{ $t('nur neu angelegte Geräte') }}</option><option value="changed">{{ $t('neu angelegte und geänderte Geräte') }}</option><option value="all">{{ $t('alle Geräte der Datei') }}</option></select>
+        <button :class="btnPrimary" :disabled="!bulkIds.length" @click="bulkOpen = true">{{ $t('Massenänderung für {n} Geräte …', { n: bulkIds.length }) }}</button>
+        <span class="text-xs text-slate-400">{{ $t('z. B. Location, Status oder Tags für die Geräte dieses Imports setzen – mit Vorschau und Rückgängig.') }}</span>
+      </div>
+      <BulkEditDialog v-if="bulkOpen" :ids="bulkIds" @close="bulkOpen = false" @done="bulkOpen = false" />
       <p v-if="!result.dry_run && !result.applied && result.stats.errors" class="text-sm text-amber-600 dark:text-amber-400">{{ $t('Wegen der Fehler wurde nichts gespeichert (atomar).') }}</p>
       <div class="overflow-x-auto max-h-96 overflow-y-auto"><table class="w-full text-xs">
         <thead><tr><th :class="th">{{ $t('Zeile') }}</th><th :class="th">{{ $t('Hostname') }}</th><th :class="th">{{ $t('Ergebnis') }}</th><th :class="th">{{ $t('Hinweis') }}</th></tr></thead>
@@ -149,7 +155,8 @@
 
 <script setup>
 import { t } from '../i18n.js'
-import { ref, reactive, watch, onMounted } from 'vue'
+import { ref, reactive, watch, onMounted, computed } from 'vue'
+import BulkEditDialog from '../components/BulkEditDialog.vue'
 import HelpHint from '../components/HelpHint.vue'
 import { helpContext } from '../content/helpContext.js'
 import { api, errText } from '../api.js'
@@ -163,6 +170,12 @@ const jsonText = ref(''), example = ref({})
 const nb = reactive({ files: [], typeMap: '', siteMap: '' })
 const nbKind = { devices: t('Geräte'), racks: t('Racks'), device_types: t('Gerätetypen'), interfaces: t('Interfaces'), front_ports: t('Front-Ports'), rear_ports: t('Rear-Ports'), cables: t('Kabel') }
 const result = ref(null), error = ref(''), busy = ref(false), runs = ref([])
+const bulkOpen = ref(false), bulkScope = ref('created')
+/** Geräte des Imports für die Massenänderung (nur bei gespeichertem Ergebnis; Zeilen ohne Gerät fehlen) */
+const bulkIds = computed(() => {
+  const want = { created: ['created'], changed: ['created', 'updated'], all: ['created', 'updated', 'unchanged'] }[bulkScope.value]
+  return [...new Set((result.value?.items || []).filter(i => i.device_id && want.includes(i.outcome)).map(i => i.device_id))]
+})
 const outcomeLabel = { created: t('neu'), updated: t('geändert'), unchanged: t('gleich'), error: t('Fehler') }
 
 watch(tab, t => { helpContext.value = t === 'runs' ? '' : t; result.value = null; error.value = ''; if (t === 'runs') loadRuns() }, { immediate: true })

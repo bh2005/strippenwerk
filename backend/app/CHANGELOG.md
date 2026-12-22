@@ -2,6 +2,9 @@
 
 Format: `## <Version> – <Datum>`, darunter je Änderung eine Zeile `- Titel: Beschreibung`. Neueste Version zuerst. Wird in der Verwaltung unter „Releases“ angezeigt.
 
+## 0.52.0 – 2026-12-22
+- Massenänderung aus Import und Soll/Ist: Nach einem gespeicherten Import (CSV, JSON, NetBox, Checkmk) öffnet „Massenänderung für n Geräte“ die vorhandene Massenänderung für die neu angelegten, die neu angelegten und geänderten oder alle Geräte der Datei – mit Vorschau und Rückgängig. Im Soll/Ist-Abgleich lassen sich Geräte ankreuzen (oder alle der Liste) und gesammelt ändern, z. B. mit einem Tag versehen. Die Importergebnisse enthalten dafür die `device_id` je Zeile (nur bei gespeichertem Import).
+
 ## 0.51.0 – 2026-12-22
 - Request-ID und Change-Log für Löschungen: Jeder API-Aufruf bekommt eine Aktion-ID (Antwort-Header `X-Request-ID`); alle Audit-Einträge einer Aktion – z. B. eine Massenänderung über viele Geräte – tragen sie und lassen sich im Audit-Log mit einem Klick zusammen anzeigen. Löschungen von Standorten, Locations, Geräten (mit Zahl der Ports und Kabel), Ports, WAN-Leitungen, Kontakten, Tags, Feldern und Aufträgen halten die zuletzt gespeicherten Werte fest; Änderungen und Statuswechsel von Patchaufträgen stehen mit Vorher/Nachher im Change-Log. Kabel-Entfernungen stehen weiterhin in der Verbindungs-Historie.
 

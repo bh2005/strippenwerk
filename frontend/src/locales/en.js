@@ -2255,4 +2255,12 @@ export const en = {
   "Aktion-ID": "Action ID",
   "Alle Einträge einer Aktion tragen dieselbe ID – Klick zeigt sie zusammen": "All entries of one action share the same ID – click to show them together",
   "Alle Einträge dieser Aktion zeigen": "Show all entries of this action",
+  "nur neu angelegte Geräte": "newly created devices only",
+  "neu angelegte und geänderte Geräte": "newly created and changed devices",
+  "alle Geräte der Datei": "all devices of the file",
+  "Massenänderung für {n} Geräte …": "Bulk change for {n} devices …",
+  "z. B. Location, Status oder Tags für die Geräte dieses Imports setzen – mit Vorschau und Rückgängig.": "e.g. set location, status or tags for the devices of this import – with preview and undo.",
+  "Alle {n} Geräte der Liste auswählen": "Select all {n} devices in the list",
+  "Geräte aus dem Abgleich ankreuzen, z. B. um sie mit einem Tag zu versehen oder den Status zu setzen.": "Tick devices from the comparison, e.g. to tag them or set their status.",
+  "Gerät auswählen": "Select device",
 }
