@@ -81,6 +81,7 @@ class DeviceIn(BaseModel):
     rated_kva: Optional[float] = Field(default=None, ge=0, le=1000000)   # Energie: Nennleistung (Kapazität) in kVA – beim Update nur geändert, wenn mitgesendet
     load_kva: Optional[float] = Field(default=None, ge=0, le=1000000)    # Energie: geplante Last in kVA – beim Update nur geändert, wenn mitgesendet
     poe_budget_w: Optional[float] = Field(default=None, ge=0, le=100000)  # Switch: PoE-Budget in Watt – beim Update nur geändert, wenn mitgesendet
+    power_w: Optional[float] = Field(default=None, ge=0, le=1000000)      # Leistungsaufnahme in Watt (Rack-Last) – beim Update nur geändert, wenn gesendet
     poe_draw_w: Optional[float] = Field(default=None, ge=0, le=1000)      # Verbraucher: PoE-Leistungsaufnahme in Watt – beim Update nur geändert, wenn mitgesendet
 
 
