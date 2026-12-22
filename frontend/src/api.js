@@ -217,6 +217,7 @@ export const api = {
   contactRoles:     () => get('/api/contacts/roles'),
   contactOverview:  params => get('/api/contact-overview', params),
   devicePoe:        id => get(`/api/devices/${id}/poe`),
+  deviceCmkLive:    id => get(`/api/devices/${id}/cmk-live`),
   poeOverview:      params => get('/api/poe/overview', params),
   contactLinks:     (type, id) => get(`/api/contact-links/${type}/${id}`),
   addContactLink:   (type, id, b) => post(`/api/contact-links/${type}/${id}`, b),

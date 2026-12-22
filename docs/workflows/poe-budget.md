@@ -11,7 +11,11 @@ und zeigt dazu den **aktuellen Verbrauch aus Checkmk**.
 4. **Checkmk:** Die Anbindung unter Verwaltung → Checkmk muss eingerichtet sein; der Hostname des Switches ist derselbe wie in Checkmk. Strippenwerk liest die Services
    `POE1 consumption`, `POE2 consumption` … (Ausgabe `POE usage (9W/740W)`).
 
-## Was die Geräteseite zeigt
+## Checkmk live (Spalte rechts)
+
+Neben den Stammdaten zeigt die Geräteseite die Spalte **Checkmk live**: den aktuellen **Host-Status** (UP, DOWN, UNREACHABLE mit Ausgabe und letzter Prüfung), den **PoE-Verbrauch** und die **Netzteil-/Strom-Services** des Hosts (Services mit „Power Supply“, „PSU“, „Netzteil“). Sie erscheint für jedes Gerät mit LAN-Freigabe; ist Checkmk nicht erreichbar oder der Host dort unbekannt, steht ein Hinweis da.
+
+## Was das PoE-Panel zeigt
 
 Block **PoE-Budget** auf der Seite eines Switches (nur mit LAN-Freigabe):
 

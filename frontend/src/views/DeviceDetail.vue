@@ -1,5 +1,5 @@
 <template>
-  <div class="max-w-6xl space-y-4">
+  <div class="max-w-[100rem] space-y-4">
     <router-link to="/devices" class="text-xs text-ks-600 dark:text-ks-400 hover:underline">{{ $t('← Alle Geräte') }}</router-link>
     <p v-if="error" class="text-sm text-red-500 dark:text-red-400">{{ error }}</p>
 
@@ -23,6 +23,7 @@
           ? $t('Überlast: geplante Last {p} kVA übersteigt die Nennleistung {r} kVA ({pct} %).', { p: powerWarn.planned_kva, r: powerWarn.rated_kva, pct: powerWarn.used_pct })
           : $t('Wenig Reserve: geplante Last {p} kVA von {r} kVA ({pct} %), frei {f} kVA.', { p: powerWarn.planned_kva, r: powerWarn.rated_kva, pct: powerWarn.used_pct, f: powerWarn.free_kva }) }}</p>
 
+      <div class="grid xl:grid-cols-[minmax(0,1fr)_22rem] gap-4 items-start">
       <div :class="card" class="p-4">
         <h2 class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-3">{{ $t('Stammdaten') }}</h2>
         <p v-if="msg" class="text-sm mb-2" :class="msgErr ? 'text-red-500' : 'text-green-600 dark:text-green-400'">{{ msg }}</p>
@@ -60,6 +61,8 @@
           <div class="md:col-span-3"><label :class="lbl">{{ $t('Notiz') }}</label><input v-model="form.note" :class="inp" :disabled="!canWrite" /></div>
         </div>
         <div v-if="canWrite" class="mt-3 text-right"><button :class="btnPrimary" @click="save">{{ $t('Speichern') }}</button></div>
+      </div>
+      <CmkLivePanel v-if="d.id > 0 && canSee('lan')" :device-id="d.id" :key="'cmk' + d.id + '-' + poeReload" />
       </div>
 
       <div v-if="d.cluster_id || d.nodes.length || canWrite" :class="card" class="p-4">
@@ -304,6 +307,7 @@ import JournalPanel from '../components/JournalPanel.vue'
 import MetaPanel from '../components/MetaPanel.vue'
 import ChangeLogPanel from '../components/ChangeLogPanel.vue'
 import PoePanel from '../components/PoePanel.vue'
+import CmkLivePanel from '../components/CmkLivePanel.vue'
 import ModulesPanel from '../components/ModulesPanel.vue'
 import { t } from '../i18n.js'
 import { computed, ref, reactive, onMounted, watch } from 'vue'

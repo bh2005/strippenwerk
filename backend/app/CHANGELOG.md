@@ -2,6 +2,9 @@
 
 Format: `## <Version> – <Datum>`, darunter je Änderung eine Zeile `- Titel: Beschreibung`. Neueste Version zuerst. Wird in der Verwaltung unter „Releases“ angezeigt.
 
+## 0.54.0 – 2026-12-22
+- Checkmk live neben den Stammdaten: Die Geräteseite zeigt rechts eine Spalte mit dem aktuellen Host-Status aus Checkmk (UP/DOWN/UNREACHABLE mit Ausgabe und letzter Prüfung), dem PoE-Verbrauch und den Netzteil-/Strom-Services des Hosts. Das PoE-Budget-Panel darunter behält die Planung (Budget, Summe, Worst-Case, Verbraucher).
+
 ## 0.53.0 – 2026-12-22
 - PoE-Budget je Switch: Die Geräteseite eines Switches zeigt den aktuellen PoE-Verbrauch aus Checkmk (Services „POE n consumption“, Balken mit Watt und Prozent), die Summe der angeschlossenen Verbraucher gegen das Budget, den freien Rest und einen Worst-Case nach Port-Klassen (af 15,4 W, at 30 W, bt 60 W). Verbraucher sind die Endgeräte hinter den PoE-Ports, auch über Patchfelder und Dosen hinweg; ihre PoE-Aufnahme trägt man am Gerät ein. Das Budget kommt aus dem Feld „PoE-Budget (W)“ oder, wenn leer, aus Checkmk. Warnung ab 80 %, Überschreitung und „nur im Worst-Case zu knapp“ werden markiert; die Kapazitätsseite führt eine Tabelle der Switches.
 
