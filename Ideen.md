@@ -1,6 +1,6 @@
 # Strippenwerk – Ideen und offene Punkte
 
-Stand: 2026-12-22 (Version 0.53.0). Ursprünglich ein Abgleich von [docs/konzept.md](docs/konzept.md) mit dem Code (22.11.2026); die Punkte sind seitdem großteils umgesetzt.
+Stand: 2026-12-22 (Version 0.54.0). Ursprünglich ein Abgleich von [docs/konzept.md](docs/konzept.md) mit dem Code (22.11.2026); die Punkte sind seitdem großteils umgesetzt.
 
 ## Offen
 
@@ -107,6 +107,7 @@ Stand: 2026-12-22 (Version 0.53.0). Ursprünglich ein Abgleich von [docs/konzept
 | Berichte per E-Mail: Zeitplan (täglich/wöchentlich/monatlich), Empfänger, „Jetzt mailen“ | 0.47.0 |
 | Gespeicherte Filter für Energie, OT, Gebäude- und Sicherheitstechnik | 0.48.0 |
 | PoE-Budget je Switch mit aktuellem Verbrauch aus Checkmk | 0.53.0 |
+| Spalte „Checkmk live“ an der Geräteseite (Host-Status, PoE, Netzteil) | 0.54.0 |
 | Massenänderung aus Import-Ergebnis und Soll/Ist-Abgleich | 0.52.0 |
 | Request-ID je Aktion, Change-Log für Löschungen und Patchaufträge | 0.51.0 |
 | Seite „Ansprechpartner“: Verantwortliche und Kontakte mit Filtern, CSV | 0.50.0 |

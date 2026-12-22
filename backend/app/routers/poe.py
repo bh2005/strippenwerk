@@ -21,6 +21,18 @@ def device_poe(did: int, me: Principal = Depends(current_principal)):
     return poe.plan(did)
 
 
+@router.get("/devices/{did}/cmk-live")
+def device_cmk_live(did: int, me: Principal = Depends(current_principal)):
+    """Host-Status, PoE-Verbrauch und Netzteil-Services eines Geräts aus Checkmk (nur Anzeige, nie ein Fehler wegen Checkmk)."""
+    d = db.row("SELECT d.id, d.hostname, l.site_id FROM devices d LEFT JOIN locations l ON l.id = d.location_id WHERE d.id = ?", (did,))
+    if not d:
+        raise HTTPException(404, "Gerät nicht gefunden")
+    access.require_read(me, d["site_id"], "Gerät")
+    res = poe.cmk_live(d["hostname"])
+    res["poe"] = poe.live_for(d["hostname"]) if res.get("available") else {"available": False, "services": []}
+    return res
+
+
 @router.get("/poe/overview")
 def overview(site_id: Optional[int] = None, only_risky: bool = False, me: Principal = Depends(current_principal)):
     """Alle Geräte mit PoE (Budget gesetzt, PoE-Ports oder Checkmk-PoE-Service), sortiert nach Auslastung; ``only_risky``: nur Warnung/Überlast/Risiko."""

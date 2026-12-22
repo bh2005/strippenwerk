@@ -122,3 +122,44 @@ def status(budget: Optional[float], planned: float, worst: float) -> str:
     if planned >= budget * WARN_AT:
         return "warn"
     return "risk" if worst > budget else "ok"
+
+
+# ---- Checkmk-Live für die Geräteseite: Host-Status und Netzteil-Services -------------------------------------------------------------
+
+_POWER = re.compile(r"(power supply|psu|netzteil|power consumption|power usage)", re.I)
+HOST_STATES = {0: "UP", 1: "DOWN", 2: "UNREACHABLE"}
+_host_cache: dict = {}                                           # (URL, User, Host) -> (Zeit, Ergebnis)
+HOST_TTL = 30
+
+
+def cmk_live(hostname: str) -> dict:
+    """Aktueller Host-Status und Netzteil-/Strom-Services eines Hosts aus Checkmk. Fehler und fehlende Anbindung ergeben ``available: False``."""
+    try:
+        cfg = checkmk_api.configured()
+        key = (cfg["api_url"], cfg["user"], hostname.lower())
+        hit = _host_cache.get(key)
+        if hit and time.monotonic() - hit[0] < HOST_TTL:
+            return hit[1]
+        q = urllib.parse.quote(json.dumps({"op": "=", "left": "name", "right": hostname}))
+        st, js = checkmk_api.request(cfg, "GET", f"/domain-types/host/collections/all?columns=name&columns=state&columns=plugin_output&columns=last_check&query={q}", timeout=15)
+        if st != 200:
+            raise checkmk_api._fail(st, js)
+        hosts = (js or {}).get("value", [])
+        if not hosts:
+            res = {"available": True, "known": False, "host": None, "power": []}
+        else:
+            e = hosts[0].get("extensions", {})
+            sq = urllib.parse.quote(json.dumps({"op": "and", "expr": [{"op": "=", "left": "host_name", "right": hostname},
+                                                                     {"op": "~~", "left": "description", "right": "power supply|psu|netzteil|power consumption|power usage"}]}))
+            st2, js2 = checkmk_api.request(cfg, "GET", f"/domain-types/service/collections/all?columns=description&columns=state&columns=plugin_output&query={sq}", timeout=15)
+            power = []
+            for x in ((js2 or {}).get("value", []) if st2 == 200 else []):
+                s = x.get("extensions", {})
+                if _POWER.search(str(s.get("description") or "")):
+                    power.append({"name": s.get("description"), "state": s.get("state"), "output": str(s.get("plugin_output") or "")})
+            res = {"available": True, "known": True, "power": power,
+                   "host": {"state": e.get("state"), "text": HOST_STATES.get(e.get("state"), "?"), "output": str(e.get("plugin_output") or ""), "last_check": e.get("last_check")}}
+        _host_cache[key] = (time.monotonic(), res)
+        return res
+    except Exception as ex:                                      # HTTPException (nicht eingerichtet/erreichbar) u. Ä.
+        return {"available": False, "reason": str(getattr(ex, "detail", ex)), "host": None, "power": []}

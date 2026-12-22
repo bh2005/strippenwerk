@@ -85,3 +85,26 @@ def test_poe_requires_read_rights_and_lan(client, admin):
     assert client.get(f"/api/devices/{sw}/poe", headers=h).status_code in (403, 404)               # fremder Standort
     assert client.get("/api/devices/99999/poe", headers=admin).status_code == 404
     assert client.get("/api/poe/overview", headers=h).json() == []                                 # nur sichtbare Standorte
+
+
+def test_cmk_live_host_status_and_power(client, admin, monkeypatch):
+    """Host-Status und Netzteil-Services kommen aus Checkmk; ohne Anbindung bleibt die Seite nutzbar."""
+    site, dev, port, cable = _lab(client, admin)
+    sw = dev("live-sw", "switch")
+    r = client.get(f"/api/devices/{sw}/cmk-live", headers=admin).json()
+    assert r["available"] is False and r["host"] is None and r["poe"]["available"] is False
+
+    def fake(cfg, method, path, body=None, headers=None, timeout=15):
+        if "/host/" in path:
+            return 200, {"value": [{"extensions": {"name": "live-sw", "state": 1, "plugin_output": "CRIT - nicht erreichbar", "last_check": 1}}]}
+        return 200, {"value": [{"extensions": {"description": "Power Supply 1", "state": 0, "plugin_output": "OK"}},
+                               {"extensions": {"description": "Fan Summary", "state": 0, "plugin_output": "ok"}}]}
+    poe._host_cache.clear()
+    monkeypatch.setattr(poe.checkmk_api, "configured", lambda: {"api_url": "http://x", "user": "u", "secret": "s"})
+    monkeypatch.setattr(poe.checkmk_api, "request", fake)
+    monkeypatch.setattr(poe, "live_all", lambda: {"live-sw": [{"name": "POE1 consumption", "state": 0, "output": "", "used_w": 9.0, "budget_w": 740.0, "pct": 1.2}]})
+    r = client.get(f"/api/devices/{sw}/cmk-live", headers=admin).json()
+    assert r["available"] and r["known"] and r["host"]["text"] == "DOWN"
+    assert [p["name"] for p in r["power"]] == ["Power Supply 1"]
+    assert r["poe"]["used_w"] == 9.0
+    assert client.get("/api/devices/99999/cmk-live", headers=admin).status_code == 404

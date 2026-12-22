@@ -5,18 +5,6 @@
       <span class="text-[11px] px-2 py-0.5 rounded-full" :class="badge.cls">{{ $t(badge.text) }}</span>
     </div>
 
-    <!-- aktueller Verbrauch aus Checkmk -->
-    <div v-if="data.live.available && data.live.services.length" class="space-y-1.5">
-      <div class="text-xs text-slate-500">{{ $t('Aktueller Verbrauch (Checkmk)') }}</div>
-      <div v-for="s in data.live.services" :key="s.name" class="space-y-0.5">
-        <div class="flex items-center justify-between text-xs"><span class="font-mono">{{ s.name.replace(' consumption', '') }}</span>
-          <span>{{ s.used_w != null ? `${fmt(s.used_w)} W / ${fmt(s.budget_w)} W` : s.output }}<template v-if="s.pct != null"> · {{ fmt(s.pct) }} %</template></span></div>
-        <div v-if="s.pct != null" class="h-2 rounded bg-slate-100 dark:bg-slate-700 overflow-hidden"><div class="h-full" :class="bar(s.pct)" :style="{ width: Math.min(100, s.pct) + '%' }"></div></div>
-      </div>
-    </div>
-    <p v-else-if="!data.live.available" class="text-xs text-slate-400">{{ $t('Aktueller Verbrauch nicht verfügbar:') }} {{ data.live.reason }}</p>
-    <p v-else class="text-xs text-slate-400">{{ $t('In Checkmk gibt es keinen PoE-Service („POE n consumption“) für dieses Gerät.') }}</p>
-
     <!-- Planung: Summe der Verbraucher gegen das Budget -->
     <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
       <div><div class="text-xs text-slate-500">{{ $t('Budget') }}</div><div class="font-semibold">{{ data.budget_w ? fmt(data.budget_w) + ' W' : '–' }}</div>

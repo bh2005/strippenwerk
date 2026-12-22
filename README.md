@@ -7,7 +7,7 @@ Anlagennetz, WAN und Telefonie. Schlank gebaut (ein Container: FastAPI + SQLite,
 Der **Soll/Ist-Abgleich** (LLDP/CDP aus Checkmk) prüft, ob die dokumentierte Verbindung wirklich so steckt. Eine feste Schnittstelle zu
 [OpenPlan](https://github.com/bh2005/openplan) verbindet Patchaufträge mit der Projektplanung.
 
-> **Stand:** Version 0.52.0, 498 Backend-Tests. Etappen 1–3 des [Konzepts](docs/konzept.md) sind umgesetzt, dazu große Teile von Etappe 4.
+> **Stand:** Version 0.54.0, 499 Backend-Tests. Etappen 1–3 des [Konzepts](docs/konzept.md) sind umgesetzt, dazu große Teile von Etappe 4.
 > Änderungen je Version: `backend/app/CHANGELOG.md` (auch in der Verwaltung unter „Releases“). Offene Ideen: [Ideen.md](Ideen.md).
 
 ## Funktionen

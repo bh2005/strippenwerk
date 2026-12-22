@@ -2288,4 +2288,12 @@ export const en = {
   "PoE-Aufnahme (W)": "PoE draw (W)",
   "PoE-Budget je Switch": "PoE budget per switch",
   "Aktuell (Checkmk)": "Current (Checkmk)",
+  "Checkmk live": "Checkmk live",
+  "Checkmk nicht verfügbar:": "Checkmk not available:",
+  "Der Host ist in Checkmk nicht bekannt.": "The host is not known in Checkmk.",
+  "Host-Status": "Host status",
+  "letzte Prüfung": "last check",
+  "PoE-Verbrauch": "PoE consumption",
+  "Netzteil / Strom": "Power supply / power",
+  "Keine PoE- oder Netzteil-Services in Checkmk.": "No PoE or power supply services in Checkmk.",
 }
