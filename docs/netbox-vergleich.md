@@ -10,7 +10,7 @@ Stand 2026-12-22 (Strippenwerk 0.46.0). Erstellt am 2026-12-08 aus der NetBox-Fe
 - WAN-Leitungen/Provider (≈ Circuits), SIP-Trunks, VLAN-Katalog, Webhooks, API-Zugänge, AD/LDAP, Audit-Log
 - Kabelbündel (0.27.0) ≈ NetBox Cable Bundles; Port- und HE-Reservierungen ≈ Rack Reservations
 - **Stacks / Virtual Chassis** ≈ Cluster (0.24.0): Mitglieder mit Rolle an einem Cluster
-- **Export-Vorlagen** (0.44.0) ≈ NetBox Export Templates: Berichtsvorlagen mit Datenart, Filter, festen Spalten (auch Tags und Felder), CSV oder PDF, persönlich oder für alle
+- **Export-Vorlagen** (0.44.0) ≈ NetBox Export Templates: Berichtsvorlagen mit Datenart, Filter, festen Spalten (auch Tags und Felder), CSV oder PDF, persönlich oder für alle; seit 0.47.0 mit zeitgesteuertem E-Mail-Versand (täglich/wöchentlich/monatlich)
 - **Kontakte/Rollen** (0.42.0) ≈ NetBox Contacts: Verzeichnis mit Rollen an Standort, Location/Rack und WAN-Leitung (Geräte und Kabel noch nicht)
 - **Module** (0.41.0) ≈ NetBox Module/Modulschächte: Steckmodule, Linecards, Netzteile in Schächten, Ports aus der Vorlage, Ausbau nur ohne Kabel (Schacht-Definitionen am Gerätemodell fehlen noch)
 - **Journal** (0.28.0) ≈ NetBox Journal: Einträge an Geräten und Standorten, per API auch an Kabeln, Zähler in der Kabelliste
@@ -26,7 +26,6 @@ Stand 2026-12-22 (Strippenwerk 0.46.0). Erstellt am 2026-12-08 aus der NetBox-Fe
 ## Passt gut zu Strippenwerk (Kandidaten, noch offen)
 | Funktion in NetBox | Nutzen bei uns | Aufwand |
 |---|---|---|
-| **Export-Vorlagen: Versand** | Berichtsvorlagen laufen nur auf Klick; wiederkehrender Versand per E-Mail (Zeitplan, Empfänger) fehlt | klein |
 | **Halbe HE** (Position 2.5) | Einbauten mit ½ HE | klein |
 | **Change-Log mit Vorher/Nachher** + Request-UUID | Audit-Log feiner; Gruppierung einer Aktion | klein–mittel |
 
@@ -35,6 +34,6 @@ IPAM (Prefixes/IPs/VRF), Virtualisierung, Config-Contexts/Jinja-Templates, Data 
 
 ## Empfehlung Reihenfolge
 Journal, Stromversorgung, Tags und Custom Fields, gespeicherte Filter sowie Bulk-Edit sind erledigt. Weiter mit:
-1. Change-Log mit Vorher/Nachher 2. Versand der Berichtsvorlagen per E-Mail
+1. Change-Log mit Vorher/Nachher
 
 Weitere offene Punkte stehen in [../Ideen.md](../Ideen.md).

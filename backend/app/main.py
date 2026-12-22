@@ -9,7 +9,7 @@ from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import RedirectResponse
 
-from . import access, acme_client, auth, db, backup, livechange, notifications, releases
+from . import access, acme_client, auth, db, backup, livechange, notifications, releases, report_schedule
 from .config import settings
 from .routers import live as live_router, accounts, backups, catalog, clusters, cleanup as cleanup_router, compare, documents, history, imports, labels, numbers, portreservations, rackreservations, bundles, journal, meta, saved_filters, bulk, modules, contacts, reports as reports_router, energy, ot, building, security, routing as routing_router, stations, vlans, masterdata, notify, openplan, overview, patchlists, releases as releases_router, search, serverconfig, siptrunks, wan, wizards, workorders
 from .static import find_static_dir, register_static
@@ -142,6 +142,7 @@ async def startup() -> None:
                        settings.admin_username, generated)
     # Sync-Routen laufen in einem Thread-Pool; die Obergrenze verhindert, dass viele parallele Anfragen eine kleine VM überlasten.
     notifications.start_background()          # tägliche Erinnerungen (Reservierungen laufen ab)
+    report_schedule.start_background()        # wiederkehrender Berichtsversand per E-Mail
     backup.start_background()                # tägliche automatische Sicherung (Einstellung in der Verwaltung)
     acme_client.start_background()           # prüft regelmäßig, ob das Server-Zertifikat erneuert werden muss
     anyio.to_thread.current_default_thread_limiter().total_tokens = 8
