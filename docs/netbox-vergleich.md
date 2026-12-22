@@ -1,6 +1,6 @@
 # Strippenwerk und NetBox – was passt zu uns?
 
-Stand 2026-12-22 (Strippenwerk 0.41.0). Erstellt am 2026-12-08 aus der NetBox-Feature-Doku (v4.7), seitdem fortgeschrieben. Strippenwerk bleibt ein Werkzeug für **Patchplanung und Soll/Ist der Verkabelung**, kein IPAM/DCIM-Ersatz.
+Stand 2026-12-22 (Strippenwerk 0.42.0). Erstellt am 2026-12-08 aus der NetBox-Feature-Doku (v4.7), seitdem fortgeschrieben. Strippenwerk bleibt ein Werkzeug für **Patchplanung und Soll/Ist der Verkabelung**, kein IPAM/DCIM-Ersatz.
 
 ## Schon vorhanden (gleichwertig oder besser)
 - Standorte → Gebäude → Räume → Racks, Rack-Ansicht mit HE und Einbauseite, Rack-Kapazität
@@ -10,6 +10,7 @@ Stand 2026-12-22 (Strippenwerk 0.41.0). Erstellt am 2026-12-08 aus der NetBox-Fe
 - WAN-Leitungen/Provider (≈ Circuits), SIP-Trunks, VLAN-Katalog, Webhooks, API-Zugänge, AD/LDAP, Audit-Log
 - Kabelbündel (0.27.0) ≈ NetBox Cable Bundles; Port- und HE-Reservierungen ≈ Rack Reservations
 - **Stacks / Virtual Chassis** ≈ Cluster (0.24.0): Mitglieder mit Rolle an einem Cluster
+- **Kontakte/Rollen** (0.42.0) ≈ NetBox Contacts: Verzeichnis mit Rollen an Standort, Location/Rack und WAN-Leitung (Geräte und Kabel noch nicht)
 - **Module** (0.41.0) ≈ NetBox Module/Modulschächte: Steckmodule, Linecards, Netzteile in Schächten, Ports aus der Vorlage, Ausbau nur ohne Kabel (Schacht-Definitionen am Gerätemodell fehlen noch)
 - **Journal** (0.28.0) ≈ NetBox Journal: Einträge an Geräten und Standorten, per API auch an Kabeln, Zähler in der Kabelliste
 - **Stromversorgung** (0.29.0 bis 0.34.0, Bereich Energie) ≈ NetBox Power: kVA-Leistungsplanung, Einspeisung und Redundanz mit N-1-Prüfung, ausdrückliche Speiserichtung je Kabel, Warnung bei Überlast. Anders aufgebaut als in NetBox, ohne Power Panels, Feeds und Outlets: Die Kette Trafo → Verteiler → Sicherung ergibt sich aus den Kabeln.
@@ -24,7 +25,6 @@ Stand 2026-12-22 (Strippenwerk 0.41.0). Erstellt am 2026-12-08 aus der NetBox-Fe
 ## Passt gut zu Strippenwerk (Kandidaten, noch offen)
 | Funktion in NetBox | Nutzen bei uns | Aufwand |
 |---|---|---|
-| **Kontakte/Rollen** an Standort, Rack, WAN | Ansprechpartner je Objekt (bei WAN und Telefonie vorhanden, sonst nicht) | klein |
 | **Export-Vorlagen** | wiederkehrende CSV/PDF-Exporte mit festen Spalten (CSV-Export der Listen ist da) | klein |
 | **Halbe HE** (Position 2.5) | Einbauten mit ½ HE | klein |
 | **Change-Log mit Vorher/Nachher** + Request-UUID | Audit-Log feiner; Gruppierung einer Aktion | klein–mittel |

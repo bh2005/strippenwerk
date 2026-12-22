@@ -2,6 +2,9 @@
 
 Format: `## <Version> – <Datum>`, darunter je Änderung eine Zeile `- Titel: Beschreibung`. Neueste Version zuerst. Wird in der Verwaltung unter „Releases“ angezeigt.
 
+## 0.42.0 – 2026-12-22
+- Kontakte und Rollen: Ansprechpartner werden einmal im Verzeichnis gepflegt (Verwaltung → Kontakte) und mit frei wählbarer Rolle an Standort, Location/Rack und WAN-Leitung gehängt (Block „Kontakte“, auch direkt neu anlegbar). Lesen darf, wer das Objekt sehen darf; zuordnen, wer dort schreiben darf; Löschen im Verzeichnis nur global. Inaktive Kontakte lassen sich nicht neu zuordnen.
+
 ## 0.41.0 – 2026-12-22
 - Module und Modulschächte: Am Gerät lassen sich Steckmodule (SFP, SFP+, SFP28, QSFP+), Linecards und Netzteile in einen Schacht einbauen. Der Einbau legt die Ports aus der Vorlage des Modulmodells an (Muster mit {bay} und {n}), Ausbau nur ohne Kabel an den Modul-Ports. Modulmodelle pflegen Admins im Katalog (Reiter „Module“); Ports zeigen ihren Schacht. Stacks bleiben über Cluster abgebildet.
 

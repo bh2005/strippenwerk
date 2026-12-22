@@ -98,6 +98,7 @@
         <div><label :class="lbl">{{ $t('Ansprechpartner / Störungsnummer') }}</label><input v-model="form.contact" :class="inp" /></div>
       </div>
       <div><label :class="lbl">{{ $t('Notiz') }}</label><input v-model="form.note" :class="inp" /></div>
+      <ContactsPanel v-if="editId && !asOrder" object-type="wan" :object-id="editId" />
       <template #footer>
         <button :class="btnGhost" @click="form = null">{{ $t('Abbrechen') }}</button>
         <button :class="btnPrimary" :disabled="busy || !form.name || !form.site_a_id" @click="submit">{{ asOrder ? $t('Änderungsauftrag anlegen') : $t('Speichern') }}</button>
@@ -112,6 +113,7 @@ import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import ModalDialog from '../components/ModalDialog.vue'
 import SidePanel from '../components/SidePanel.vue'
+import ContactsPanel from '../components/ContactsPanel.vue'
 import { api, errText, canWriteMaster, getToken, isGlobal, scopesOf, siteAdminIds } from '../api.js'
 import { inp, lbl, card, btnPrimary, btnGhost, btnDanger, btnLink, th, td } from '../ui.js'
 

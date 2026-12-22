@@ -16,6 +16,7 @@
     <AdminCheckmk v-if="tab === 'checkmk'" />
     <AdminOpenPlan v-if="tab === 'openplan'" />
     <AdminMeta v-if="tab === 'meta'" />
+    <AdminContacts v-if="tab === 'contacts'" />
     <AdminReleases v-if="tab === 'releases'" />
 
     <!-- Benutzer -->
@@ -187,6 +188,7 @@ import AdminMail from '../components/AdminMail.vue'
 import AdminCheckmk from '../components/AdminCheckmk.vue'
 import AdminReleases from '../components/AdminReleases.vue'
 import AdminMeta from '../components/AdminMeta.vue'
+import AdminContacts from '../components/AdminContacts.vue'
 import AdminOpenPlan from '../components/AdminOpenPlan.vue'
 import { helpContext } from '../content/helpContext.js'
 import { api, errText, isAdmin, siteAdminIds } from '../api.js'
@@ -197,7 +199,7 @@ const OPT_OUT = { confirm_suggest: t('Aufträge zur Bestätigung vorgeschlagen')
   lldp_problem: t('LLDP-Abweichung bei eigener Ausführung'), reservation_expiry: t('Ablauf eigener Reservierungen'), new_user: t('Neuer Benutzer ohne Rechte') }
 const optOutText = n => t('Selbst abbestellte E-Mails:') + ' ' + Object.entries(n).filter(([, v]) => !v).map(([k]) => OPT_OUT[k] || k).join(', ')
 const absenceFor = ref(null)
-const tabs = globalAdmin ? [['users', t('Benutzer')], ['tokens', t('API-Zugänge')], ['ldap', 'AD / LDAP'], ['tls', t('Zertifikat (ACME)')], ['backup', t('Sicherung')], ['mail', t('E-Mail')], ['checkmk', 'Checkmk'], ['openplan', 'OpenPlan'], ['meta', t('Tags und Felder')], ['audit', 'Audit-Log'], ['releases', t('Releases')]] : [['users', t('Benutzer')]]
+const tabs = globalAdmin ? [['users', t('Benutzer')], ['tokens', t('API-Zugänge')], ['ldap', 'AD / LDAP'], ['tls', t('Zertifikat (ACME)')], ['backup', t('Sicherung')], ['mail', t('E-Mail')], ['checkmk', 'Checkmk'], ['openplan', 'OpenPlan'], ['meta', t('Tags und Felder')], ['contacts', t('Kontakte')], ['audit', 'Audit-Log'], ['releases', t('Releases')]] : [['users', t('Benutzer')]]
 const sites = ref([])
 const siteChoices = () => globalAdmin ? sites.value : sites.value.filter(s => siteAdminIds().includes(s.id))
 const AREAS = [['wan', 'WAN', 'WAN-Verbindungen, Provider-Verträge'], ['telephony', 'Telefonie', 'SIP-Trunks, Rufnummern'], ['energy', 'Energie', 'Einspeisungen, Verteiler, Starkstromkabel'], ['ot', 'OT / Anlagennetz', 'Steuerungen, Antriebe, Industrie-Kabel'], ['building', 'Gebäudetechnik', 'Gebäudeautomation, Klima, Licht'], ['security', 'Sicherheitstechnik', 'Brandmelder, Zutritt, Video']]
