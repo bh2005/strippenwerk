@@ -71,3 +71,13 @@ def test_saved_filter_sharing_and_privacy(client, admin):
     assert client.delete(f"/api/saved-filters/{shared['id']}", headers=bert).status_code == 403                                       # freigegeben, aber nicht seiner
     assert client.delete(f"/api/saved-filters/{shared['id']}", headers=admin).status_code == 200
     assert client.delete(f"/api/saved-filters/{mine['id']}", headers=anna).status_code == 200
+
+
+def test_saved_filters_for_energy_ot_building_security(client, admin):
+    for view in ("energy", "ot", "building", "security"):
+        r = client.post("/api/saved-filters", headers=admin, json={"view": view, "name": f"Mein {view}", "params": {"tab": "cables", "q": "KNX", "site_id": 1, "type": ""}})
+        assert r.status_code == 201, r.text
+        lst = client.get("/api/saved-filters", params={"view": view}, headers=admin).json()
+        assert [f["name"] for f in lst] == [f"Mein {view}"] and lst[0]["params"] == {"tab": "cables", "q": "KNX", "site_id": 1}   # leerer Typ entfällt
+    assert client.get("/api/saved-filters", params={"view": "energy"}, headers=admin).json()[0]["name"] == "Mein energy"          # Ansichten getrennt
+    assert client.get("/api/saved-filters", params={"view": "telefon"}, headers=admin).status_code == 400

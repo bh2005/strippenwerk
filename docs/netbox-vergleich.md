@@ -18,7 +18,7 @@ Stand 2026-12-22 (Strippenwerk 0.46.0). Erstellt am 2026-12-08 aus der NetBox-Fe
 - **NetBox-Import per Datei** (0.32.0): Geräte, Racks, Positionen, Patchfelder und Kabel aus dem NetBox-Export, siehe [netbox-import.md](netbox-import.md)
 - **Geschützte Sonderbereiche** mit Schreibsperre (NetBox hat nur Rechte je Objekttyp): Energie, OT/Anlagennetz, Gebäudetechnik, Sicherheitstechnik, LAN (0.29.0 bis 0.37.0). Wer den Bereich nicht freigeschaltet hat, kann die Geräte und Kabel dort lesen, aber nicht ändern.
 - **Tags und eigene Felder** (0.38.0) ≈ NetBox Tags und Custom Fields: Schlagwörter mit Farbe und Zusatzfelder (Text, Zahl, Ja/Nein, Datum, Auswahlliste) an Geräten, Locations, Kabeln, Standorten, WAN-Leitungen und Aufträgen (seit 0.43.0 mit Pflichtfeld und Standardwert), in der Verwaltung ohne Migration definierbar
-- **Gespeicherte Filter** (0.39.0) ≈ NetBox Saved Filters: Geräte- und Kabelliste, persönlich oder von Administratoren für alle freigegeben, dazu Filter nach Tag
+- **Gespeicherte Filter** (0.39.0, ausgeweitet bis 0.48.0 auf Aufträge, WAN, Energie, OT, Gebäude und Sicherheit) ≈ NetBox Saved Filters: Geräte- und Kabelliste, persönlich oder von Administratoren für alle freigegeben, dazu Filter nach Tag
 - **Bulk-Edit** (0.40.0, Kabel und Rückgängig seit 0.46.0) ≈ NetBox Bulk Edit: Geräte in der Liste ankreuzen und gesammelt ändern (Status, Hersteller, Location, Notiz, Tags, eigene Felder), mit Vorschau je Gerät, alles oder nichts; Sammel-Assistenten für Kabel gibt es zusätzlich
 - Telefon am Arbeitsplatz und PoE an Ports (0.35.0)
 - Kabelliste je Standort und Geräteliste mit CSV-Export, Checkmk-Status (Up/Down) in der Geräteliste

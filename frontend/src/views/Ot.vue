@@ -21,6 +21,7 @@
         <div v-if="tab === 'equipment'" class="w-56"><label :class="lbl">{{ $t('Typ') }}</label>
           <select v-model="type" :class="inp" @change="load"><option value="">{{ $t('alle') }}</option><option v-for="k in TYPES" :key="k" :value="k">{{ typeLabel(k) }}</option></select></div>
       </template>
+      <SavedFilters :view="'ot'" :params="savedParams" @apply="applyFilter" />
       <span class="text-xs text-slate-400 pb-2">{{ tab === 'equipment' ? $t('{n} Einrichtungen', { n: equipment.length }) : $t('{n} Kabel', { n: cables.length }) }}</span>
     </div>
 
@@ -70,11 +71,12 @@
 </template>
 
 <script setup>
-import { onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { api, errText } from '../api.js'
 import { inp, lbl, card, th, td, btnGhost, btnLink, typeLabel } from '../ui.js'
 import SidePanel from '../components/SidePanel.vue'
 import JournalPanel from '../components/JournalPanel.vue'
+import SavedFilters from '../components/SavedFilters.vue'
 
 const TYPES = ['plc', 'hmi', 'io_module', 'drive', 'ot_switch']
 const tab = ref('equipment'), err = ref(''), q = ref(''), siteId = ref(null), type = ref('')
@@ -82,6 +84,9 @@ const sites = ref([]), equipment = ref([]), cables = ref([]), journal = ref(null
 let timer
 const debounced = () => { clearTimeout(timer); timer = setTimeout(load, 300) }
 
+/** Gespeicherte Filter: Reiter, Suche, Standort und Typ */
+const savedParams = computed(() => ({ tab: tab.value, q: q.value.trim(), site_id: siteId.value, type: type.value }))
+function applyFilter(p) { tab.value = p.tab || 'equipment'; q.value = p.q ?? ''; siteId.value = p.site_id ?? null; type.value = p.type ?? ''; load() }
 async function load() {
   try {
     if (tab.value === 'equipment') equipment.value = await api.otEquipment({ site_id: siteId.value || undefined, type: type.value || undefined, q: q.value.trim() || undefined })
