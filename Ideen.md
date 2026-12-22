@@ -1,6 +1,6 @@
 # Strippenwerk – Ideen und offene Punkte
 
-Stand: 2026-12-22 (Version 0.39.0). Ursprünglich ein Abgleich von [docs/konzept.md](docs/konzept.md) mit dem Code (22.11.2026); die Punkte sind seitdem großteils umgesetzt.
+Stand: 2026-12-22 (Version 0.40.0). Ursprünglich ein Abgleich von [docs/konzept.md](docs/konzept.md) mit dem Code (22.11.2026); die Punkte sind seitdem großteils umgesetzt.
 
 ## Offen
 
@@ -31,7 +31,9 @@ Stand: 2026-12-22 (Version 0.39.0). Ursprünglich ein Abgleich von [docs/konzept
 - **Tags und Felder ausweiten**
   Tags und eigene Felder gibt es seit 0.38.0 für Geräte, Locations und Kabel. Offen: weitere Objekte (Ports, Racks, WAN-Leitungen, Aufträge), Tags und Felder in Suche, CSV-Export und NetBox-Import, Pflichtfelder und Standardwerte, Ansicht „Objekte mit diesem Tag“ in der Oberfläche (die API `GET /api/tags/{id}/objects` gibt es).
 - **Weitere NetBox-Kandidaten** (siehe [docs/netbox-vergleich.md](docs/netbox-vergleich.md))
-  Kontakte/Rollen an Standort, Rack und WAN, Stacks/Virtual Chassis, Module und Modulschächte, halbe HE, Bulk-Edit mit Vorschau, Change-Log mit Vorher/Nachher.
+  Kontakte/Rollen an Standort, Rack und WAN, Stacks/Virtual Chassis, Module und Modulschächte, halbe HE, Change-Log mit Vorher/Nachher.
+- **Bulk-Edit ausweiten**
+  Die Massenänderung mit Vorschau gibt es seit 0.40.0 für Geräte (Status, Hersteller, Location, Notiz, Tags, eigene Felder). Offen: Kabel, Ports und Locations, weitere Felder (Typ, Modell, Rack/HE verschieben), Massenänderung nach Import oder aus Soll/Ist-Ergebnissen, Rückgängig machen über die Zeitreise.
 - **Daten gegen Datenblätter prüfen**
   Maße der Rittal-Gehäuse und Port-Vorlagen der Siemens-Geräte (SIMATIC, SCALANCE, ET 200SP) wurden aus dem Kopf angelegt; vor dem produktiven Einsatz gegen die Datenblätter abgleichen.
 
@@ -97,3 +99,4 @@ Stand: 2026-12-22 (Version 0.39.0). Ursprünglich ein Abgleich von [docs/konzept
 | LAN als geschützter Bereich, Gerätetyp „Industrie-Switch (OT)“ | 0.37.0, #10 |
 | Tags und eigene Felder an Geräten, Locations und Kabeln (Verwaltung, Block am Objekt) | 0.38.0 |
 | Gespeicherte Filter in Geräte- und Kabelliste (persönlich oder für alle), Filter nach Tag | 0.39.0 |
+| Bulk-Edit für Geräte mit Vorschau (Status, Hersteller, Location, Notiz, Tags, eigene Felder), alles oder nichts | 0.40.0 |

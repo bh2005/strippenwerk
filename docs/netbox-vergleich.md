@@ -1,6 +1,6 @@
 # Strippenwerk und NetBox – was passt zu uns?
 
-Stand 2026-12-22 (Strippenwerk 0.39.0). Erstellt am 2026-12-08 aus der NetBox-Feature-Doku (v4.7), seitdem fortgeschrieben. Strippenwerk bleibt ein Werkzeug für **Patchplanung und Soll/Ist der Verkabelung**, kein IPAM/DCIM-Ersatz.
+Stand 2026-12-22 (Strippenwerk 0.40.0). Erstellt am 2026-12-08 aus der NetBox-Feature-Doku (v4.7), seitdem fortgeschrieben. Strippenwerk bleibt ein Werkzeug für **Patchplanung und Soll/Ist der Verkabelung**, kein IPAM/DCIM-Ersatz.
 
 ## Schon vorhanden (gleichwertig oder besser)
 - Standorte → Gebäude → Räume → Racks, Rack-Ansicht mit HE und Einbauseite, Rack-Kapazität
@@ -15,6 +15,7 @@ Stand 2026-12-22 (Strippenwerk 0.39.0). Erstellt am 2026-12-08 aus der NetBox-Fe
 - **Geschützte Sonderbereiche** mit Schreibsperre (NetBox hat nur Rechte je Objekttyp): Energie, OT/Anlagennetz, Gebäudetechnik, Sicherheitstechnik, LAN (0.29.0 bis 0.37.0). Wer den Bereich nicht freigeschaltet hat, kann die Geräte und Kabel dort lesen, aber nicht ändern.
 - **Tags und eigene Felder** (0.38.0) ≈ NetBox Tags und Custom Fields: Schlagwörter mit Farbe und Zusatzfelder (Text, Zahl, Ja/Nein, Datum, Auswahlliste) an Geräten, Locations und Kabeln, in der Verwaltung ohne Migration definierbar
 - **Gespeicherte Filter** (0.39.0) ≈ NetBox Saved Filters: Geräte- und Kabelliste, persönlich oder von Administratoren für alle freigegeben, dazu Filter nach Tag
+- **Bulk-Edit** (0.40.0) ≈ NetBox Bulk Edit: Geräte in der Liste ankreuzen und gesammelt ändern (Status, Hersteller, Location, Notiz, Tags, eigene Felder), mit Vorschau je Gerät, alles oder nichts; Sammel-Assistenten für Kabel gibt es zusätzlich
 - Telefon am Arbeitsplatz und PoE an Ports (0.35.0)
 - Kabelliste je Standort und Geräteliste mit CSV-Export, Checkmk-Status (Up/Down) in der Geräteliste
 
@@ -26,14 +27,13 @@ Stand 2026-12-22 (Strippenwerk 0.39.0). Erstellt am 2026-12-08 aus der NetBox-Fe
 | **Stacks / Virtual Chassis** | Switch-Stack als ein Gerät mit Mitgliedern | mittel |
 | **Module/Modulschächte** | SFP/Linecards als eigene Objekte mit Portumbenennung | mittel |
 | **Halbe HE** (Position 2.5) | Einbauten mit ½ HE | klein |
-| **Bulk-Edit** mit Vorschau | Massenänderung aus der Liste (Sammel-Assistent gibt es nur für Kabel) | mittel |
 | **Change-Log mit Vorher/Nachher** + Request-UUID | Audit-Log feiner; Gruppierung einer Aktion | klein–mittel |
 
 ## Eher nicht
 IPAM (Prefixes/IPs/VRF), Virtualisierung, Config-Contexts/Jinja-Templates, Data Sources (Git/S3), Cooling-Modell, Mandanten (Tenancy), Plugin-System, GraphQL – gehört zu Checkmk bzw. NetBox selbst, nicht zu Patchplanung.
 
 ## Empfehlung Reihenfolge
-Journal, Stromversorgung, Tags und Custom Fields sowie gespeicherte Filter sind erledigt. Weiter mit:
-1. Stacks/Module 2. Bulk-Edit 3. Change-Log mit Vorher/Nachher 4. Export-Vorlagen
+Journal, Stromversorgung, Tags und Custom Fields, gespeicherte Filter sowie Bulk-Edit sind erledigt. Weiter mit:
+1. Stacks/Module 2. Change-Log mit Vorher/Nachher 3. Export-Vorlagen
 
 Weitere offene Punkte stehen in [../Ideen.md](../Ideen.md).
