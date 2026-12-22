@@ -1,11 +1,15 @@
 """Audit-Log: wer hat wann was geändert (Tabelle audit_log)."""
 from __future__ import annotations
 
+import contextvars
 import time
 from typing import Optional
 
 from . import db
 
+
+# Request-ID der laufenden Aktion (setzt die Middleware je API-Aufruf); außerhalb eines Aufrufs (Hintergrundjobs) leer
+request_id_var: contextvars.ContextVar = contextvars.ContextVar("request_id", default="")
 
 MAX_VALUE = 500          # längere Werte (z. B. Notizen) werden im Change-Log gekürzt
 
@@ -13,8 +17,8 @@ MAX_VALUE = 500          # längere Werte (z. B. Notizen) werden im Change-Log g
 def log(actor: str, action: str, entity: str = "", entity_id: object = "", detail: str = "") -> int:
     """Schreibt einen Audit-Eintrag und liefert dessen ID."""
     return db.execute(
-        "INSERT INTO audit_log(ts, actor, action, entity, entity_id, detail) VALUES (?,?,?,?,?,?)",
-        (time.time(), actor or "?", action, entity, str(entity_id), detail[:2000]),
+        "INSERT INTO audit_log(ts, actor, action, entity, entity_id, detail, request_id) VALUES (?,?,?,?,?,?,?)",
+        (time.time(), actor or "?", action, entity, str(entity_id), detail[:2000], request_id_var.get()),
     )
 
 
@@ -48,6 +52,16 @@ def log_changes(actor: str, action: str, entity: str, entity_id: object, detail:
             c.executemany("INSERT INTO audit_changes(audit_id, field, label, old, new) VALUES (?,?,?,?,?)",
                           [(aid, ch["field"], ch.get("label") or ch["field"], _show(ch.get("old")), _show(ch.get("new"))) for ch in changes])
     return aid
+
+
+def log_deleted(actor: str, action: str, entity: str, entity_id: object, detail: str, row: dict, labels: dict, extra: Optional[dict] = None) -> int:
+    """Audit-Eintrag für eine Löschung: die zuletzt gespeicherten Werte (``old``) stehen im Change-Log, ``new`` ist leer.
+    ``labels``: Feld -> Beschriftung (nur diese Felder werden festgehalten); ``extra``: weitere Angaben, z. B. ``{"Ports": 24}``."""
+    before = {k: row.get(k) for k in labels}
+    changes = diff(before, {k: None for k in before}, labels, list(labels))
+    for label, value in (extra or {}).items():
+        changes.append({"field": "extra:" + label, "label": label, "old": value, "new": None})
+    return log_changes(actor, action, entity, entity_id, detail, changes)
 
 
 def with_changes(entries: list[dict]) -> list[dict]:
@@ -92,7 +106,7 @@ def day_start(day: str, end: bool = False) -> float:
 
 
 def search(q: str = "", actor: str = "", action: str = "", entity: str = "", date_from: str = "", date_to: str = "",
-           limit: int = 200, offset: int = 0) -> list[dict]:
+           limit: int = 200, offset: int = 0, request_id: str = "") -> list[dict]:
     """Audit-Einträge mit Suche und Filtern (alle Bedingungen sind UND-verknüpft).
 
     ``q``: Freitext, jedes Wort muss in Benutzer, Aktion, Objekt oder Detail vorkommen (Groß-/Kleinschreibung egal für ASCII).
@@ -100,8 +114,10 @@ def search(q: str = "", actor: str = "", action: str = "", entity: str = "", dat
     ``entity``: Objektart. ``date_from``/``date_to``: ``JJJJ-MM-TT``, beide Tage eingeschlossen."""
     where, args = [], []
     for word in q.split():
-        where.append("(actor LIKE ? ESCAPE '!' OR action LIKE ? ESCAPE '!' OR entity LIKE ? ESCAPE '!' OR entity_id LIKE ? ESCAPE '!' OR detail LIKE ? ESCAPE '!')")
-        args += ["%" + _like(word) + "%"] * 5
+        where.append("(actor LIKE ? ESCAPE '!' OR action LIKE ? ESCAPE '!' OR entity LIKE ? ESCAPE '!' OR entity_id LIKE ? ESCAPE '!' OR detail LIKE ? ESCAPE '!' OR request_id LIKE ? ESCAPE '!')")
+        args += ["%" + _like(word) + "%"] * 6
+    if request_id:
+        where.append("request_id = ?"); args.append(request_id.strip())
     if actor:
         where.append("actor = ?"); args.append(actor)
     if action:

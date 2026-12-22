@@ -2252,4 +2252,7 @@ export const en = {
   "Benutzer mit Standort-Rolle": "User with site role",
   "Es werden die ersten {n} Einträge angezeigt – Filter einengen.": "Showing the first {n} entries – narrow the filters.",
   "Raum/Rack": "Room/rack",
+  "Aktion-ID": "Action ID",
+  "Alle Einträge einer Aktion tragen dieselbe ID – Klick zeigt sie zusammen": "All entries of one action share the same ID – click to show them together",
+  "Alle Einträge dieser Aktion zeigen": "Show all entries of this action",
 }

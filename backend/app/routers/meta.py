@@ -125,7 +125,7 @@ def delete_tag(tid: int, me: Principal = Depends(require_admin)):
     if not r:
         raise HTTPException(404, "Tag nicht gefunden")
     db.execute("DELETE FROM tags WHERE id = ?", (tid,))             # Zuordnungen fallen per ON DELETE CASCADE weg
-    audit.log(me.name, "tag.delete", "tag", tid, r["name"])
+    audit.log_deleted(me.name, "tag.delete", "tag", tid, r["name"], r, {"name": "Name", "color": "Farbe", "note": "Notiz"})
     return {"ok": True}
 
 
@@ -241,7 +241,7 @@ def delete_field(fid: int, me: Principal = Depends(require_admin)):
     if not r:
         raise HTTPException(404, "Feld nicht gefunden")
     db.execute("DELETE FROM custom_fields WHERE id = ?", (fid,))     # Werte fallen per ON DELETE CASCADE weg
-    audit.log(me.name, "customfield.delete", "custom_field", fid, r["key"])
+    audit.log_deleted(me.name, "customfield.delete", "custom_field", fid, r["key"], r, {"key": "Schlüssel", "label": "Beschriftung", "field_type": "Typ", "applies_to": "Gilt für"})
     return {"ok": True}
 
 

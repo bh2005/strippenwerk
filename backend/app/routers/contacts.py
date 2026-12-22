@@ -116,11 +116,11 @@ def update_contact(cid: int, body: ContactIn, me: Principal = Depends(require_wr
 
 @router.delete("/contacts/{cid}")
 def delete_contact(cid: int, me: Principal = Depends(require_master_write)):
-    r = db.row("SELECT name FROM contacts WHERE id = ?", (cid,))
+    r = db.row("SELECT * FROM contacts WHERE id = ?", (cid,))
     if not r:
         raise HTTPException(404, "Kontakt nicht gefunden")
     db.execute("DELETE FROM contacts WHERE id = ?", (cid,))               # Verknüpfungen fallen per CASCADE mit weg
-    audit.log(me.name, "contact.delete", "contact", cid, r["name"])
+    audit.log_deleted(me.name, "contact.delete", "contact", cid, r["name"], r, {"name": "Name", "org": "Firma", "email": "E-Mail", "phone": "Telefon", "mobile": "Mobil", "note": "Notiz"})
     return {"ok": True}
 
 

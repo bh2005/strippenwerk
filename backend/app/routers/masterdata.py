@@ -95,7 +95,7 @@ def delete_site(sid: int, me: Principal = Depends(require_master_write)):
     if n:
         raise HTTPException(409, f"Der Standort enthält noch {n} Gerät(e) – diese zuerst verschieben oder löschen")
     db.execute("DELETE FROM sites WHERE id = ?", (sid,))
-    audit.log(me.name, "site.delete", "site", sid, s["code"])
+    audit.log_deleted(me.name, "site.delete", "site", sid, s["code"], s, SITE_LABELS)
     return {"ok": True}
 
 
@@ -220,7 +220,7 @@ def delete_location(lid: int, me: Principal = Depends(require_writer)):
     if n:
         raise HTTPException(409, f"Die Location enthält noch {n} Gerät(e)")
     db.execute("DELETE FROM locations WHERE id = ?", (lid,))
-    audit.log(me.name, "location.delete", "location", lid, loc["name"])
+    audit.log_deleted(me.name, "location.delete", "location", lid, loc["name"], loc, LOCATION_LABELS)
     return {"ok": True}
 
 
@@ -386,8 +386,10 @@ def delete_device(did: int, me: Principal = Depends(require_writer)):
     if not d:
         raise HTTPException(404, "Gerät nicht gefunden")
     access.require_write(me, access.site_of_location(d["location_id"]))
+    ports = db.row("SELECT COUNT(*) AS n FROM ports WHERE device_id = ?", (did,))["n"]
+    cables = db.row("SELECT COUNT(*) AS n FROM cables WHERE port_a_id IN (SELECT id FROM ports WHERE device_id = ?) OR port_b_id IN (SELECT id FROM ports WHERE device_id = ?)", (did, did))["n"]
     db.execute("DELETE FROM devices WHERE id = ?", (did,))          # Ports werden mit gelöscht (ON DELETE CASCADE)
-    audit.log(me.name, "device.delete", "device", did, d["hostname"])
+    audit.log_deleted(me.name, "device.delete", "device", did, d["hostname"], d, DEVICE_LABELS, {"Ports mit gelöscht": ports, "Kabel mit entfernt": cables})
     return {"ok": True}
 
 
@@ -581,7 +583,7 @@ def delete_port(pid: int, me: Principal = Depends(require_writer)):
         raise HTTPException(404, "Port nicht gefunden")
     access.require_write(me, access.site_of_device(p["device_id"]))
     db.execute("DELETE FROM ports WHERE id = ?", (pid,))
-    audit.log(me.name, "port.delete", "port", pid, p["name"])
+    audit.log_deleted(me.name, "port.delete", "port", pid, p["name"], p, PORT_LABELS, {"Gerät (ID)": p["device_id"]})
     return {"ok": True}
 
 

@@ -437,7 +437,7 @@ def revoke_token(tid: int, me: Principal = Depends(require_admin)):
 
 @router.get("/api/audit")
 def get_audit(limit: int = 200, offset: int = 0, q: str = "", actor: str = "", action: str = "", entity: str = "",
-              date_from: str = "", date_to: str = "", _: Principal = Depends(require_admin)):
+              date_from: str = "", date_to: str = "", request_id: str = "", _: Principal = Depends(require_admin)):
     """Audit-Log mit Suche (``q``) und Filtern (Benutzer, Aktion bzw. Präfix, Objektart, Zeitraum); ``offset`` zum Nachladen."""
     for name, v in (("date_from", date_from), ("date_to", date_to)):
         if v:
@@ -445,7 +445,7 @@ def get_audit(limit: int = 200, offset: int = 0, q: str = "", actor: str = "", a
                 audit.day_start(v)
             except ValueError:
                 raise HTTPException(400, f"{name}: Datum im Format JJJJ-MM-TT erwartet")
-    return audit.with_changes(audit.search(q.strip(), actor.strip(), action.strip(), entity.strip(), date_from, date_to, limit, offset))
+    return audit.with_changes(audit.search(q.strip(), actor.strip(), action.strip(), entity.strip(), date_from, date_to, limit, offset, request_id.strip()))
 
 
 @router.get("/api/audit/facets")

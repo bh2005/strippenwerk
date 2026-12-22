@@ -9,7 +9,7 @@
       <p v-else-if="loaded && !entries.length" class="text-sm text-slate-400">{{ $t('Noch keine Änderungen an Feldern aufgezeichnet.') }}</p>
       <ul class="space-y-2">
         <li v-for="e in entries" :key="e.id" class="text-sm border-t border-slate-100 dark:border-slate-700 pt-2 first:border-0 first:pt-0">
-          <div class="text-xs text-slate-500">{{ fmtTime(e.ts) }} · {{ e.actor }}<span v-if="e.action.includes('bulk')"> · {{ $t('Massenänderung') }}</span></div>
+          <div class="text-xs text-slate-500">{{ fmtTime(e.ts) }} · {{ e.actor }}<span v-if="e.action.includes('bulk')"> · {{ $t('Massenänderung') }}</span><span v-if="e.request_id" class="font-mono text-[10px] text-slate-400" :title="$t('Aktion-ID')"> · {{ e.request_id }}</span></div>
           <table class="mt-1 text-xs">
             <tr v-for="c in e.changes" :key="c.field">
               <td class="pr-3 text-slate-500 align-top whitespace-nowrap">{{ c.label }}</td>

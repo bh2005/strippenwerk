@@ -3,13 +3,14 @@ from __future__ import annotations
 
 import logging
 import os
+import uuid
 
 import anyio
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import RedirectResponse
 
-from . import access, acme_client, auth, db, backup, livechange, notifications, releases, report_schedule
+from . import access, acme_client, audit, auth, db, backup, livechange, notifications, releases, report_schedule
 from .config import settings
 from .routers import changes as changes_router, live as live_router, accounts, backups, catalog, clusters, cleanup as cleanup_router, compare, documents, history, imports, labels, numbers, portreservations, rackreservations, bundles, journal, meta, saved_filters, bulk, modules, contacts, reports as reports_router, energy, ot, building, security, routing as routing_router, stations, vlans, masterdata, notify, openplan, overview, patchlists, releases as releases_router, search, serverconfig, siptrunks, wan, wizards, workorders
 from .static import find_static_dir, register_static
@@ -77,6 +78,18 @@ async def energy_guard(request, call_next):
                 return False
         db.lan_hidden_var.set(await anyio.to_thread.run_sync(hidden))
     return await call_next(request)
+
+
+@app.middleware("http")
+async def request_id_mw(request, call_next):
+    """Jeder API-Aufruf bekommt eine Request-ID: alle Audit-Einträge der Aktion tragen sie, die Antwort liefert sie als ``X-Request-ID``."""
+    if not request.url.path.startswith("/api/"):
+        return await call_next(request)
+    rid = uuid.uuid4().hex[:12]
+    audit.request_id_var.set(rid)
+    response = await call_next(request)
+    response.headers["X-Request-ID"] = rid
+    return response
 
 
 @app.middleware("http")

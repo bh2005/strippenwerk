@@ -82,3 +82,43 @@ def test_history_respects_read_rights(client, admin):
     assert client.get(f"/api/changes/device/{d}", headers=h).status_code == 404                  # fremder Standort
     assert client.get(f"/api/changes/gibtsnicht/{d}", headers=h).status_code == 400
     assert client.get("/api/audit", headers=h).status_code == 403                                  # Audit-Liste bleibt Administratoren vorbehalten
+
+
+# ── 0.51.0: Request-ID und Löschungen ─────────────────────────────────────────
+
+def test_request_id_header_and_grouping(client, admin):
+    site, loc = _lab(client, admin, "RQ")
+    dev = lambda n: client.post("/api/devices", headers=admin, json={"hostname": n, "type": "switch", "location_id": loc}).json()["id"]
+    a, b = dev("rq-a"), dev("rq-b")
+    r = client.post("/api/bulk/devices/apply", headers=admin, json={"ids": [a, b], "vendor": "HPE"})
+    rid = r.headers["X-Request-ID"]
+    assert len(rid) == 12 and client.get("/api/sites", headers=admin).headers["X-Request-ID"] != rid                # je Aufruf neu
+    rows = client.get("/api/audit", params={"request_id": rid}, headers=admin).json()
+    assert {x["action"] for x in rows} >= {"device.bulk_update", "bulk.devices"} and all(x["request_id"] == rid for x in rows)
+    assert len([x for x in rows if x["action"] == "device.bulk_update"]) == 2                                      # beide Geräte, eine Aktion
+    assert client.get("/api/audit", params={"q": rid}, headers=admin).json()                                        # Freitextsuche findet die ID
+    assert client.get("/api/audit", params={"request_id": "gibtsnicht"}, headers=admin).json() == []
+
+
+def test_deletions_record_last_values(client, admin):
+    site, loc = _lab(client, admin, "DL")
+    d = client.post("/api/devices", headers=admin, json={"hostname": "dl-sw", "type": "switch", "location_id": loc, "vendor": "Cisco", "note": "weg"}).json()["id"]
+    client.post(f"/api/devices/{d}/ports", headers=admin, json={"name": "g1"})
+    assert client.delete(f"/api/devices/{d}", headers=admin).status_code == 200
+    e = client.get("/api/audit", params={"action": "device.delete", "q": "dl-sw"}, headers=admin).json()[0]
+    ch = {c["field"]: c for c in e["changes"]}
+    assert ch["hostname"]["old"] == "dl-sw" and ch["hostname"]["new"] is None and ch["vendor"]["old"] == "Cisco" and ch["note"]["old"] == "weg"
+    assert ch["extra:Ports mit gelöscht"]["old"] == "1"
+    # Tag, Standort, Aufträge
+    tid = client.post("/api/tags", headers=admin, json={"name": "Weg", "color": "#112233"}).json()["id"]
+    client.delete(f"/api/tags/{tid}", headers=admin)
+    t = client.get("/api/audit", params={"action": "tag.delete"}, headers=admin).json()[0]
+    assert {c["field"]: c["old"] for c in t["changes"]}["color"] == "#112233"
+    wo = client.post("/api/workorders", headers=admin, json={"title": "Probe", "location_id": loc})
+    assert wo.status_code == 201, wo.text
+    wid = wo.json()["id"]
+    client.put(f"/api/workorders/{wid}", headers=admin, json={"title": "Probe 2", "location_id": loc, "priority": "high"})
+    up = client.get("/api/audit", params={"action": "workorder.update"}, headers=admin).json()[0]
+    assert {c["field"]: (c["old"], c["new"]) for c in up["changes"]}["title"] == ("Probe", "Probe 2")
+    client.delete(f"/api/workorders/{wid}", headers=admin)
+    assert client.get("/api/audit", params={"action": "workorder.delete"}, headers=admin).json()[0]["changes"]
