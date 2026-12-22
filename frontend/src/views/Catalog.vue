@@ -7,7 +7,7 @@
       <button v-if="canWrite && tab === 'enclosures'" @click="openEnc()" :class="btnPrimary">{{ $t('+ Gehäuse') }}</button>
     </div>
     <div class="flex gap-1 border-b border-slate-200 dark:border-slate-700">
-      <button v-for="[k, l] in [['models', 'Gerätemodelle'], ['cables', 'Kabelarten'], ['enclosures', 'Racks & Schränke']]" :key="k" @click="tab = k"
+      <button v-for="[k, l] in [['models', 'Gerätemodelle'], ['cables', 'Kabelarten'], ['enclosures', 'Racks & Schränke'], ['modules', 'Module']]" :key="k" @click="tab = k"
         class="px-4 py-2 text-sm font-medium -mb-px border-b-2 transition-colors"
         :class="tab === k ? 'border-ks-600 text-ks-700 dark:text-ks-400' : 'border-transparent text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'">{{ $t(l) }}</button>
     </div>
@@ -74,6 +74,8 @@
     </div>
 
     <!-- Racks & Schränke -->
+    <ModuleModels v-if="tab === 'modules'" :can-write="canWrite" />
+
     <div v-if="tab === 'enclosures'" :class="card" class="overflow-x-auto">
       <p class="px-4 pt-3 text-xs text-slate-500">{{ $t('Vorlagen für Racks, Wandgehäuse und Schaltschränke. Beim Anlegen einer Location wählst du ein Modell; HE und Bezeichnung werden übernommen. Maße sind Breite × Höhe × Tiefe in mm (Richtwerte, bitte mit dem Datenblatt abgleichen).') }}</p>
       <table class="w-full text-sm">
@@ -193,6 +195,7 @@
 import { t, t as tr } from '../i18n.js'
 import { ref, watch, onMounted } from 'vue'
 import ModalDialog from '../components/ModalDialog.vue'
+import ModuleModels from '../components/ModuleModels.vue'
 import { api, errText, isAdmin } from '../api.js'
 import { loadCableTypes } from '../catalog.js'
 import { inp, lbl, card, th, td, btnPrimary, btnGhost, btnDanger, btnLink, DEVICE_TYPES, PORT_MEDIA, CABLE_CATEGORIES, POE_CLASSES, poeShort, typeLabel } from '../ui.js'

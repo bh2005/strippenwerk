@@ -13,6 +13,8 @@
         <select v-model="type" :class="inp" @change="load"><option value="">{{ $t('alle') }}</option><option v-for="ty in types" :key="ty.name" :value="ty.name">{{ ty.name }}</option></select></div>
       <div class="w-52"><label :class="lbl">{{ $t('Standort') }}</label>
         <select v-model="siteId" :class="inp" @change="load"><option value="">{{ $t('alle') }}</option><option v-for="s in sites" :key="s.id" :value="s.id">{{ s.code }} – {{ s.name }}</option></select></div>
+      <div v-if="tags.length" class="w-44"><label :class="lbl">{{ $t('Tag') }}</label>
+        <select v-model="tag" :class="inp" @change="load"><option value="">{{ $t('alle') }}</option><option v-for="g in tags" :key="g.id" :value="g.id">{{ g.name }}</option></select></div>
       <label class="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300 pb-2"><input v-model="grouped" type="checkbox" /> {{ $t('nach Standort gruppieren') }}</label>
       <div class="w-56"><label :class="lbl">{{ $t('Umfang') }}</label>
         <select v-model="scope" :class="inp" @change="load">
@@ -22,6 +24,8 @@
         </select></div>
       <span class="text-xs text-slate-400 pb-2">{{ $t('{n} Kabel', { n: shown.length }) }}<span v-if="totalLen"> · {{ totalLen }} m</span></span>
     </div>
+
+    <SavedFilters view="cables" :params="filterParams" @apply="applyFilter" />
 
     <div :class="card" class="overflow-x-auto">
       <table class="w-full text-sm">
@@ -68,10 +72,13 @@ import { inp, lbl, card, th, td, btnGhost, btnLink } from '../ui.js'
 import SidePanel from '../components/SidePanel.vue'
 import JournalPanel from '../components/JournalPanel.vue'
 import MetaPanel from '../components/MetaPanel.vue'
+import SavedFilters from '../components/SavedFilters.vue'
 
 const rows = ref([]), types = ref([]), sites = ref([]), err = ref('')
 const siteId = ref(''), grouped = ref(false)
-const q = ref(''), type = ref(''), scope = ref('fixed'), journalFor = ref(null)
+const q = ref(''), type = ref(''), scope = ref('fixed'), journalFor = ref(null), tag = ref(''), tags = ref([])
+const filterParams = computed(() => ({ q: q.value, type: type.value, siteId: siteId.value, scope: scope.value === 'fixed' ? '' : scope.value, grouped: grouped.value, tag: tag.value }))
+function applyFilter(p) { q.value = p.q ?? ''; type.value = p.type ?? ''; siteId.value = p.siteId ?? ''; scope.value = p.scope || 'fixed'; grouped.value = !!p.grouped; tag.value = p.tag ?? ''; load() }
 let timer
 const debounced = () => { clearTimeout(timer); timer = setTimeout(load, 300) }
 const siteLabel = c => c.site_a === c.site_b || !c.site_b ? c.site_a : c.site_a + ' ↔ ' + c.site_b
@@ -86,6 +93,7 @@ async function load() {
     if (type.value) p.cable_type = type.value
     if (q.value.trim()) p.q = q.value.trim()
     if (siteId.value) p.site_id = siteId.value
+    if (tag.value) p.tag = tag.value
     rows.value = await api.cables(p); err.value = ''
   } catch (e) { err.value = errText(e) }
 }
@@ -93,5 +101,5 @@ async function exportCsv() {
   const r = await fetch(`/api/cables/export.csv?fixed=${scope.value !== 'all'}${siteId.value ? '&site_id=' + siteId.value : ''}`, { headers: { 'X-Auth-Token': getToken() } })
   const a = document.createElement('a'); a.href = URL.createObjectURL(await r.blob()); a.download = 'kabelliste.csv'; a.click(); URL.revokeObjectURL(a.href)
 }
-onMounted(async () => { try { types.value = await api.cableTypes() } catch {} ; try { sites.value = await api.sites() } catch {} ; load() })
+onMounted(async () => { try { types.value = await api.cableTypes() } catch {} ; try { sites.value = await api.sites() } catch {} ; try { tags.value = await api.tags() } catch {} ; load() })
 </script>

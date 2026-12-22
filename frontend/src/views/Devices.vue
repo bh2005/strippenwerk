@@ -20,17 +20,27 @@
       <select v-model="f.status" :class="inp" class="!w-36" @change="reload"><option value="">{{ $t('Alle Status') }}</option><option v-for="[k, l] in DEVICE_STATUS" :key="k" :value="k">{{ $t(l) }}</option></select>
       <select v-model="f.source" :class="inp" class="!w-36" @change="reload"><option value="">{{ $t('Alle Quellen') }}</option><option v-for="[k, l] in SOURCES" :key="k" :value="k">{{ $t(l) }}</option></select>
       <select v-model="f.site_id" :class="inp" class="!w-40" @change="reload"><option value="">{{ $t('Alle Standorte') }}</option><option v-for="s in sites" :key="s.id" :value="s.id">{{ s.code }}</option></select>
+      <select v-if="tags.length" v-model="f.tag" :class="inp" class="!w-40" @change="reload"><option value="">{{ $t('Alle Tags') }}</option><option v-for="g in tags" :key="g.id" :value="g.id">{{ g.name }}</option></select>
     </div>
-    <p v-if="error" class="text-sm text-red-500 dark:text-red-400">{{ error }}</p>
+    <SavedFilters view="devices" :params="filterParams" @apply="applyFilter" />
+    <div v-if="canWrite && selected.size" class="flex flex-wrap items-center gap-3 rounded-lg border border-ks-200 dark:border-ks-700 bg-ks-50 dark:bg-slate-700/40 px-3 py-2 text-sm">
+      <span class="font-medium text-slate-700 dark:text-slate-200">{{ $t('{n} ausgewählt', { n: selected.size }) }}</span>
+      <button :class="btnPrimary" @click="bulkOpen = true">{{ $t('Massenänderung …') }}</button>
+      <button v-if="total > items.length && total <= 500 && selected.size < total" :class="btnLink" @click="selectAllMatching">{{ $t('alle {n} Treffer auswählen', { n: total }) }}</button>
+      <span v-else-if="total > 500" class="text-xs text-slate-400">{{ $t('Mehr als 500 Treffer: Filter eingrenzen, um alle auszuwählen.') }}</span>
+      <button :class="btnLink" @click="selected = new Set()">{{ $t('Auswahl aufheben') }}</button>
+    </div>    <p v-if="error" class="text-sm text-red-500 dark:text-red-400">{{ error }}</p>
 
     <div :class="card" class="overflow-x-auto">
       <table class="w-full text-sm">
         <thead><tr class="bg-slate-50 dark:bg-slate-700/40">
+          <th v-if="canWrite" :class="th" class="w-8"><input type="checkbox" :checked="pageAllSelected" :title="$t('Alle auf dieser Seite auswählen')" @change="togglePage" /></th>
           <th :class="th">{{ $t('Hostname') }}</th><th :class="th">{{ $t('Typ') }}</th><th :class="th">{{ $t('Modell') }}</th><th :class="th">{{ $t('Mgmt-IP') }}</th>
           <th :class="th">{{ $t('Location') }}</th><th :class="th">{{ $t('Ports') }}</th><th :class="th">{{ $t('Status') }}</th><th :class="th">{{ $t('Quelle') }}</th></tr></thead>
         <tbody>
-          <tr v-if="!items.length"><td colspan="8" class="px-3 py-6 text-center text-slate-400">{{ $t('Keine Geräte gefunden.') }}</td></tr>
+          <tr v-if="!items.length"><td :colspan="canWrite ? 9 : 8" class="px-3 py-6 text-center text-slate-400">{{ $t('Keine Geräte gefunden.') }}</td></tr>
           <tr v-for="d in items" :key="d.id" class="border-t border-slate-100 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/30">
+            <td v-if="canWrite" :class="td"><input type="checkbox" :checked="selected.has(d.id)" @change="toggleOne(d.id)" /></td>
             <td :class="td"><router-link :to="`/devices/${d.id}`" class="text-ks-600 dark:text-ks-400 hover:underline font-medium">{{ d.hostname }}</router-link>
               <div v-if="d.cluster_id" class="text-[11px] text-slate-400">{{ d.node_label || $t('Node') }} · {{ $t('Cluster') }} {{ d.cluster_name }}</div>
               <div v-else-if="d.nodes && d.nodes.length" class="text-[11px] text-slate-400">{{ $t('Cluster mit {n} Nodes', { n: d.nodes.length + 1 }) }}</div>
@@ -47,6 +57,8 @@
         </tbody>
       </table>
     </div>
+
+    <BulkEditDialog v-if="bulkOpen" :ids="[...selected]" @close="bulkOpen = false" @done="bulkDone2" />
 
     <div v-if="total > limit" class="flex items-center justify-between text-sm text-slate-500">
       <span>{{ $t('{a}–{b} von {n}', { a: offset + 1, b: Math.min(offset + limit, total), n: total }) }}</span>
@@ -78,15 +90,17 @@
 
 <script setup>
 import { t } from '../i18n.js'
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import ModalDialog from '../components/ModalDialog.vue'
+import SavedFilters from '../components/SavedFilters.vue'
+import BulkEditDialog from '../components/BulkEditDialog.vue'
 import { api, errText, canWriteMaster, hasRole, lockedAreaOf } from '../api.js'
 import DeviceWizard from '../components/DeviceWizard.vue'
 import CableWizard from '../components/CableWizard.vue'
 import BulkCableWizard from '../components/BulkCableWizard.vue'
 import OpenPlanDevicesDialog from '../components/OpenPlanDevicesDialog.vue'
-import { inp, lbl, card, th, td, btnPrimary, btnGhost, DEVICE_TYPES, DEVICE_STATUS, SOURCES, typeLabel, statusLabel, sourceLabel, statusClass } from '../ui.js'
+import { inp, lbl, card, th, td, btnPrimary, btnGhost, btnLink, DEVICE_TYPES, DEVICE_STATUS, SOURCES, typeLabel, statusLabel, sourceLabel, statusClass } from '../ui.js'
 
 const router = useRouter(), route = useRoute()
 const canWrite = canWriteMaster()
@@ -98,7 +112,18 @@ const TITLES = { switch: t('Assistent: Gerät platzieren'), patchpanel: t('Assis
 async function wizardDone() { wizard.value = null; reload() }
 const limit = 50
 const items = ref([]), total = ref(0), offset = ref(0), sites = ref([]), error = ref('')
-const f = reactive({ q: '', type: '', status: '', source: '', site_id: '', location_id: route.query.location_id || '' })
+const f = reactive({ q: '', type: '', status: '', source: '', site_id: '', tag: '', location_id: route.query.location_id || '' })
+const tags = ref([])
+const selected = ref(new Set()), bulkOpen = ref(false)
+const pageAllSelected = computed(() => items.value.length > 0 && items.value.every(d => selected.value.has(d.id)))
+function toggleOne(id) { const s = new Set(selected.value); s.has(id) ? s.delete(id) : s.add(id); selected.value = s }
+function togglePage() { const s = new Set(selected.value); if (pageAllSelected.value) items.value.forEach(d => s.delete(d.id)); else items.value.forEach(d => s.add(d.id)); selected.value = s }
+async function selectAllMatching() {
+  try { const p = { limit: 500, offset: 0 }; for (const [k, v] of Object.entries(f)) if (v) p[k] = v; const r = await api.devices(p); selected.value = new Set(r.items.map(d => d.id)) } catch (e) { error.value = errText(e) }
+}
+function bulkDone2() { bulkOpen.value = false; selected.value = new Set(); load() }
+const filterParams = computed(() => ({ q: f.q, type: f.type, status: f.status, source: f.source, site_id: f.site_id, tag: f.tag }))   // ohne Location: gilt nur für den Aufruf
+function applyFilter(p) { for (const k of ['q', 'type', 'status', 'source', 'site_id', 'tag']) f[k] = p[k] ?? ''; reload() }
 const form = ref(null), formError = ref('')
 
 async function load() {
@@ -121,7 +146,7 @@ async function create() {
 }
 
 onMounted(async () => {
-  try { sites.value = await api.sites() } catch {} ; load()
+  try { sites.value = await api.sites() } catch {} ; try { tags.value = await api.tags() } catch {} ; load()
   api.openplanStatus().then(s => { opEnabled.value = s.enabled }).catch(() => {})
 })
 </script>

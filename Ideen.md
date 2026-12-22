@@ -1,6 +1,6 @@
 # Strippenwerk – Ideen und offene Punkte
 
-Stand: 2026-12-10. Ursprünglich ein Abgleich von [docs/konzept.md](docs/konzept.md) mit dem Code (22.11.2026); die Punkte sind seitdem großteils umgesetzt.
+Stand: 2026-12-22 (Version 0.41.0). Ursprünglich ein Abgleich von [docs/konzept.md](docs/konzept.md) mit dem Code (22.11.2026); die Punkte sind seitdem großteils umgesetzt.
 
 ## Offen
 
@@ -17,24 +17,25 @@ Stand: 2026-12-10. Ursprünglich ein Abgleich von [docs/konzept.md](docs/konzept
 - **Sicherungsziel SFTP**
   Externe Ziele gibt es für Verzeichnis (NAS), S3 und WebDAV; SFTP bräuchte ein zusätzliches Paket (`paramiko`).
 - **NetBox-Anbindung per API** (nach dem Datei-Upload, 0.32.0)
-  Direktabruf aus der NetBox-REST-API mit Token statt Upload, regelmäßig und idempotent (wie der Checkmk-Import). Außerdem: Module, Konsolen- und Stromports,
+  Direktabruf aus der NetBox-REST-API mit Token statt Upload, regelmäßig und idempotent (wie der Checkmk-Import). Außerdem: Konsolen- und Stromports,
   Kabel mit mehreren Terminierungen je Seite, Zuordnung von Rollen/Standorten in der Oberfläche statt als JSON, Export „Current view“ mit lesbaren Spaltenüberschriften.
 - **Gebäude- und Sicherheitstechnik vertiefen** (die Bereiche gibt es seit 0.36.0)
   Ringleitungen/Meldergruppen, Türen und Zutrittspunkte als eigene Objekte, Wartungs- und Prüffristen (Brandmeldeanlage).
 - **OT-Bereich schärfen**
-  Industrie-Switches (z. B. SCALANCE) und Gateways zählen bisher als normale Switches/Gateways und sind nicht gesperrt; für die Sperre bräuchte es einen eigenen Gerätetyp.
+  Industrie-Switches im Schaltschrank gibt es seit 0.37.0 als eigenen Typ „Industrie-Switch (OT)“; vorhandene SCALANCE-Switches und Gateways zählen aber noch als normale Switches/Gateways und sind nicht gesperrt (bei Bedarf auf den OT-Typ umstellen, Gateways bräuchten einen eigenen Typ).
   Dazu Feldbus-Topologie (Linie/Ring), Zuordnung Steuerung ↔ Anlage/Maschine.
 - **Energie erweitern**
   Leistungsplanung nur nach kVA; Einspeisung/Redundanz mit N-1-Prüfung gibt es seit 0.33.0; offen sind Auslastung je Phase und Sicherungs-Selektivität (die Warnung bei Last über Nennleistung zeigt die Geräteansicht von Trafo/Verteiler/Sicherung seit 0.32.2). Das ausdrückliche „gespeist von“ je Kabel gibt es seit 0.34.0.
-- **Schreibsperre sichtbar machen**
-  Energie- und OT-Sperre antworten mit 403; in der Oberfläche fehlen Hinweise an gesperrten Geräten und Schaltflächen (ausgegraut mit Begründung), und die Assistenten
-  prüfen die Freigabe erst beim Speichern.
-- **Gespeicherte Filter und Export-Vorlagen** (aus dem NetBox-Vergleich)
-  Standardansichten für Kabelliste, Energie und OT sowie wiederkehrende CSV/PDF-Exporte.
+- **Gespeicherte Filter ausweiten, Export-Vorlagen** (aus dem NetBox-Vergleich)
+  Gespeicherte Filter und der Filter nach Tag gibt es seit 0.39.0 für Geräte- und Kabelliste. Offen: dieselben Filter für Energie, OT, Gebäude- und Sicherheitstechnik, Standorte und Aufträge sowie wiederkehrende CSV/PDF-Exporte mit festen Spalten.
+- **Tags und Felder ausweiten**
+  Tags und eigene Felder gibt es seit 0.38.0 für Geräte, Locations und Kabel. Offen: weitere Objekte (Ports, Racks, WAN-Leitungen, Aufträge), Tags und Felder in Suche, CSV-Export und NetBox-Import, Pflichtfelder und Standardwerte, Ansicht „Objekte mit diesem Tag“ in der Oberfläche (die API `GET /api/tags/{id}/objects` gibt es).
+- **Weitere NetBox-Kandidaten** (siehe [docs/netbox-vergleich.md](docs/netbox-vergleich.md))
+  Kontakte/Rollen an Standort, Rack und WAN, Schacht-Definitionen am Gerätemodell (Module gibt es seit 0.41.0, Stacks über Cluster), halbe HE, Change-Log mit Vorher/Nachher.
+- **Bulk-Edit ausweiten**
+  Die Massenänderung mit Vorschau gibt es seit 0.40.0 für Geräte (Status, Hersteller, Location, Notiz, Tags, eigene Felder). Offen: Kabel, Ports und Locations, weitere Felder (Typ, Modell, Rack/HE verschieben), Massenänderung nach Import oder aus Soll/Ist-Ergebnissen, Rückgängig machen über die Zeitreise.
 - **Daten gegen Datenblätter prüfen**
   Maße der Rittal-Gehäuse und Port-Vorlagen der Siemens-Geräte (SIMATIC, SCALANCE, ET 200SP) wurden aus dem Kopf angelegt; vor dem produktiven Einsatz gegen die Datenblätter abgleichen.
-- **Pull Request für `feature/he-reservierung`**
-  Der Branch (Bündel, Journal, Energie, OT, README, NetBox-Import) liegt auf GitHub, ein PR nach `main` ist noch nicht angelegt.
 
 ## Umgesetzt
 
@@ -86,4 +87,17 @@ Stand: 2026-12-10. Ursprünglich ein Abgleich von [docs/konzept.md](docs/konzept
 | Tests unter Python 3.9 (CI prüft 3.9 und 3.12); Warnung bei Checkmk-Anbindung ohne HTTPS | #41 |
 | Telefonie: Gerätetypen und Port-Medien (HiPath), SIP-Trunks mit SBC/TK-Anlage/WAN, Aufträge; WAN und Telefonie nur mit Freigabe | #42 |
 | Telefonie: Rufnummernplan (Blöcke, Durchwahlen frei/reserviert/vergeben, Suche, CSV) | #43 |
-| Telefonie: Telefon am Arbeitsplatz (PoE an Ports, Assistent mit Telefon/PC dahinter/Durchwahl, Anschlussübersicht) | (dieser PR) |
+| Telefonie: Telefon am Arbeitsplatz (PoE an Ports, Assistent mit Telefon/PC dahinter/Durchwahl, Anschlussübersicht) | 0.35.0, #8 |
+| Kabelbündel, HE-Reservierungen im Rack, Kabelliste (CSV), Starkstrom-Aufbau, Gehäusekatalog (Rittal) | 0.27.0 |
+| Journal an Geräten, Locations und Kabeln; generische Geräte je Typ, Sicherungen, Siemens-Vorlagen, Industrie-Klemmen | 0.28.0 |
+| Energie: Sonderbereich mit Schreibsperre, kVA-Leistungsplanung, Kabellisten nach Standort | 0.29.0, 0.30.0 |
+| OT / Anlagennetz als Sonderbereich mit Schreibsperre | 0.31.0 |
+| NetBox-Import per Datei-Upload | 0.32.0, #3 |
+| Schreibsperre sichtbar (Hinweis am Gerät, gesperrte Typen in Formular und Assistent), Überlast-Warnung bei Energie | 0.32.1, 0.32.2, #4, #5 |
+| Energie: Einspeisung und Redundanz mit N-1-Prüfung, ausdrückliche Speiserichtung je Kabel | 0.33.0, 0.34.0, #6, #7 |
+| Gebäudetechnik und Sicherheitstechnik als Sonderbereiche; Port-Sperre auch für PoE | 0.36.0, 0.36.1, #9 |
+| LAN als geschützter Bereich, Gerätetyp „Industrie-Switch (OT)“ | 0.37.0, #10 |
+| Tags und eigene Felder an Geräten, Locations und Kabeln (Verwaltung, Block am Objekt) | 0.38.0 |
+| Gespeicherte Filter in Geräte- und Kabelliste (persönlich oder für alle), Filter nach Tag | 0.39.0 |
+| Bulk-Edit für Geräte mit Vorschau (Status, Hersteller, Location, Notiz, Tags, eigene Felder), alles oder nichts | 0.40.0 |
+| Module und Modulschächte: Modulmodelle im Katalog, Einbau erzeugt Ports, Ausbau nur ohne Kabel | 0.41.0 |
