@@ -68,6 +68,24 @@
       <p v-if="!rows.length" class="p-4 text-sm text-slate-400">{{ onlyIssues ? $t('Keine Engpässe.') : $t('Keine Daten.') }}</p>
     </div>
 
+    <div v-if="poeRows.length" :class="card" class="overflow-x-auto">
+      <h2 class="px-3 pt-3 text-sm font-semibold text-slate-700 dark:text-slate-200">{{ $t('PoE-Budget je Switch') }}</h2>
+      <table class="w-full text-sm">
+        <thead><tr><th :class="th">{{ $t('Switch') }}</th><th :class="th">{{ $t('Standort') }}</th><th :class="th" class="text-right">{{ $t('Budget') }}</th><th :class="th" class="text-right">{{ $t('Geplant') }}</th>
+          <th :class="th" class="text-right">{{ $t('Aktuell (Checkmk)') }}</th><th :class="th" class="text-right">{{ $t('Frei') }}</th><th :class="th"></th></tr></thead>
+        <tbody><tr v-for="p in poeRows" :key="p.device_id" class="border-t border-slate-100 dark:border-slate-700">
+          <td :class="td"><router-link :to="'/devices/' + p.device_id" class="font-medium hover:underline">{{ p.hostname }}</router-link></td>
+          <td :class="td" class="text-xs">{{ p.site }}</td>
+          <td :class="td" class="text-right text-xs">{{ p.budget_w != null ? p.budget_w + ' W' : '–' }}</td>
+          <td :class="td" class="text-right text-xs">{{ p.planned_w }} W<span v-if="p.pct != null" class="text-slate-400"> · {{ p.pct }} %</span></td>
+          <td :class="td" class="text-right text-xs">{{ p.live_used_w != null ? p.live_used_w + ' W' : '–' }}<span v-if="p.live_pct != null" class="text-slate-400"> · {{ p.live_pct }} %</span></td>
+          <td :class="td" class="text-right text-xs" :class2="''">{{ p.free_w != null ? p.free_w + ' W' : '–' }}</td>
+          <td :class="td" class="text-xs"><span v-if="p.status !== 'ok' && p.status !== 'unknown'" class="px-2 py-0.5 rounded-full"
+            :class="p.status === 'over' ? 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400' : 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400'">{{ $t(POE_LABEL[p.status]) }}</span></td>
+        </tr></tbody>
+      </table>
+    </div>
+
     <div v-if="energy.length" :class="card" class="overflow-x-auto">
       <h2 class="px-3 pt-3 text-sm font-semibold text-slate-700 dark:text-slate-200">{{ $t('Energie (kVA)') }}</h2>
       <table class="w-full text-sm">
@@ -91,6 +109,7 @@
 import { t } from '../i18n.js'
 import { computed, h, onMounted, ref } from 'vue'
 import { api, errText, defaultSite, canSee } from '../api.js'
+const POE_LABEL = { warn: 'Wenig Reserve (ab 80 %)', over: 'Budget überschritten', risk: 'Nur im Worst-Case zu knapp' }
 import { inp, card, th, td, btnLink, kindLabel } from '../ui.js'
 
 const COLORS = { used: '#64748b', planned: '#0ea5e9', reserved: '#f59e0b', free: '#22c55e' }
@@ -141,9 +160,11 @@ const rows = computed(() => {
 })
 function toggle(k) { const s = new Set(open.value); s.has(k) ? s.delete(k) : s.add(k); open.value = s }
 
+const poeRows = ref([])
 async function load() {
   try {
     data.value = await api.capacity({ site_id: siteId.value || undefined, warn: warn.value }); err.value = ''
+    poeRows.value = canSee('lan') ? (await api.poeOverview({ site_id: siteId.value || undefined, only_risky: onlyIssues.value || undefined }).catch(() => [])).filter(p => p.budget_w != null || onlyIssues.value) : []
     energy.value = canSee('energy') ? (await api.energyCapacity({ site_id: siteId.value || undefined, warn: warn.value }).catch(() => [])).filter(d => d.rated_kva != null) : []
     if (data.value.sites.length === 1 && !open.value.size) open.value = new Set([`s${data.value.sites[0].id}`])
   } catch (e) { err.value = errText(e) }
