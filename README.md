@@ -7,7 +7,7 @@ Anlagennetz, WAN und Telefonie. Schlank gebaut (ein Container: FastAPI + SQLite,
 Der **Soll/Ist-Abgleich** (LLDP/CDP aus Checkmk) prüft, ob die dokumentierte Verbindung wirklich so steckt. Eine feste Schnittstelle zu
 [OpenPlan](https://github.com/bh2005/openplan) verbindet Patchaufträge mit der Projektplanung.
 
-> **Stand:** Version 0.31.0, 407 Backend-Tests. Etappen 1–3 des [Konzepts](docs/konzept.md) sind umgesetzt, dazu große Teile von Etappe 4.
+> **Stand:** Version 0.52.0, 495 Backend-Tests. Etappen 1–3 des [Konzepts](docs/konzept.md) sind umgesetzt, dazu große Teile von Etappe 4.
 > Änderungen je Version: `backend/app/CHANGELOG.md` (auch in der Verwaltung unter „Releases“). Offene Ideen: [Ideen.md](Ideen.md).
 
 ## Funktionen
@@ -15,12 +15,24 @@ Der **Soll/Ist-Abgleich** (LLDP/CDP aus Checkmk) prüft, ob die dokumentierte Ve
 **Bestand**
 - Standorte, Gebäude/Etagen/Räume, **Racks und Schränke** mit Höheneinheiten (vorne/hinten, hochkant, Hutschiene), Rack-Ansicht, HE-Reservierungen;
   Katalog gängiger Gehäuse (z. B. Rittal) mit Maßen
-- Geräte mit Ports, Patchfelder mit Vorder-/Rückseite, Dosen, Cluster (z. B. HA-Paare); **Gerätekatalog** mit Port-Vorlagen, je Gerätetyp ein generisches
+- Geräte mit Ports, Patchfelder mit Vorder-/Rückseite, Dosen, Cluster (z. B. HA-Paare), **Steckmodule** (SFP, Linecards) am Gerät; **Gerätekatalog** mit Port-Vorlagen, je Gerätetyp ein generisches
   Gerät, Industrie-Vorlagen (SPS, Frequenzumrichter, Netzteile, Sicherungen) mit Klemmen
 - Assistenten für Gerät, Kabel, Massenverkabelung und Standort; **Autorouting** plant fehlende Patchungen zwischen zwei Ports
-- **Import** aus Checkmk (Inventar inkl. LLDP/CDP-Nachbarn, per Skript), **NetBox** (Datei-Upload: Geräte, Racks, Ports, Kabel – [docs/netbox-import.md](docs/netbox-import.md)), CSV (mit Spaltenzuordnung), JSON und API – Trockenlauf, atomar, idempotent
+- **Import** aus Checkmk (Inventar inkl. LLDP/CDP-Nachbarn, per Skript), **NetBox** (Datei-Upload: Geräte, Racks, Ports, Kabel, Tags und Felder – [docs/netbox-import.md](docs/netbox-import.md)), CSV (mit Spaltenzuordnung), JSON und API – Trockenlauf, atomar, idempotent; aus dem Ergebnis direkt in die Massenänderung
 - **Journal:** Notizen mit Art (Info, Erfolg, Warnung, Fehler), Autor und Zeit an Geräten, Locations und Kabeln
 - VLAN-Katalog und Portprofile (Dokumentation der Port-Konfiguration, mit Historie)
+- **Tags und eigene Felder** an Geräten, Locations/Racks, Kabeln, Standorten, WAN-Leitungen und Aufträgen (Pflichtfelder, Standardwerte, „Objekte mit diesem Tag“);
+  in Suche, CSV-Export und NetBox-Import berücksichtigt
+- **Kontakte und Rollen:** Ansprechpartner einmal pflegen und mit Rolle an Standort, Raum/Rack und WAN-Leitung hängen; die Seite **Ansprechpartner**
+  zeigt Verantwortliche (Standort-Rollen) und Kontakte aller Objekte auf einen Blick, mit Filtern und CSV
+
+**Auswerten und ändern**
+- **Gespeicherte Filter** in Geräte-, Kabel-, Auftrags-, WAN-, Energie-, OT-, Gebäude- und Sicherheitsansicht (persönlich oder für alle)
+- **Berichtsvorlagen** (Datenart, Filter, Spalten, CSV oder PDF), persönlich oder freigegeben; auf Wunsch **per E-Mail nach Zeitplan** (täglich, wöchentlich, monatlich)
+- **Massenänderung mit Vorschau** für Geräte und Kabel (Status, Typ, Modell, Location, Notiz, Tags, Felder …), alles oder nichts, mit **Rückgängig**; auch aus dem Importergebnis
+  und dem Soll/Ist-Abgleich heraus
+- **Change-Log mit Vorher/Nachher:** je Feld alter und neuer Wert, „Änderungsverlauf“ an den Objektseiten; Löschungen halten die letzten Werte fest; alle Einträge einer
+  Aktion tragen dieselbe **Aktion-ID**
 
 **Kabel und Strecken**
 - **Verbindungs-Historie:** jede Verbindung mit Zeitraum, wer/welcher Auftrag sie hergestellt und getrennt hat
@@ -58,7 +70,7 @@ Der **Soll/Ist-Abgleich** (LLDP/CDP aus Checkmk) prüft, ob die dokumentierte Ve
 
 **Verwaltung**
 - Benutzer und Rollen (Administrator, Planer, Freigeber, Techniker, Betrachter), auch je Standort; lokal und AD/LDAP; Sonderbereiche je Benutzer oder API-Zugang freischaltbar
-- API-Zugänge (Tokens), Audit-Log mit Suche und Filtern, E-Mail (SMTP), Server-Zertifikat per ACME
+- API-Zugänge (Tokens), Audit-Log mit Suche, Filtern und Vorher/Nachher-Werten, E-Mail (SMTP), Server-Zertifikat per ACME
 - **Sicherung und Wiederherstellung** (täglich automatisch, Download, Wiederherstellen mit Prüfung)
 - Hilfe-Panel (`F1`), Handbuch, Schnellsuche (`Strg+K`), Dark Mode, Sidebar mit gruppierten, einklappbaren Menüs
 
@@ -91,6 +103,7 @@ Umgebungsvariablen (Präfix `OPP_`):
 | `OPP_SESSION_TTL_HOURS` | Gültigkeit einer Anmeldung (Standard 8) |
 | `OPP_MIN_PASSWORD_LEN` | Mindestlänge lokaler Passwörter (Standard 8) |
 | `OPP_BACKUP_BACKGROUND` | `0` schaltet die tägliche automatische Sicherung ab (Standard an) |
+| `OPP_REPORT_BACKGROUND` | `0` schaltet den zeitgesteuerten E-Mail-Versand der Berichtsvorlagen ab (Standard an; setzt eingerichtetes SMTP voraus) |
 | `OPP_CORS_ORIGINS` | nur Entwicklung: erlaubte Ursprünge (Vite-Dev-Server) |
 | `TLS_PORT` | zusätzlicher HTTPS-Listener, sobald ein Zertifikat vorliegt |
 | `FORCE_HTTPS` | `1` leitet HTTP auf HTTPS um, aber erst wenn der HTTPS-Listener wirklich läuft (Ausnahmen: ACME-HTTP-01, `/health`); nur ohne vorgeschalteten TLS-Proxy |
@@ -117,6 +130,7 @@ und baut die Oberfläche.
 - [docs/workflows/](docs/workflows/README.md) – Abläufe mit Beispielen: Soll/Ist-Abgleich, Checkmk-Anbindung, Verbindungs-Historie, Releases
 - [docs/checkmk-import.md](docs/checkmk-import.md) – Import aus Checkmk
 - [docs/openplan.md](docs/openplan.md) – Anbindung an OpenPlan
+- [docs/netbox-import.md](docs/netbox-import.md) – NetBox-Import: Dateien, Zuordnung, Tags und Felder
 - [docs/netbox-vergleich.md](docs/netbox-vergleich.md) – Vergleich mit NetBox: was übernommen wurde und was bewusst nicht
 - [Ideen.md](Ideen.md) – umgesetzte und offene Ideen
 - In der Anwendung: Hilfe-Panel (`F1`) und Handbuch
