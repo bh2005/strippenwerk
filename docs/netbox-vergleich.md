@@ -1,6 +1,6 @@
 # Strippenwerk und NetBox – was passt zu uns?
 
-Stand 2026-12-22 (Strippenwerk 0.40.0). Erstellt am 2026-12-08 aus der NetBox-Feature-Doku (v4.7), seitdem fortgeschrieben. Strippenwerk bleibt ein Werkzeug für **Patchplanung und Soll/Ist der Verkabelung**, kein IPAM/DCIM-Ersatz.
+Stand 2026-12-22 (Strippenwerk 0.41.0). Erstellt am 2026-12-08 aus der NetBox-Feature-Doku (v4.7), seitdem fortgeschrieben. Strippenwerk bleibt ein Werkzeug für **Patchplanung und Soll/Ist der Verkabelung**, kein IPAM/DCIM-Ersatz.
 
 ## Schon vorhanden (gleichwertig oder besser)
 - Standorte → Gebäude → Räume → Racks, Rack-Ansicht mit HE und Einbauseite, Rack-Kapazität
@@ -9,6 +9,8 @@ Stand 2026-12-22 (Strippenwerk 0.40.0). Erstellt am 2026-12-08 aus der NetBox-Fe
 - Patchaufträge mit Freigabe, Arbeitsanweisung, Mobilansicht (NetBox hat das nicht)
 - WAN-Leitungen/Provider (≈ Circuits), SIP-Trunks, VLAN-Katalog, Webhooks, API-Zugänge, AD/LDAP, Audit-Log
 - Kabelbündel (0.27.0) ≈ NetBox Cable Bundles; Port- und HE-Reservierungen ≈ Rack Reservations
+- **Stacks / Virtual Chassis** ≈ Cluster (0.24.0): Mitglieder mit Rolle an einem Cluster
+- **Module** (0.41.0) ≈ NetBox Module/Modulschächte: Steckmodule, Linecards, Netzteile in Schächten, Ports aus der Vorlage, Ausbau nur ohne Kabel (Schacht-Definitionen am Gerätemodell fehlen noch)
 - **Journal** (0.28.0) ≈ NetBox Journal: Einträge an Geräten und Standorten, per API auch an Kabeln, Zähler in der Kabelliste
 - **Stromversorgung** (0.29.0 bis 0.34.0, Bereich Energie) ≈ NetBox Power: kVA-Leistungsplanung, Einspeisung und Redundanz mit N-1-Prüfung, ausdrückliche Speiserichtung je Kabel, Warnung bei Überlast. Anders aufgebaut als in NetBox, ohne Power Panels, Feeds und Outlets: Die Kette Trafo → Verteiler → Sicherung ergibt sich aus den Kabeln.
 - **NetBox-Import per Datei** (0.32.0): Geräte, Racks, Positionen, Patchfelder und Kabel aus dem NetBox-Export, siehe [netbox-import.md](netbox-import.md)
@@ -24,8 +26,6 @@ Stand 2026-12-22 (Strippenwerk 0.40.0). Erstellt am 2026-12-08 aus der NetBox-Fe
 |---|---|---|
 | **Kontakte/Rollen** an Standort, Rack, WAN | Ansprechpartner je Objekt (bei WAN und Telefonie vorhanden, sonst nicht) | klein |
 | **Export-Vorlagen** | wiederkehrende CSV/PDF-Exporte mit festen Spalten (CSV-Export der Listen ist da) | klein |
-| **Stacks / Virtual Chassis** | Switch-Stack als ein Gerät mit Mitgliedern | mittel |
-| **Module/Modulschächte** | SFP/Linecards als eigene Objekte mit Portumbenennung | mittel |
 | **Halbe HE** (Position 2.5) | Einbauten mit ½ HE | klein |
 | **Change-Log mit Vorher/Nachher** + Request-UUID | Audit-Log feiner; Gruppierung einer Aktion | klein–mittel |
 
@@ -34,6 +34,6 @@ IPAM (Prefixes/IPs/VRF), Virtualisierung, Config-Contexts/Jinja-Templates, Data 
 
 ## Empfehlung Reihenfolge
 Journal, Stromversorgung, Tags und Custom Fields, gespeicherte Filter sowie Bulk-Edit sind erledigt. Weiter mit:
-1. Stacks/Module 2. Change-Log mit Vorher/Nachher 3. Export-Vorlagen
+1. Change-Log mit Vorher/Nachher 2. Export-Vorlagen
 
 Weitere offene Punkte stehen in [../Ideen.md](../Ideen.md).

@@ -456,7 +456,7 @@ def list_ports(did: int, me: Principal = Depends(current_principal)):
     if not db.row("SELECT id FROM devices WHERE id = ?", (did,)):
         raise HTTPException(404, "Gerät nicht gefunden")
     access.require_read(me, access.site_of_device(did), "Gerät")
-    return sort_ports(_ports_with_cables(db.rows("SELECT * FROM ports WHERE device_id = ?", (did,))))
+    return sort_ports(_ports_with_cables(db.rows("SELECT p.*, m.bay AS module_bay FROM ports p LEFT JOIN device_modules m ON m.id = p.module_id WHERE p.device_id = ?", (did,))))
 
 
 @router.post("/devices/{did}/ports", status_code=201)

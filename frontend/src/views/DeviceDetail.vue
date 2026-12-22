@@ -109,6 +109,7 @@
               <tr v-for="p in d.ports" :key="p.id" class="border-t border-slate-100 dark:border-slate-700">
                 <td v-if="canReserve" :class="td"><input v-if="!p.reservation" type="checkbox" :checked="picked.has(p.id)" @change="togglePick(p.id)" /></td>
                 <td :class="td" class="font-mono text-xs">{{ p.name }}
+                  <span v-if="p.module_bay" class="block font-sans text-[11px] text-slate-400" :title="$t('Gehört zu einem Modul')">{{ $t('Modul') }} {{ p.module_bay }}</span>
                   <span v-if="p.config" class="block font-sans text-[11px] text-indigo-600 dark:text-indigo-400 whitespace-nowrap" :title="p.config.text">{{ shortCfg(p.config) }}</span></td>
                 <td :class="td">{{ p.medium }}<span v-if="p.poe" class="ml-1 text-[10px] px-1 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300" :title="$t('Liefert Strom über das Netzwerkkabel')">⚡{{ poeShort(p.poe) }}</span></td>
                 <td :class="td">{{ fmtSpeed(p.speed_mbps) }}</td>
@@ -180,6 +181,7 @@
       </div>
     </template>
 
+    <ModulesPanel v-if="d?.id && d.id > 0" :device-id="d.id" :can-write="canWrite" @changed="load" />
     <MetaPanel v-if="d?.id" object-type="device" :object-id="d.id" />
     <JournalPanel v-if="d?.id" object-type="device" :object-id="d.id" />
 
@@ -292,6 +294,7 @@
 <script setup>
 import JournalPanel from '../components/JournalPanel.vue'
 import MetaPanel from '../components/MetaPanel.vue'
+import ModulesPanel from '../components/ModulesPanel.vue'
 import { t } from '../i18n.js'
 import { computed, ref, reactive, onMounted, watch } from 'vue'
 import PhoneLine from '../components/PhoneLine.vue'

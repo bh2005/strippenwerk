@@ -1,6 +1,6 @@
 # Strippenwerk – Ideen und offene Punkte
 
-Stand: 2026-12-22 (Version 0.40.0). Ursprünglich ein Abgleich von [docs/konzept.md](docs/konzept.md) mit dem Code (22.11.2026); die Punkte sind seitdem großteils umgesetzt.
+Stand: 2026-12-22 (Version 0.41.0). Ursprünglich ein Abgleich von [docs/konzept.md](docs/konzept.md) mit dem Code (22.11.2026); die Punkte sind seitdem großteils umgesetzt.
 
 ## Offen
 
@@ -17,7 +17,7 @@ Stand: 2026-12-22 (Version 0.40.0). Ursprünglich ein Abgleich von [docs/konzept
 - **Sicherungsziel SFTP**
   Externe Ziele gibt es für Verzeichnis (NAS), S3 und WebDAV; SFTP bräuchte ein zusätzliches Paket (`paramiko`).
 - **NetBox-Anbindung per API** (nach dem Datei-Upload, 0.32.0)
-  Direktabruf aus der NetBox-REST-API mit Token statt Upload, regelmäßig und idempotent (wie der Checkmk-Import). Außerdem: Module, Konsolen- und Stromports,
+  Direktabruf aus der NetBox-REST-API mit Token statt Upload, regelmäßig und idempotent (wie der Checkmk-Import). Außerdem: Konsolen- und Stromports,
   Kabel mit mehreren Terminierungen je Seite, Zuordnung von Rollen/Standorten in der Oberfläche statt als JSON, Export „Current view“ mit lesbaren Spaltenüberschriften.
 - **Gebäude- und Sicherheitstechnik vertiefen** (die Bereiche gibt es seit 0.36.0)
   Ringleitungen/Meldergruppen, Türen und Zutrittspunkte als eigene Objekte, Wartungs- und Prüffristen (Brandmeldeanlage).
@@ -31,7 +31,7 @@ Stand: 2026-12-22 (Version 0.40.0). Ursprünglich ein Abgleich von [docs/konzept
 - **Tags und Felder ausweiten**
   Tags und eigene Felder gibt es seit 0.38.0 für Geräte, Locations und Kabel. Offen: weitere Objekte (Ports, Racks, WAN-Leitungen, Aufträge), Tags und Felder in Suche, CSV-Export und NetBox-Import, Pflichtfelder und Standardwerte, Ansicht „Objekte mit diesem Tag“ in der Oberfläche (die API `GET /api/tags/{id}/objects` gibt es).
 - **Weitere NetBox-Kandidaten** (siehe [docs/netbox-vergleich.md](docs/netbox-vergleich.md))
-  Kontakte/Rollen an Standort, Rack und WAN, Stacks/Virtual Chassis, Module und Modulschächte, halbe HE, Change-Log mit Vorher/Nachher.
+  Kontakte/Rollen an Standort, Rack und WAN, Schacht-Definitionen am Gerätemodell (Module gibt es seit 0.41.0, Stacks über Cluster), halbe HE, Change-Log mit Vorher/Nachher.
 - **Bulk-Edit ausweiten**
   Die Massenänderung mit Vorschau gibt es seit 0.40.0 für Geräte (Status, Hersteller, Location, Notiz, Tags, eigene Felder). Offen: Kabel, Ports und Locations, weitere Felder (Typ, Modell, Rack/HE verschieben), Massenänderung nach Import oder aus Soll/Ist-Ergebnissen, Rückgängig machen über die Zeitreise.
 - **Daten gegen Datenblätter prüfen**
@@ -100,3 +100,4 @@ Stand: 2026-12-22 (Version 0.40.0). Ursprünglich ein Abgleich von [docs/konzept
 | Tags und eigene Felder an Geräten, Locations und Kabeln (Verwaltung, Block am Objekt) | 0.38.0 |
 | Gespeicherte Filter in Geräte- und Kabelliste (persönlich oder für alle), Filter nach Tag | 0.39.0 |
 | Bulk-Edit für Geräte mit Vorschau (Status, Hersteller, Location, Notiz, Tags, eigene Felder), alles oder nichts | 0.40.0 |
+| Module und Modulschächte: Modulmodelle im Katalog, Einbau erzeugt Ports, Ausbau nur ohne Kabel | 0.41.0 |

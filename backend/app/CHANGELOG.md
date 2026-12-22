@@ -2,6 +2,9 @@
 
 Format: `## <Version> – <Datum>`, darunter je Änderung eine Zeile `- Titel: Beschreibung`. Neueste Version zuerst. Wird in der Verwaltung unter „Releases“ angezeigt.
 
+## 0.41.0 – 2026-12-22
+- Module und Modulschächte: Am Gerät lassen sich Steckmodule (SFP, SFP+, SFP28, QSFP+), Linecards und Netzteile in einen Schacht einbauen. Der Einbau legt die Ports aus der Vorlage des Modulmodells an (Muster mit {bay} und {n}), Ausbau nur ohne Kabel an den Modul-Ports. Modulmodelle pflegen Admins im Katalog (Reiter „Module“); Ports zeigen ihren Schacht. Stacks bleiben über Cluster abgebildet.
+
 ## 0.40.0 – 2026-12-22
 - Massenänderung mit Vorschau: In der Geräteliste lassen sich Geräte ankreuzen (auch alle Treffer des Filters, bis 500) und gesammelt ändern: Status, Hersteller, Location, Notiz (ersetzen oder anhängen), Tags hinzufügen oder entfernen und eigene Felder. Die Vorschau zeigt je Gerät alt → neu und Fehler. Ausgeführt wird nur, wenn alle Geräte fehlerfrei sind (alles oder nichts); fehlerhafte Geräte lassen sich ausschließen. Berechtigung, Rack-Regeln und die Schreibsperren der Sonderbereiche gelten wie bei der Einzeländerung; Geräte mit HE-Position lassen sich nicht gesammelt verschieben. API `POST /api/bulk/devices/preview` und `/apply`, je Gerät ein Audit-Eintrag.
 
