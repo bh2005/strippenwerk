@@ -26,6 +26,7 @@
     <div v-if="canWrite && selected.size" class="flex flex-wrap items-center gap-3 rounded-lg border border-ks-200 dark:border-ks-700 bg-ks-50 dark:bg-slate-700/40 px-3 py-2 text-sm">
       <span class="font-medium text-slate-700 dark:text-slate-200">{{ $t('{n} ausgewählt', { n: selected.size }) }}</span>
       <button :class="btnPrimary" @click="bulkOpen = true">{{ $t('Massenänderung …') }}</button>
+      <button :class="btnLink" @click="runsOpen = true">{{ $t('Letzte Massenänderungen') }}</button>
       <button v-if="total > items.length && total <= 500 && selected.size < total" :class="btnLink" @click="selectAllMatching">{{ $t('alle {n} Treffer auswählen', { n: total }) }}</button>
       <span v-else-if="total > 500" class="text-xs text-slate-400">{{ $t('Mehr als 500 Treffer: Filter eingrenzen, um alle auszuwählen.') }}</span>
       <button :class="btnLink" @click="selected = new Set()">{{ $t('Auswahl aufheben') }}</button>
@@ -59,6 +60,7 @@
     </div>
 
     <BulkEditDialog v-if="bulkOpen" :ids="[...selected]" @close="bulkOpen = false" @done="bulkDone2" />
+    <BulkRuns v-if="runsOpen" @close="runsOpen = false" @changed="load" />
 
     <div v-if="total > limit" class="flex items-center justify-between text-sm text-slate-500">
       <span>{{ $t('{a}–{b} von {n}', { a: offset + 1, b: Math.min(offset + limit, total), n: total }) }}</span>
@@ -95,6 +97,7 @@ import { useRouter, useRoute } from 'vue-router'
 import ModalDialog from '../components/ModalDialog.vue'
 import SavedFilters from '../components/SavedFilters.vue'
 import BulkEditDialog from '../components/BulkEditDialog.vue'
+import BulkRuns from '../components/BulkRuns.vue'
 import { api, errText, canWriteMaster, hasRole, lockedAreaOf } from '../api.js'
 import DeviceWizard from '../components/DeviceWizard.vue'
 import CableWizard from '../components/CableWizard.vue'
@@ -114,7 +117,7 @@ const limit = 50
 const items = ref([]), total = ref(0), offset = ref(0), sites = ref([]), error = ref('')
 const f = reactive({ q: '', type: '', status: '', source: '', site_id: '', tag: '', location_id: route.query.location_id || '' })
 const tags = ref([])
-const selected = ref(new Set()), bulkOpen = ref(false)
+const selected = ref(new Set()), bulkOpen = ref(false), runsOpen = ref(false)
 const pageAllSelected = computed(() => items.value.length > 0 && items.value.every(d => selected.value.has(d.id)))
 function toggleOne(id) { const s = new Set(selected.value); s.has(id) ? s.delete(id) : s.add(id); selected.value = s }
 function togglePage() { const s = new Set(selected.value); if (pageAllSelected.value) items.value.forEach(d => s.delete(d.id)); else items.value.forEach(d => s.add(d.id)); selected.value = s }

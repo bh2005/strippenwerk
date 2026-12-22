@@ -2,6 +2,9 @@
 
 Format: `## <Version> – <Datum>`, darunter je Änderung eine Zeile `- Titel: Beschreibung`. Neueste Version zuerst. Wird in der Verwaltung unter „Releases“ angezeigt.
 
+## 0.46.0 – 2026-12-22
+- Massenänderung ausgeweitet und rückgängig machbar: Geräte lassen sich zusätzlich nach Typ und Modell ändern; die Kabelliste bekommt eine Massenänderung (Kabelart, Farbe, Notiz, vorläufig, Tags, eigene Felder) mit Vorschau, alles oder nichts. Jeder Lauf merkt sich die alten Werte: „Rückgängig machen“ direkt nach dem Speichern oder später über „Letzte Massenänderungen“ (14 Tage; schlägt als Ganzes fehl, wenn ein Eintrag seither erneut geändert wurde). Eigene Läufe sieht jeder, Administratoren alle.
+
 ## 0.45.0 – 2026-12-22
 - Tags und Felder in Suche, CSV-Export und NetBox-Import: Die Schnellsuche findet Geräte, Standorte, Locations, WAN-Leitungen, Aufträge und Kabel auch über Tags und Werte eigener Felder. Die CSV-Exporte von Kabelliste und WAN enthalten Tags und eigene Felder als Spalten. Der NetBox-Import übernimmt bei Geräten und Kabeln die Spalte `tags` und `cf_<name>` (JSON: `tags`, `custom_fields`): fehlende Tags werden angelegt, Felder nur befüllt, wenn es sie schon gibt (sonst Hinweis); die Zusammenfassung nennt die Zahlen.
 
