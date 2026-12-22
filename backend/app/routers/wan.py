@@ -231,7 +231,7 @@ def delete_link(lid: int, me: Principal = Depends(access.require_writer)):
     if r["status"] not in ("planned", "terminated"):
         raise HTTPException(409, "Nur geplante oder gekündigte Verbindungen können gelöscht werden – laufende bitte per Auftrag kündigen")
     db.execute("DELETE FROM wan_links WHERE id = ?", (lid,))
-    audit.log(me.name, "wan.delete", "wan", lid, r["name"])
+    audit.log_deleted(me.name, "wan.delete", "wan", lid, r["name"], r, {k: k for k in r if k not in ("id", "updated_at", "created_at", "activated_at", "terminated_at")})
     return {"ok": True}
 
 

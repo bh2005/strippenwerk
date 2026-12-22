@@ -38,6 +38,8 @@ TRANSITIONS: dict[str, dict[str, tuple[str, list[str]]]] = {
     "rework":      {"start":    ("in_progress", ["techniker", "admin"])},
 }
 
+WO_LABELS = {"number": "Nummer", "title": "Titel", "description": "Beschreibung", "priority": "Priorität", "location_id": "Location (ID)", "planned_from": "Geplant von",
+             "planned_to": "Geplant bis", "note": "Notiz", "openplan_project": "OpenPlan-Projekt", "openplan_task": "OpenPlan-Vorgang", "status": "Status"}
 STATUS_LABELS = {
     "draft": "Entwurf", "submitted": "Eingereicht", "approved": "Freigegeben",
     "rejected": "Abgelehnt", "in_progress": "In Ausführung", "done": "Ausgeführt",
@@ -605,7 +607,8 @@ def update_workorder(wid: int, body: WorkOrderIn, me: Principal = Depends(curren
          body.openplan_project.strip(), body.openplan_task.strip(), body.openplan_link.strip(),
          time.time(), wid),
     )
-    audit.log(me.name, "workorder.update", "workorder", wid, body.title)
+    audit.log_changes(me.name, "workorder.update", "workorder", wid, body.title,
+                      audit.diff(w, db.row("SELECT * FROM workorders WHERE id = ?", (wid,)), WO_LABELS, list(WO_LABELS)))
     return _wo_out(db.row("SELECT * FROM workorders WHERE id = ?", (wid,)), with_items=True)
 
 
@@ -616,7 +619,7 @@ def delete_workorder(wid: int, me: Principal = Depends(current_principal)):
         raise HTTPException(409, "Nur Entwürfe oder abgelehnte Aufträge können gelöscht werden")
     _require_role(me, ["planer", "admin"], w)
     db.execute("DELETE FROM workorders WHERE id = ?", (wid,))
-    audit.log(me.name, "workorder.delete", "workorder", wid, w["number"])
+    audit.log_deleted(me.name, "workorder.delete", "workorder", wid, w["number"], w, WO_LABELS)
     return {"ok": True}
 
 
@@ -672,7 +675,7 @@ def transition(wid: int, action: str, body: Optional[TransitionIn] = None, me: P
     if override:
         db.execute("UPDATE workorders SET four_eyes_override = TRIM(four_eyes_override || char(10) || ?, char(10)) WHERE id = ?", (override, wid))
         audit.log(me.name, "workorder.four_eyes_override", "workorder", wid, f"{w['number']} – {override}")
-    audit.log(me.name, f"workorder.{action}", "workorder", wid, w["number"])
+    audit.log_changes(me.name, f"workorder.{action}", "workorder", wid, w["number"], [{"field": "status", "label": "Status", "old": STATUS_LABELS.get(w["status"], w["status"]), "new": STATUS_LABELS.get(new_status, new_status)}])
     openplan.schedule_sync(wid, me.name)
     notifications.order_status(wid, action, me.name)                     # Ersteller: freigegeben/abgelehnt/Nacharbeit/bestätigt
     if action == "finish":
