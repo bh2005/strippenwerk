@@ -54,6 +54,7 @@
 
     <SidePanel :open="!!journalFor" :title="$t('Journal') + ' – ' + (journalFor?.cable_label || '#' + journalFor?.id)" @close="journalFor = null; load()">
       <p v-if="journalFor" class="text-xs text-slate-500">{{ journalFor.port_a.device_hostname }}:{{ journalFor.port_a.name }} ↔ {{ journalFor.port_b.device_hostname }}:{{ journalFor.port_b.name }}</p>
+      <MetaPanel v-if="journalFor" object-type="cable" :object-id="journalFor.id" />
       <JournalPanel v-if="journalFor" object-type="cable" :object-id="journalFor.id" />
     </SidePanel>
   </div>
@@ -66,6 +67,7 @@ import { api, errText, getToken } from '../api.js'
 import { inp, lbl, card, th, td, btnGhost, btnLink } from '../ui.js'
 import SidePanel from '../components/SidePanel.vue'
 import JournalPanel from '../components/JournalPanel.vue'
+import MetaPanel from '../components/MetaPanel.vue'
 
 const rows = ref([]), types = ref([]), sites = ref([]), err = ref('')
 const siteId = ref(''), grouped = ref(false)
