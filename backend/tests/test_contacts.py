@@ -103,3 +103,49 @@ def test_rights_per_site(client, admin, world):
     assert client.delete(f"/api/contact-links/{ok.json()['id']}", headers=plan).status_code == 403
     assert client.get("/api/contacts", headers=plan).status_code == 403
     assert client.post("/api/contacts", headers=plan, json={"name": "Neu"}).status_code == 403
+
+
+# ── Übersicht: Verantwortliche und Kontakte ───────────────────────────────────
+
+def _ov(client, h, **params):
+    r = client.get("/api/contact-overview", params=params, headers=h)
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def test_overview_filters_and_users(client, admin, world):
+    a, b = world["A"], world["B"]
+    erika = _contact(client, admin)
+    max_ = _contact(client, admin, "Max Meier", email="max@example.com", phone="0123")
+    gone = _contact(client, admin, "Inaktiv Ida")
+    client.post(f"/api/contact-links/site/{a['site']}", headers=admin, json={"contact_id": erika["id"], "role": "Ansprechpartner vor Ort"})
+    client.post(f"/api/contact-links/location/{a['loc']}", headers=admin, json={"contact_id": max_["id"], "role": "Rack-Verantwortlicher"})
+    client.post(f"/api/contact-links/site/{b['site']}", headers=admin, json={"contact_id": gone["id"], "role": "Vertrag"})
+    client.put(f"/api/contacts/{gone['id']}", headers=admin, json={"name": "Inaktiv Ida", "org": "Telco", "email": "e.muster@example.com", "active": False})
+    _user(client, admin, "verant_a", "admin", a["site"])
+    r = _ov(client, admin)
+    names = {x["name"] for x in r["rows"]}
+    assert {"Erika Muster", "Max Meier", "verant_a"} <= names and "Inaktiv Ida" not in names            # inaktive Kontakte entfallen
+    assert r["roles"] == sorted(r["roles"], key=str.lower) and "Rack-Verantwortlicher" in r["roles"]
+    assert {s["code"] for s in r["sites"]} == {"A"}
+    # Filter
+    assert [x["name"] for x in _ov(client, admin, role="Rack-Verantwortlicher")["rows"]] == ["Max Meier"]
+    assert [x["name"] for x in _ov(client, admin, object_type="location")["rows"]] == ["Max Meier"]
+    assert {x["name"] for x in _ov(client, admin, kind="user")["rows"]} == {"verant_a"}
+    assert [x["name"] for x in _ov(client, admin, q="max 0123")["rows"]] == ["Max Meier"]               # alle Wörter müssen passen
+    assert _ov(client, admin, q="gibtsnicht")["total"] == 0
+    assert {x["name"] for x in _ov(client, admin, site_id=a["site"])["rows"]} == {"Erika Muster", "Max Meier", "verant_a"}
+    ux = [x for x in _ov(client, admin, kind="user")["rows"]][0]
+    assert ux["role"] == "Standort-Administrator" and ux["site"] == "A"
+
+
+def test_overview_respects_site_rights(client, admin, world):
+    a, b = world["A"], world["B"]
+    ea, eb = _contact(client, admin, "Anna A"), _contact(client, admin, "Bernd B", email="b@example.com")
+    client.post(f"/api/contact-links/site/{a['site']}", headers=admin, json={"contact_id": ea["id"], "role": "X"})
+    client.post(f"/api/contact-links/site/{b['site']}", headers=admin, json={"contact_id": eb["id"], "role": "X"})
+    _user(client, admin, "viewer_a", "viewer", a["site"])
+    h = login(client, "viewer_a", "Passwort-123")
+    r = _ov(client, h)
+    assert {x["name"] for x in r["rows"]} == {"Anna A"}                                           # nur der eigene Standort
+    assert client.get("/api/contact-overview").status_code in (401, 403)

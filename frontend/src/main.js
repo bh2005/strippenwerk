@@ -30,6 +30,7 @@ import Cleanup from './views/Cleanup.vue'
 import TimeTravel from './views/TimeTravel.vue'
 import VlanAdmin from './views/VlanAdmin.vue'
 import Reports from './views/Reports.vue'
+import ContactOverview from './views/ContactOverview.vue'
 import MobileHome from './views/mobile/MobileHome.vue'
 import MobileOrder from './views/mobile/MobileOrder.vue'
 import { isLoggedIn, isAdmin, canAdministerUsers, startPage } from './api.js'
@@ -67,6 +68,7 @@ const router = createRouter({
     { path: '/timetravel',  component: TimeTravel },
     { path: '/vlans',       component: VlanAdmin },
     { path: '/reports',     component: Reports },
+    { path: '/ansprechpartner', component: ContactOverview },
     { path: '/q/k/:label',  component: CableLookup, meta: { bare: true } },   // Ziel der QR-Codes auf Kabeletiketten (meist am Handy)
     { path: '/q/c/:id',     component: CableLookup, meta: { bare: true } },
     { path: '/m',           component: MobileHome, meta: { bare: true } },    // Techniker-Ansicht fürs Handy

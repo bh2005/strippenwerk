@@ -158,6 +158,7 @@ const allLinks = [
   { to: '/bundles', label: 'Kabelbündel', icon: IC.reserve, desc: 'Trunks und Leerrohre gruppieren', roleAny: ['planer','freigeber','techniker','viewer','admin'] },
   { to: '/reservations', label: 'Reservierungen', icon: IC.reserve, desc: 'Ports für Projekte freihalten', roleAny: ['planer','freigeber','techniker','viewer','admin'] },
   { to: '/workorders',  label: 'Patchaufträge', icon: IC.order, desc: 'Patchaufträge planen, freigeben und ausführen', roleAny: ['planer','freigeber','techniker','viewer','admin'] },
+  { to: '/ansprechpartner', label: 'Ansprechpartner', icon: IC.site, desc: 'Verantwortliche und Kontakte aller Standorte, Räume und WAN-Leitungen mit Filtern' },
   { to: '/reports',     label: 'Berichte',    icon: IC.catalog, desc: 'Berichtsvorlagen: Listen als CSV oder PDF mit festen Spalten' },
   { to: '/import',      label: 'Import',      icon: IC.import, desc: 'Geräte und Ports aus CSV, JSON oder Checkmk importieren', adminOnly: true },
   { to: '/admin',       label: 'Verwaltung',  icon: IC.admin,  desc: 'Benutzer und Rechte, API-Zugänge, AD-Anmeldung, Zertifikat und Audit-Log', userAdmin: true },
@@ -174,7 +175,7 @@ const flatLinks = visibleLinks
 // Gruppierung wie in der NetBox-Doku: Gruppen mit Untereinträgen, einklappbar (Zustand bleibt im Browser erhalten)
 const GROUPS = [
   { key: 'dash',   links: ['/dashboard'] },
-  { key: 'infra',  label: 'Infrastruktur', links: ['/sites', '/racks', '/devices', '/catalog', '/vlans'] },
+  { key: 'infra',  label: 'Infrastruktur', links: ['/sites', '/ansprechpartner', '/racks', '/devices', '/catalog', '/vlans'] },
   { key: 'cabling', label: 'Verkabelung',  links: ['/cablelist', '/bundles', '/compare', '/timetravel'] },
   { key: 'plan',   label: 'Planung',       links: ['/reservations', '/workorders', '/capacity'] },
   { key: 'nets',   label: 'Netze',         links: ['/wan', '/telephony', '/energy', '/ot', '/building', '/security'] },
