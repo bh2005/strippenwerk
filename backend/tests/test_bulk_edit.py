@@ -106,3 +106,98 @@ def test_needs_writer(client, admin):
     h = login(client, "lese", "Passwort-123")
     assert client.post("/api/bulk/devices/preview", headers=h, json={"ids": [a], "vendor": "x"}).status_code == 403
     assert client.post("/api/bulk/devices/apply", headers=h, json={"ids": [a], "vendor": "x"}).status_code == 403
+
+
+# ── 0.46.0: Typ/Modell, Kabel, Rückgängig ──────────────────────────────────────
+
+def _cables(client, admin, room, n=2):
+    ids = []
+    for i in range(n):
+        a = client.post("/api/devices", headers=admin, json={"hostname": f"ca{i}", "type": "switch", "location_id": room}).json()["id"]
+        b = client.post("/api/devices", headers=admin, json={"hostname": f"cb{i}", "type": "switch", "location_id": room}).json()["id"]
+        pa = client.post(f"/api/devices/{a}/ports", headers=admin, json={"name": "1"}).json()["id"]
+        pb = client.post(f"/api/devices/{b}/ports", headers=admin, json={"name": "1"}).json()["id"]
+        ids.append(client.put(f"/api/ports/{pa}/cable", headers=admin, json={"port_b_id": pb, "cable_label": f"K{i}"}).json()["cable"]["id"])
+    return ids
+
+
+def test_devices_type_and_model(client, admin):
+    room, room2, dev = _lab(client, admin)
+    a, b = dev("ta"), dev("tb")
+    r = client.post("/api/bulk/devices/apply", headers=admin, json={"ids": [a, b], "type": "router", "model": "ISR 4331"})
+    assert r.status_code == 200, r.text
+    assert {c["field"] for c in r.json()["items"][0]["changes"]} == {"type", "model"}
+    assert _show(client, admin, a)["type"] == "router" and _show(client, admin, b)["model"] == "ISR 4331"
+    assert client.post("/api/bulk/devices/preview", headers=admin, json={"ids": [a], "type": "ufo"}).status_code == 400
+
+
+def test_bulk_cables_preview_apply(client, admin):
+    room, room2, dev = _lab(client, admin)
+    c1, c2 = _cables(client, admin, room)
+    tid = client.post("/api/tags", headers=admin, json={"name": "Umbau"}).json()["id"]
+    client.post("/api/custom-fields", headers=admin, json={"key": "kst", "label": "Kostenstelle", "applies_to": ["cable"]})
+    body = {"ids": [c1, c2], "cable_type": "Cat6A", "color": "#aa1409", "note": "Welle 1", "provisional": True, "add_tags": [tid], "fields": {"kst": "42"}}
+    pv = client.post("/api/bulk/cables/preview", headers=admin, json=body)
+    assert pv.status_code == 200, pv.text
+    assert pv.json()["changed"] == 2 and pv.json()["applied"] is False and {c["field"] for c in pv.json()["items"][0]["changes"]} == {"cable_type", "color", "note", "provisional", "tags", "cf:kst"}
+    cab = lambda cid: next(c for c in client.get("/api/cables", headers=admin, params={"fixed": False}).json() if c["id"] == cid)
+    assert cab(c1)["color"] == "" and cab(c1)["provisional"] is False                                       # Vorschau schreibt nichts
+    ap = client.post("/api/bulk/cables/apply", headers=admin, json=body)
+    assert ap.status_code == 200 and ap.json()["applied"] is True and ap.json()["run_id"]
+    assert cab(c1)["cable_type"] == "Cat6A" and cab(c2)["color"] == "#aa1409" and cab(c1)["provisional"] is True and cab(c1)["note"] == "Welle 1"
+    assert client.get(f"/api/meta/cable/{c2}", headers=admin).json()["tags"][0]["name"] == "Umbau"
+    bad = client.post("/api/bulk/cables/apply", headers=admin, json={"ids": [c1], "cable_type": "Gibtsnicht"})
+    assert bad.status_code == 400
+    assert client.post("/api/bulk/cables/apply", headers=admin, json={"ids": [c1, 9999], "color": "x"}).status_code == 409
+
+
+def test_undo_restores_everything(client, admin):
+    room, room2, dev = _lab(client, admin)
+    a, b = dev("ua", vendor="Alt"), dev("ub")
+    tid = client.post("/api/tags", headers=admin, json={"name": "Neu"}).json()["id"]
+    client.post("/api/custom-fields", headers=admin, json={"key": "kst", "label": "Kostenstelle", "applies_to": ["device"]})
+    client.put(f"/api/meta/device/{a}", headers=admin, json={"fields": {"kst": "alt"}})
+    run = client.post("/api/bulk/devices/apply", headers=admin, json={"ids": [a, b], "vendor": "Cisco", "status": "planned", "location_id": room2, "note": "x",
+                                                                         "add_tags": [tid], "fields": {"kst": "neu"}}).json()["run_id"]
+    assert _show(client, admin, a)["vendor"] == "Cisco"
+    runs = client.get("/api/bulk/runs", headers=admin).json()
+    assert runs[0]["id"] == run and runs[0]["can_undo"] is True and runs[0]["changed"] == 2
+    dry = client.post(f"/api/bulk/runs/{run}/undo", headers=admin, params={"dry_run": True})
+    assert dry.status_code == 200 and dry.json()["applied"] is False and _show(client, admin, a)["vendor"] == "Cisco"
+    r = client.post(f"/api/bulk/runs/{run}/undo", headers=admin)
+    assert r.status_code == 200 and r.json()["applied"] is True
+    d = _show(client, admin, a)
+    assert d["vendor"] == "Alt" and d["status"] == "active" and d["location_id"] == room and d["note"] == ""
+    assert client.get(f"/api/meta/device/{a}", headers=admin).json()["tags"] == []
+    assert client.get(f"/api/meta/device/{a}", headers=admin).json()["fields"][0]["value"] == "alt"
+    assert client.get(f"/api/meta/device/{b}", headers=admin).json()["fields"][0]["value"] is None            # war vorher leer
+    assert client.post(f"/api/bulk/runs/{run}/undo", headers=admin).status_code == 409                       # nur einmal
+    assert client.get("/api/bulk/runs", headers=admin).json()[0]["undone"] is True
+
+
+def test_undo_refuses_when_changed_since(client, admin):
+    room, room2, dev = _lab(client, admin)
+    a, b = dev("va"), dev("vb")
+    run = client.post("/api/bulk/devices/apply", headers=admin, json={"ids": [a, b], "vendor": "Cisco"}).json()["run_id"]
+    client.put(f"/api/devices/{b}", headers=admin, json={**_show(client, admin, b), "vendor": "Juniper"})        # inzwischen von Hand geändert
+    r = client.post(f"/api/bulk/runs/{run}/undo", headers=admin)
+    assert r.status_code == 409
+    assert _show(client, admin, a)["vendor"] == "Cisco"                                                         # nichts zurückgesetzt (alles oder nichts)
+    pv = client.post(f"/api/bulk/runs/{run}/undo", headers=admin, params={"dry_run": True}).json()
+    assert pv["errors"] == 1 and [i["ok"] for i in pv["items"]] == [True, False]
+
+
+def test_undo_rights(client, admin):
+    from conftest import login
+    room, room2, dev = _lab(client, admin)
+    a = dev("wa")
+    run = client.post("/api/bulk/devices/apply", headers=admin, json={"ids": [a], "vendor": "X"}).json()["run_id"]
+    site = client.get("/api/sites", headers=admin).json()[0]["id"]
+    client.post("/api/users", headers=admin, json={"username": "fremd", "password": "Passwort-123", "roles": [], "areas": [], "scopes": [{"role": "admin", "site_id": site}]})
+    client.post("/api/users", headers=admin, json={"username": "nurlesen", "password": "Passwort-123", "roles": ["viewer"]})
+    h = login(client, "fremd", "Passwort-123")
+    assert client.get("/api/bulk/runs", headers=h).json() == []                                                # fremde Läufe unsichtbar
+    assert client.post(f"/api/bulk/runs/{run}/undo", headers=h).status_code == 404
+    v = login(client, "nurlesen", "Passwort-123")
+    assert client.get("/api/bulk/runs", headers=v).status_code == 403
+    assert [r["id"] for r in client.get("/api/bulk/runs", headers=admin).json()] == [run]                      # Administrator sieht alle

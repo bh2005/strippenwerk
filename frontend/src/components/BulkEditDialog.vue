@@ -1,9 +1,32 @@
 <template>
-  <ModalDialog huge :title="title" :error="err" @close="$emit('close')">
+  <ModalDialog huge :title="title" :error="err" @close="done ? $emit('done', done) : $emit('close')">
     <!-- Schritt 1: was soll geändert werden? -->
-    <div v-if="!result" class="space-y-3">
+    <div v-if="!result && !done" class="space-y-3">
       <p class="text-sm text-slate-500 dark:text-slate-400">{{ $t('Haken setzen bei den Angaben, die für alle {n} Geräte gesetzt werden sollen. Nicht angehakte Angaben bleiben unverändert. Vor dem Ändern gibt es eine Vorschau.', { n: idList.length }) }}</p>
       <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-3">
+        <template v-if="kind === 'cable'">
+          <div>
+            <label class="flex items-center gap-2" :class="lbl"><input v-model="on.cable_type" type="checkbox" /> {{ $t('Kabelart') }}</label>
+            <select v-model="form.cable_type" :class="inp" :disabled="!on.cable_type"><option v-for="ty in cableTypes" :key="ty.name" :value="ty.name">{{ ty.name }}</option></select>
+          </div>
+          <div>
+            <label class="flex items-center gap-2" :class="lbl"><input v-model="on.color" type="checkbox" /> {{ $t('Farbe') }}</label>
+            <input v-model="form.color" :class="inp" :disabled="!on.color" maxlength="40" :placeholder="$t('leer = Farbe entfernen')" />
+          </div>
+          <div>
+            <label class="flex items-center gap-2" :class="lbl"><input v-model="on.provisional" type="checkbox" /> {{ $t('Vorläufig') }}</label>
+            <select v-model="form.provisional" :class="inp" :disabled="!on.provisional"><option :value="true">{{ $t('ja (noch nicht verlegt)') }}</option><option :value="false">{{ $t('nein (verlegt)') }}</option></select>
+          </div>
+        </template>
+        <template v-else>
+        <div>
+          <label class="flex items-center gap-2" :class="lbl"><input v-model="on.type" type="checkbox" /> {{ $t('Typ') }}</label>
+          <select v-model="form.type" :class="inp" :disabled="!on.type"><option v-for="[k, l] in DEVICE_TYPES" :key="k" :value="k">{{ $t(l) }}</option></select>
+        </div>
+        <div>
+          <label class="flex items-center gap-2" :class="lbl"><input v-model="on.model" type="checkbox" /> {{ $t('Modell') }}</label>
+          <input v-model="form.model" :class="inp" :disabled="!on.model" maxlength="120" :placeholder="$t('leer = Modell entfernen')" />
+        </div>
         <div>
           <label class="flex items-center gap-2" :class="lbl"><input v-model="on.status" type="checkbox" /> {{ $t('Status') }}</label>
           <select v-model="form.status" :class="inp" :disabled="!on.status"><option v-for="[k, l] in DEVICE_STATUS" :key="k" :value="k">{{ $t(l) }}</option></select>
@@ -17,6 +40,7 @@
           <select v-model="form.location_id" :class="inp" :disabled="!on.location"><option value="">{{ $t('– ohne Location –') }}</option><option v-for="l in locations" :key="l.id" :value="l.id">{{ l.path }}</option></select>
           <p class="text-[11px] text-slate-400 mt-0.5">{{ $t('Geräte mit HE-Position im Rack lassen sich nicht gesammelt verschieben.') }}</p>
         </div>
+        </template>
         <div>
           <label class="flex items-center gap-2" :class="lbl"><input v-model="on.note" type="checkbox" /> {{ $t('Notiz') }}</label>
           <div class="flex gap-2">
@@ -47,17 +71,23 @@
       </div>
     </div>
 
+    <!-- Fertig: Rückgängig anbieten -->
+    <div v-else-if="done" class="space-y-3">
+      <p class="text-sm font-medium text-green-700 dark:text-green-400">{{ undone ? $t('Zurückgesetzt: {n} Einträge sind wieder im alten Zustand.', { n: done.changed }) : $t('{n} Einträge wurden geändert.', { n: done.changed }) }}</p>
+      <p v-if="!undone" class="text-sm text-slate-500 dark:text-slate-400">{{ $t('Die Massenänderung lässt sich zurücksetzen, solange die Einträge seither nicht erneut geändert wurden (auch später über „Letzte Massenänderungen“).') }}</p>
+    </div>
+
     <!-- Schritt 2: Vorschau -->
     <div v-else class="space-y-3">
       <p class="text-sm">
-        <span class="font-medium text-slate-700 dark:text-slate-200">{{ $t('{c} Geräte werden geändert', { c: result.changed }) }}</span>
+        <span class="font-medium text-slate-700 dark:text-slate-200">{{ $t('{c} Einträge werden geändert', { c: result.changed }) }}</span>
         <span v-if="result.unchanged" class="text-slate-400"> · {{ $t('{n} unverändert', { n: result.unchanged }) }}</span>
         <span v-if="result.errors" class="text-red-500 dark:text-red-400"> · {{ $t('{n} mit Fehler', { n: result.errors }) }}</span>
       </p>
       <p v-if="result.errors" class="text-xs text-amber-600 dark:text-amber-400">{{ $t('Es wird nur ausgeführt, wenn alle Geräte fehlerfrei sind. Fehlerhafte Geräte lassen sich ausschließen.') }}</p>
       <div class="overflow-x-auto border border-slate-100 dark:border-slate-700 rounded-lg">
         <table class="w-full text-sm">
-          <thead><tr class="bg-slate-50 dark:bg-slate-700/40"><th :class="th">{{ $t('Gerät') }}</th><th :class="th">{{ $t('Änderung') }}</th></tr></thead>
+          <thead><tr class="bg-slate-50 dark:bg-slate-700/40"><th :class="th">{{ kind === 'cable' ? $t('Kabel') : $t('Gerät') }}</th><th :class="th">{{ $t('Änderung') }}</th></tr></thead>
           <tbody>
             <tr v-for="i in result.items" :key="i.id" class="border-t border-slate-100 dark:border-slate-700 align-top">
               <td :class="td" class="font-medium whitespace-nowrap">{{ i.hostname }}</td>
@@ -76,11 +106,17 @@
     </div>
 
     <template #footer>
+      <template v-if="done">
+        <button v-if="!undone" :class="btnGhost" :disabled="busy" @click="undo">{{ $t('Rückgängig machen') }}</button>
+        <button :class="btnPrimary" @click="$emit('done', done)">{{ $t('Schließen') }}</button>
+      </template>
+      <template v-else>
       <button :class="btnGhost" :disabled="busy" @click="result ? (result = null) : $emit('close')">{{ result ? $t('Zurück') : $t('Abbrechen') }}</button>
       <button v-if="!result" :class="btnPrimary" :disabled="busy || !anyChosen" @click="preview">{{ $t('Vorschau') }}</button>
       <template v-else>
         <button v-if="result.errors && result.errors < result.total" :class="btnGhost" :disabled="busy" @click="dropErrors">{{ $t('Fehlerhafte ausschließen') }}</button>
-        <button :class="btnPrimary" :disabled="busy || result.errors > 0 || result.changed === 0" @click="apply">{{ $t('{c} Geräte ändern', { c: result.changed }) }}</button>
+        <button :class="btnPrimary" :disabled="busy || result.errors > 0 || result.changed === 0" @click="apply">{{ $t('{c} Einträge ändern', { c: result.changed }) }}</button>
+      </template>
       </template>
     </template>
   </ModalDialog>
@@ -90,19 +126,20 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import ModalDialog from './ModalDialog.vue'
 import { api, errText } from '../api.js'
-import { inp, lbl, th, td, btnPrimary, btnGhost, DEVICE_STATUS, statusLabel } from '../ui.js'
+import { inp, lbl, th, td, btnPrimary, btnGhost, DEVICE_STATUS, DEVICE_TYPES, statusLabel } from '../ui.js'
+import { cableTypes, loadCableTypes } from '../catalog.js'
 import { t } from '../i18n.js'
 
 /** Massenänderung von Geräten mit Vorschau. Schritt 1: Angaben wählen, Schritt 2: Vorschau je Gerät, dann anwenden (alles oder nichts). */
-const props = defineProps({ ids: { type: Array, required: true } })
+const props = defineProps({ ids: { type: Array, required: true }, kind: { type: String, default: 'device' } })
 const emit = defineEmits(['close', 'done'])
 const idList = ref([...props.ids])
 const tags = ref([]), fields = ref([]), locations = ref([])
-const on = reactive({ status: false, vendor: false, location: false, note: false, addTags: false, removeTags: false })
-const form = reactive({ status: 'active', vendor: '', location_id: '', note: '', note_mode: 'replace', addTags: new Set(), removeTags: new Set() })
-const result = ref(null), busy = ref(false), err = ref('')
-const title = computed(() => t('Massenänderung: {n} Geräte', { n: idList.value.length }))
-const anyChosen = computed(() => on.status || on.vendor || on.location || on.note || (on.addTags && form.addTags.size) || (on.removeTags && form.removeTags.size) || fields.value.some(f => on['cf:' + f.key]))
+const on = reactive({ status: false, type: false, model: false, vendor: false, location: false, note: false, addTags: false, removeTags: false, cable_type: false, color: false, provisional: false })
+const form = reactive({ status: 'active', type: 'switch', model: '', cable_type: '', color: '', provisional: true, vendor: '', location_id: '', note: '', note_mode: 'replace', addTags: new Set(), removeTags: new Set() })
+const result = ref(null), busy = ref(false), err = ref(''), done = ref(null), undone = ref(false)
+const title = computed(() => props.kind === 'cable' ? t('Massenänderung: {n} Kabel', { n: idList.value.length }) : t('Massenänderung: {n} Geräte', { n: idList.value.length }))
+const anyChosen = computed(() => on.status || on.type || on.model || on.cable_type || on.color || on.provisional || on.vendor || on.location || on.note || (on.addTags && form.addTags.size) || (on.removeTags && form.removeTags.size) || fields.value.some(f => on['cf:' + f.key]))
 
 function chip(g, active) { return active ? { backgroundColor: g.color, borderColor: g.color, color: '#fff' } : { borderColor: g.color, color: g.color } }
 function toggle(set, id) { set.has(id) ? set.delete(id) : set.add(id) }
@@ -112,9 +149,11 @@ function show(c, v) {
 }
 function body() {
   const b = { ids: idList.value }
-  if (on.status) b.status = form.status
-  if (on.vendor) b.vendor = form.vendor
-  if (on.location) b.location_id = form.location_id === '' ? null : form.location_id
+  if (on.status && props.kind !== 'cable') b.status = form.status
+  if (props.kind !== 'cable') { if (on.type) b.type = form.type; if (on.model) b.model = form.model }
+  else { if (on.cable_type) b.cable_type = form.cable_type; if (on.color) b.color = form.color; if (on.provisional) b.provisional = form.provisional }
+  if (on.vendor && props.kind !== 'cable') b.vendor = form.vendor
+  if (on.location && props.kind !== 'cable') b.location_id = form.location_id === '' ? null : form.location_id
   if (on.note) { b.note = form.note; b.note_mode = form.note_mode }
   if (on.addTags) b.add_tags = [...form.addTags]
   if (on.removeTags) b.remove_tags = [...form.removeTags]
@@ -125,16 +164,21 @@ function body() {
 }
 async function preview() {
   busy.value = true; err.value = ''
-  try { result.value = await api.bulkPreviewDevices(body()) } catch (e) { err.value = errText(e) } finally { busy.value = false }
+  try { result.value = await (props.kind === 'cable' ? api.bulkPreviewCables : api.bulkPreviewDevices)(body()) } catch (e) { err.value = errText(e) } finally { busy.value = false }
+}
+async function undo() {
+  busy.value = true; err.value = ''
+  try { await api.undoBulkRun(done.value.run_id); undone.value = true } catch (e) { err.value = errText(e) } finally { busy.value = false }
 }
 function dropErrors() { const bad = new Set(result.value.items.filter(i => !i.ok).map(i => i.id)); idList.value = idList.value.filter(i => !bad.has(i)); preview() }
 async function apply() {
   busy.value = true; err.value = ''
-  try { const r = await api.bulkApplyDevices(body()); emit('done', r) } catch (e) { err.value = errText(e); try { result.value = await api.bulkPreviewDevices(body()) } catch {} } finally { busy.value = false }
+  try { done.value = await (props.kind === 'cable' ? api.bulkApplyCables : api.bulkApplyDevices)(body()) } catch (e) { err.value = errText(e); try { result.value = await (props.kind === 'cable' ? api.bulkPreviewCables : api.bulkPreviewDevices)(body()) } catch {} } finally { busy.value = false }
 }
 onMounted(async () => {
   try { tags.value = await api.tags() } catch {}
-  try { fields.value = (await api.customFields()).filter(f => f.applies_to.includes('device')) } catch {}
+  try { fields.value = (await api.customFields()).filter(f => f.applies_to.includes(props.kind)) } catch {}
+  if (props.kind === 'cable') { await loadCableTypes(); form.cable_type = cableTypes.value[0]?.name || '' }
   try { locations.value = await api.locations() } catch {}
   for (const f of fields.value) { on['cf:' + f.key] = false; form['cf:' + f.key] = '' }
 })

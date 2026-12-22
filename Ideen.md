@@ -1,6 +1,6 @@
 # Strippenwerk – Ideen und offene Punkte
 
-Stand: 2026-12-22 (Version 0.45.0). Ursprünglich ein Abgleich von [docs/konzept.md](docs/konzept.md) mit dem Code (22.11.2026); die Punkte sind seitdem großteils umgesetzt.
+Stand: 2026-12-22 (Version 0.46.0). Ursprünglich ein Abgleich von [docs/konzept.md](docs/konzept.md) mit dem Code (22.11.2026); die Punkte sind seitdem großteils umgesetzt.
 
 ## Offen
 
@@ -33,7 +33,7 @@ Stand: 2026-12-22 (Version 0.45.0). Ursprünglich ein Abgleich von [docs/konzept
 - **Weitere NetBox-Kandidaten** (siehe [docs/netbox-vergleich.md](docs/netbox-vergleich.md))
   Kontakte an weiteren Objekten (Gerät, Kabel, Telefonie) und Kontakt-Import, Schacht-Definitionen am Gerätemodell (Module gibt es seit 0.41.0, Stacks über Cluster), halbe HE, Change-Log mit Vorher/Nachher.
 - **Bulk-Edit ausweiten**
-  Die Massenänderung mit Vorschau gibt es seit 0.40.0 für Geräte (Status, Hersteller, Location, Notiz, Tags, eigene Felder). Offen: Kabel, Ports und Locations, weitere Felder (Typ, Modell, Rack/HE verschieben), Massenänderung nach Import oder aus Soll/Ist-Ergebnissen, Rückgängig machen über die Zeitreise.
+  Die Massenänderung mit Vorschau gibt es für Geräte (Status, Typ, Hersteller, Modell, Location, Notiz, Tags, eigene Felder) und Kabel (Kabelart, Farbe, Notiz, vorläufig, Tags, eigene Felder), jeweils mit „Rückgängig“ (0.46.0). Offen: Ports und Locations, Geräte ins Rack/auf HE verschieben, Massenänderung direkt aus Importergebnis oder Soll/Ist-Abgleich, Rückgängig über die Zeitreise statt über das Änderungsprotokoll.
 - **Daten gegen Datenblätter prüfen**
   Maße der Rittal-Gehäuse und Port-Vorlagen der Siemens-Geräte (SIMATIC, SCALANCE, ET 200SP) wurden aus dem Kopf angelegt; vor dem produktiven Einsatz gegen die Datenblätter abgleichen.
 
@@ -105,3 +105,4 @@ Stand: 2026-12-22 (Version 0.45.0). Ursprünglich ein Abgleich von [docs/konzept
 | Tags und Felder auch an Standorten, WAN-Leitungen, Aufträgen; Pflichtfeld, Standardwert, Objekte je Tag | 0.43.0 |
 | Berichtsvorlagen (CSV/PDF, feste Spalten) und gespeicherte Filter für Aufträge und WAN | 0.44.0 |
 | Tags und Felder in Suche, CSV-Export (Kabelliste, WAN) und NetBox-Import | 0.45.0 |
+| Bulk-Edit für Kabel, Typ/Modell für Geräte, Rückgängig-Protokoll | 0.46.0 |
