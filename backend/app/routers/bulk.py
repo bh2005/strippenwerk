@@ -75,7 +75,10 @@ def _plan(body: BulkDevicesIn) -> dict:
             raise HTTPException(400, f"Unbekanntes Feld '{key}'")
         if "device" not in json.loads(f["applies_to"]):
             raise HTTPException(400, f"Feld „{f['label']}“ gilt nicht für Geräte")
-        plan["fields"][key] = (f, _normalise(f, value))
+        norm = _normalise(f, value)
+        if norm is None and f["required"]:
+            raise HTTPException(400, f"Feld „{f['label']}“ ist ein Pflichtfeld")
+        plan["fields"][key] = (f, norm)
     if not (plan["cols"] or "note" in plan or body.add_tags or body.remove_tags or plan["fields"]):
         raise HTTPException(400, "Keine Änderung gewählt")
     return plan

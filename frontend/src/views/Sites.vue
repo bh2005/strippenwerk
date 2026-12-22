@@ -73,6 +73,7 @@
       <div><label :class="lbl">{{ $t('Adresse') }}</label><input v-model="siteForm.address" :class="inp" /></div>
       <div><label :class="lbl">{{ $t('Notiz') }}</label><input v-model="siteForm.note" :class="inp" /></div>
       <ContactsPanel v-if="siteForm.id" object-type="site" :object-id="siteForm.id" />
+      <MetaPanel v-if="siteForm.id" object-type="site" :object-id="siteForm.id" />
       <template #footer>
         <button @click="siteForm = null" :class="btnGhost">{{ $t('Abbrechen') }}</button>
         <button @click="saveSite" :class="btnPrimary" :disabled="!siteForm.code || !siteForm.name">{{ $t('Speichern') }}</button>

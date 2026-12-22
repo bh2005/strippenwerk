@@ -105,6 +105,8 @@
     </div>
 
     <!-- Fortschritt -->
+    <MetaPanel object-type="workorder" :object-id="wo.id" class="print:hidden" />
+
     <div :class="card" class="p-4">
       <div class="flex gap-1 items-center flex-wrap">
         <template v-for="(step, i) in STEPS" :key="step.s">
@@ -378,6 +380,7 @@
 
 <script setup>
 import CableSpecInputs from '../components/CableSpecInputs.vue'
+import MetaPanel from '../components/MetaPanel.vue'
 import { t, tApi } from '../i18n.js'
 import { ref, computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
