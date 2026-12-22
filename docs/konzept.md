@@ -1,6 +1,6 @@
 # Strippenwerk – Konzept
 
-Stand: November 2026 – Etappen 1–3 umgesetzt, aus Etappe 4 die Beschriftungsetiketten (siehe Abschnitte 9–11). Das Dokument beschreibt den ursprünglichen Entwurf; Abweichungen stehen in Abschnitt 11.
+Stand: Dezember 2026 (Version 0.52.0) – Etappen 1–3 umgesetzt, aus Etappe 4 Etiketten, Berichte, Geräte aus OpenPlan; offen sind nur die Webhooks nach außen (siehe Abschnitte 9–11). Das Dokument beschreibt den ursprünglichen Entwurf; Abweichungen stehen in Abschnitt 11.
 
 **Ziel:** Verwaltung und Planung von **Verkabelung/Patchungen** (Switchport ↔ Patchfeld ↔ Dose ↔ Endgerät) als schlankes Web-Werkzeug.
 Der Schwerpunkt liegt auf dem **Ablauf** (Patchauftrag planen → freigeben → ausführen → bestätigen, mit Historie) und nicht auf einer
@@ -161,10 +161,17 @@ Rollen sind kombinierbar; lokale Benutzer plus optional AD/LDAP (Gruppen → Rol
 | **1 – Stammdaten und Import** | Standorte/Locations/Racks, Geräte, Ports, Import aus Checkmk, CSV, JSON, API; Port-Ansicht und freie Ports; Benutzer/Rollen, Audit, Hilfe | ✔ |
 | **2 – Patchverbindungen und Aufträge** | Verbindungen, Pfadansicht, Aufträge mit Ablauf und Historie, Konfliktprüfung, Arbeitsanweisung (Druck/CSV/PDF), **OpenPlan-Schnittstelle** | ✔ |
 | **3 – Soll/Ist** | LLDP-Beobachtungen, Abgleich, Bestätigungsvorschlag, Abweichungsbericht | ✔ |
-| **4 – Ausbau** | Webhooks nach außen, Berichte, Geräte aus OpenPlan, Beschriftungsetiketten | teilweise: Etiketten ✔, Berichte (Kapazität, Zeitreise) ✔; Geräte aus OpenPlan ✔; Webhooks nach außen offen |
+| **4 – Ausbau** | Webhooks nach außen, Berichte, Geräte aus OpenPlan, Beschriftungsetiketten | teilweise: Etiketten ✔, Berichte (Kapazität, Zeitreise, **Berichtsvorlagen CSV/PDF mit E-Mail-Versand**) ✔; Geräte aus OpenPlan ✔; Webhooks nach außen offen |
 
 Über den Entwurf hinaus umgesetzt: Port-Reservierungen, mobile Techniker-Ansicht, Pfad-Tracer als Grafik, Zeitreise (Stand am / Vergleich),
 Kapazitätsplanung, Sicherung/Wiederherstellung, WAN-Leitungsverzeichnis, Geräte- und Kabel-Assistenten mit Gerätekatalog.
+Seit dem Entwurf kamen außerdem hinzu (Details in `Ideen.md`, `backend/app/CHANGELOG.md` und `docs/workflows/`):
+
+- **Sonderbereiche** Telefonie, Energie (kVA-Planung, Einspeisung/Redundanz), OT, Gebäude- und Sicherheitstechnik mit Schreibsperre und Freigabe je Benutzer
+- **Tags und eigene Felder** (Pflichtfelder, Standardwerte) an Geräten, Locations, Kabeln, Standorten, WAN und Aufträgen; Steckmodule am Gerät
+- **Kontakte und Rollen** an Standort, Raum/Rack und WAN-Leitung, dazu die Übersichtsseite „Ansprechpartner“
+- **Gespeicherte Filter**, **Berichtsvorlagen** (CSV/PDF, zeitgesteuerter E-Mail-Versand) und **Massenänderung** mit Vorschau und Rückgängig – auch aus Import und Soll/Ist
+- **Change-Log mit Vorher/Nachher** je Feld, Aktion-ID je API-Aufruf, Löschungen mit den letzten Werten
 
 ## 10. Entscheidungen zu den ehemals offenen Punkten
 
@@ -184,4 +191,4 @@ Kapazitätsplanung, Sicherung/Wiederherstellung, WAN-Leitungsverzeichnis, Gerät
 - **Frontend in JavaScript** statt TypeScript; **keine PWA** – für den Einsatz vor Ort gibt es die mobile Techniker-Ansicht (`/m`).
 - **Bestätigungsvorschlag:** Die LLDP-Prüfung schlägt Aufträge zur Bestätigung vor, bestätigt aber nie selbst (Vier-Augen-Prinzip).
 - **Historie:** Verbindungen sind vollständig historisiert (`cable_history`, auch beim Löschen von Ports/Geräten); Geräte-Orte und Patchfeld-Paare nicht –
-  Zeitreise und „Pfad am Datum“ zeigen dafür den heutigen Stand.
+  Zeitreise und „Pfad am Datum“ zeigen dafür den heutigen Stand. Feldänderungen an Objekten stehen mit Vorher/Nachher im Change-Log (`audit_changes`, seit 0.49.0).
