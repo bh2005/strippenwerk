@@ -1,4 +1,5 @@
-"""Schnellsuche über Geräte, Standorte, Orte, WAN-Verbindungen, Patchaufträge und Kabelnummern – beschränkt auf den eigenen Bereich."""
+"""Schnellsuche über Geräte, Standorte, Orte, WAN-Verbindungen, Patchaufträge und Kabelnummern – beschränkt auf den eigenen Bereich.
+Gefunden wird auch über Tags und Werte eigener Felder (seit 0.45.0)."""
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, Query
@@ -15,6 +16,12 @@ def _like(q: str) -> str:
     return "%" + q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
 
 
+def _meta(col: str, otype: str, ph: str = "?") -> str:
+    """Bedingung: Objekt hat einen passenden Tag oder einen passenden Wert in einem eigenen Feld (``ph`` = Platzhalter des Suchmusters)."""
+    return (f"{col} IN (SELECT a.object_id FROM tag_assignments a JOIN tags t ON t.id = a.tag_id WHERE a.object_type = '{otype}' AND t.name LIKE {ph} ESCAPE '\\') "
+            f"OR {col} IN (SELECT v.object_id FROM custom_field_values v WHERE v.object_type = '{otype}' AND v.value LIKE {ph} ESCAPE '\\')")
+
+
 @router.get("")
 def search(q: str = Query("", max_length=100), me: Principal = Depends(current_principal)):
     q = q.strip()
@@ -25,7 +32,7 @@ def search(q: str = Query("", max_length=100), me: Principal = Depends(current_p
     vs = access.visible_sites(me)
 
     where = ("(d.hostname LIKE ?1 ESCAPE '\\' OR d.mgmt_ip LIKE ?1 ESCAPE '\\' OR d.serial LIKE ?1 ESCAPE '\\' OR d.model LIKE ?1 ESCAPE '\\' "
-             "OR d.planned_hostname LIKE ?1 ESCAPE '\\' OR d.former_hostname LIKE ?1 ESCAPE '\\')")
+             "OR d.planned_hostname LIKE ?1 ESCAPE '\\' OR d.former_hostname LIKE ?1 ESCAPE '\\' OR " + _meta("d.id", "device", "?1") + ")")
     sql = f"""SELECT d.id, d.hostname, d.type, d.status, d.model, d.vendor, d.mgmt_ip, d.location_id, d.rack_position, d.height_u, d.mount_side, l.site_id,
                      l.kind AS loc_kind, l.rack_units
               FROM devices d LEFT JOIN locations l ON l.id = d.location_id WHERE d.id > 0 AND {where}"""
@@ -44,16 +51,16 @@ def search(q: str = Query("", max_length=100), me: Principal = Depends(current_p
 
     sc, sa = access.sites_clause(me, "id")
     out["sites"] = [dict(r) for r in db.rows(
-        f"SELECT id, code, name, address FROM sites WHERE (code LIKE ? ESCAPE '\\' OR name LIKE ? ESCAPE '\\' OR address LIKE ? ESCAPE '\\')"
-        + (f" AND {sc}" if sc else "") + f" ORDER BY code LIMIT {PER_KIND}", (pat, pat, pat, *sa))]
+        f"SELECT id, code, name, address FROM sites WHERE (code LIKE ? ESCAPE '\\' OR name LIKE ? ESCAPE '\\' OR address LIKE ? ESCAPE '\\' OR {_meta('id', 'site')})"
+        + (f" AND {sc}" if sc else "") + f" ORDER BY code LIMIT {PER_KIND}", (pat, pat, pat, pat, pat, *sa))]
 
     lc, la = access.sites_clause(me, "l.site_id")
-    for r in db.rows("SELECT l.id, l.name, l.kind, l.ident, l.site_id FROM locations l WHERE (l.name LIKE ? ESCAPE '\\' OR l.ident LIKE ? ESCAPE '\\')"
-                     + (f" AND {lc}" if lc else "") + f" ORDER BY l.name COLLATE NOCASE LIMIT {PER_KIND}", (pat, pat, *la)):
+    for r in db.rows(f"SELECT l.id, l.name, l.kind, l.ident, l.site_id FROM locations l WHERE (l.name LIKE ? ESCAPE '\\' OR l.ident LIKE ? ESCAPE '\\' OR {_meta('l.id', 'location')})"
+                     + (f" AND {lc}" if lc else "") + f" ORDER BY l.name COLLATE NOCASE LIMIT {PER_KIND}", (pat, pat, pat, pat, *la)):
         out["locations"].append({"id": r["id"], "name": r["name"], "kind": r["kind"], "ident": r["ident"], "path": masterdata.location_path(r["id"])})
 
     for r in db.rows("SELECT * FROM wan_links WHERE (name LIKE ? ESCAPE '\\' OR circuit_id LIKE ? ESCAPE '\\' OR provider LIKE ? ESCAPE '\\' "
-                     "OR contract_number LIKE ? ESCAPE '\\') ORDER BY name COLLATE NOCASE LIMIT 40", (pat, pat, pat, pat)) if me.can_see("wan") else []:
+                     f"OR contract_number LIKE ? ESCAPE '\\' OR {_meta('id', 'wan')}) ORDER BY name COLLATE NOCASE LIMIT 40", (pat,) * 6) if me.can_see("wan") else []:
         if not (access.can_read_site(me, r["site_a_id"]) or access.can_read_site(me, r["site_b_id"])):
             continue
         out["wan"].append({"id": r["id"], "name": r["name"], "status": r["status"], "provider": r["provider"], "circuit_id": r["circuit_id"]})
@@ -73,15 +80,15 @@ def search(q: str = Query("", max_length=100), me: Principal = Depends(current_p
         out["numbers"] = [{"block_id": a["block_id"], "extension": a["extension"], "number": a["number"], "holder": a["holder"],
                            "status": a["status"], "kind_label": a["kind_label"]} for a in find_numbers(me, q, PER_KIND)]
 
-    for w in db.rows("SELECT id, number, title, status, location_id FROM workorders WHERE (number LIKE ? ESCAPE '\\' OR title LIKE ? ESCAPE '\\') "
-                     "ORDER BY id DESC LIMIT 40", (pat, pat)):
+    for w in db.rows(f"SELECT id, number, title, status, location_id FROM workorders WHERE (number LIKE ? ESCAPE '\\' OR title LIKE ? ESCAPE '\\' OR {_meta('id', 'workorder')}) "
+                     "ORDER BY id DESC LIMIT 40", (pat,) * 4):
         if not access.can_read_site(me, access.site_of_location(w["location_id"])):
             continue
         out["orders"].append({"id": w["id"], "number": w["number"], "title": w["title"], "status": w["status"]})
         if len(out["orders"]) >= PER_KIND:
             break
 
-    for c in db.rows("""SELECT c.id, c.cable_label, c.port_a_id, c.port_b_id FROM cables c WHERE c.cable_label LIKE ? ESCAPE '\\' LIMIT 40""", (pat,)):
+    for c in db.rows(f"""SELECT c.id, c.cable_label, c.port_a_id, c.port_b_id FROM cables c WHERE c.cable_label LIKE ? ESCAPE '\\' OR {_meta('c.id', 'cable')} LIMIT 40""", (pat,) * 3):
         ends = []
         for pid in (c["port_a_id"], c["port_b_id"]):
             p = db.row("SELECT p.name, d.id AS did, d.hostname FROM ports p JOIN devices d ON d.id = p.device_id WHERE p.id = ?", (pid,))

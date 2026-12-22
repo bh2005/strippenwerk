@@ -1,6 +1,6 @@
 # Strippenwerk und NetBox – was passt zu uns?
 
-Stand 2026-12-22 (Strippenwerk 0.44.0). Erstellt am 2026-12-08 aus der NetBox-Feature-Doku (v4.7), seitdem fortgeschrieben. Strippenwerk bleibt ein Werkzeug für **Patchplanung und Soll/Ist der Verkabelung**, kein IPAM/DCIM-Ersatz.
+Stand 2026-12-22 (Strippenwerk 0.45.0). Erstellt am 2026-12-08 aus der NetBox-Feature-Doku (v4.7), seitdem fortgeschrieben. Strippenwerk bleibt ein Werkzeug für **Patchplanung und Soll/Ist der Verkabelung**, kein IPAM/DCIM-Ersatz.
 
 ## Schon vorhanden (gleichwertig oder besser)
 - Standorte → Gebäude → Räume → Racks, Rack-Ansicht mit HE und Einbauseite, Rack-Kapazität

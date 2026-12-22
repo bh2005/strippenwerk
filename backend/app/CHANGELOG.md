@@ -2,6 +2,9 @@
 
 Format: `## <Version> – <Datum>`, darunter je Änderung eine Zeile `- Titel: Beschreibung`. Neueste Version zuerst. Wird in der Verwaltung unter „Releases“ angezeigt.
 
+## 0.45.0 – 2026-12-22
+- Tags und Felder in Suche, CSV-Export und NetBox-Import: Die Schnellsuche findet Geräte, Standorte, Locations, WAN-Leitungen, Aufträge und Kabel auch über Tags und Werte eigener Felder. Die CSV-Exporte von Kabelliste und WAN enthalten Tags und eigene Felder als Spalten. Der NetBox-Import übernimmt bei Geräten und Kabeln die Spalte `tags` und `cf_<name>` (JSON: `tags`, `custom_fields`): fehlende Tags werden angelegt, Felder nur befüllt, wenn es sie schon gibt (sonst Hinweis); die Zusammenfassung nennt die Zahlen.
+
 ## 0.44.0 – 2026-12-22
 - Berichtsvorlagen als CSV und PDF: Neue Ansicht „Berichte“ (Betrieb). Eine Vorlage speichert Datenart (Geräte, Kabel, Aufträge, WAN-Leitungen), Filter, Spalten in fester Reihenfolge (auch Tags und eigene Felder) und Format; ein Klick erzeugt die Datei mit den Rechten des Aufrufenden. Persönlich oder von Administratoren für alle freigegeben, mit Testlauf im Editor. PDF im A4-Querformat mit Seitenzahlen.
 - Gespeicherte Filter auch für Aufträge und WAN-Leitungen.

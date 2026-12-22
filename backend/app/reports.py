@@ -147,6 +147,18 @@ def _meta_lookup(dataset: str, ids: list[int]) -> tuple[dict, dict]:
     return tags, vals
 
 
+def meta_columns(otype: str, ids: list) -> tuple[list[str], list[list[str]]]:
+    """Zusatzspalten für CSV-Exporte: „Tags“ und je ein eigenes Feld, das für die Objektart gilt – je Objekt-ID eine Zeile, Reihenfolge wie ``ids``."""
+    fields = [f for f in db.rows("SELECT key, label, applies_to FROM custom_fields ORDER BY sort, label COLLATE NOCASE") if otype in json.loads(f["applies_to"])]
+    tags: dict = {}
+    for r in db.rows("SELECT a.object_id, t.name FROM tag_assignments a JOIN tags t ON t.id = a.tag_id WHERE a.object_type = ? ORDER BY t.name COLLATE NOCASE", (otype,)):
+        tags.setdefault(r["object_id"], []).append(r["name"])
+    vals = {(r["object_id"], r["key"]): ("ja" if r["value"] == "1" else "nein") if r["field_type"] == "bool" else r["value"]
+            for r in db.rows("SELECT v.object_id, f.key, f.field_type, v.value FROM custom_field_values v JOIN custom_fields f ON f.id = v.field_id WHERE v.object_type = ?", (otype,))}
+    heads = ["Tags"] + [f["label"] for f in fields]
+    return heads, [[", ".join(tags.get(i, []))] + [vals.get((i, f["key"]), "") for f in fields] for i in ids]
+
+
 def table(dataset: str, rows: list[dict], columns: list[str]) -> tuple[list[str], list[list[str]]]:
     """Kopfzeile und Zellen als Text in der gewünschten Spaltenfolge."""
     avail = {c["key"]: c["label"] for c in available_columns(dataset)}

@@ -156,14 +156,17 @@ def list_links(status: str = "", site_id: Optional[int] = None, q: str = "", exp
 
 @router.get("/export.csv")
 def export_csv(me: Principal = Depends(current_principal)):
+    from ..reports import meta_columns
+    links = list_links(me=me)
+    mh, mx = meta_columns("wan", [o["id"] for o in links])                  # Tags und eigene Felder (seit 0.45.0)
     buf = io.StringIO()
     w = csv.writer(buf, delimiter=";")
     w.writerow(["Name", "Status", "Technik", "Standort A", "Standort B / Gegenstelle", "Provider", "Leitungs-ID", "Down Mbit/s", "Up Mbit/s",
-                "Vertrag", "Vertragsende", "Kündigungsfrist Tage", "Kosten/Monat", "Kontakt"])
-    for o in list_links(me=me):
+                "Vertrag", "Vertragsende", "Kündigungsfrist Tage", "Kosten/Monat", "Kontakt"] + mh)
+    for o, extra in zip(links, mx):
         w.writerow([_csv_cell(x) for x in (o["name"], o["status_label"], o["technology_label"], o["site_a"], o["site_b"], o["provider"], o["circuit_id"],
                                            o["bandwidth_down"], o["bandwidth_up"], o["contract_number"], o["contract_end"], o["notice_days"],
-                                           o["monthly_cost"], o["contact"])])
+                                           o["monthly_cost"], o["contact"], *extra)])
     return Response("﻿" + buf.getvalue(), media_type="text/csv; charset=utf-8",
                     headers={"Content-Disposition": 'attachment; filename="wan-verbindungen.csv"'})
 

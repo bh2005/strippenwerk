@@ -8,6 +8,8 @@ Es können mehrere Dateien auf einmal hochgeladen werden; die Art jeder Datei wi
 
 Geräte und Ports laufen über ``importer.run`` (Trockenlauf, atomar, idempotent über den Gerätenamen). Racks, Einbaupositionen, Vorder-/Rückseiten von
 Patchfeldern und Kabel werden in derselben Transaktion nachgezogen (``importer.run(..., post=...)``). Vorhandene Kabel werden nie überschrieben.
+Tags (Spalte ``tags``) und eigene Felder (Spalten ``cf_<name>``, in JSON ``custom_fields``) von Geräten und Kabeln werden übernommen: fehlende Tags werden angelegt,
+Felder nur, wenn es das Feld mit dem Namen bei uns schon gibt (sonst Hinweis); vorhandene Tags bleiben, Feldwerte werden überschrieben.
 Nicht übernommen: IPAM, Virtualisierung, Mandanten, Module, Konsolen-/Stromports, Kabel mit mehreren Terminierungen je Seite.
 """
 from __future__ import annotations
@@ -71,8 +73,23 @@ def _val(x: Any) -> str:
     return "" if x is None else str(x)
 
 
+def _meta_cols(o: dict) -> dict:
+    """Tags und eigene Felder eines API-Objekts als Spalten ``tags`` und ``cf_<name>``."""
+    out = {"tags": ",".join(_val(t) for t in (o.get("tags") or []) if _val(t))}
+    for k, v in (o.get("custom_fields") or {}).items():
+        if v not in (None, "") and not isinstance(v, (dict, list)):
+            out["cf_" + re.sub(r"[\s\-]+", "_", str(k).strip().lower())] = _val(v)
+    return out
+
+
 def _flatten_json(kind: str, o: dict) -> dict:
     """API-Objekt -> flache Zeile im Spaltenformat des CSV-Imports."""
+    if kind in ("devices", "cables"):
+        return {**_flatten_json_base(kind, o), **_meta_cols(o)}
+    return _flatten_json_base(kind, o)
+
+
+def _flatten_json_base(kind: str, o: dict) -> dict:
     if kind == "devices":
         return {"name": o.get("name") or "", "role": _val(o.get("role") or o.get("device_role")), "manufacturer": _val(_g(o, "device_type", "manufacturer")),
                 "device_type": _val(_g(o, "device_type", "model") or o.get("device_type")), "serial": o.get("serial") or "", "asset_tag": o.get("asset_tag") or "",
@@ -263,6 +280,7 @@ class Plan:
         self.peers: list[tuple[str, str, str]] = []         # (Gerät, Vorderseite, Rückseite)
         self.rearmap: dict[tuple[str, str], str] = {}       # (Gerät klein, Rear-Port klein) -> Portname bei uns
         self.cables: list[dict] = data.get("cables", [])
+        self.meta: dict[str, dict] = {}                     # Gerätename (klein) -> {"tags": [...], "fields": {key: Wert}}
         self._build(data)
 
     def site(self, name: str) -> str:
@@ -339,6 +357,9 @@ class Plan:
                    "note": (r.get("description") or r.get("comments") or "").strip(), "ext_id": "",
                    "site_name": "", "ports": ports.get(name.lower(), [])}
             self.records.append(rec)
+            m = _meta_of(r)
+            if m["tags"] or m["fields"]:
+                self.meta[name.lower()] = m
             if rack and site:
                 rpath = f"{site}/{importer.DEFAULT_LOCATION}/{_seg(rack)}" if not loc else f"{site}/{_seg(loc)}/{_seg(rack)}"
                 self.racks.setdefault(rpath, {"units": rack_units.get(((r.get("site") or "").strip().lower(), rack.lower()))})
@@ -386,6 +407,11 @@ class Plan:
                     c.execute("UPDATE ports SET peer_port_id = ? WHERE id = ?", (b, f))
                     c.execute("UPDATE ports SET peer_port_id = ? WHERE id = ?", (f, b))
                     out["peers"] += 1
+            out.update({"tags_new": 0, "tags_set": 0, "fields_set": 0})
+            for dev, m in self.meta.items():
+                d = c.execute("SELECT id FROM devices WHERE hostname = ? COLLATE NOCASE", (dev,)).fetchone()
+                if d:
+                    _apply_meta(c, "device", d["id"], m, dev, out)
             self._cables(c, actor, now, out)
             out["errors"] = out["cables"]["errors"]
             return out
@@ -439,13 +465,60 @@ class Plan:
                 if re.fullmatch(r"[0-9a-fA-F]{6}", color):
                     color = "#" + color.lower()
                 prov = 1 if (row.get("status") or "").strip().lower() == "planned" else 0
-                c.execute("""INSERT INTO cables(port_a_id, port_b_id, cable_label, cable_type, length_m, color, note, created_by, created_at, provisional)
+                cur = c.execute("""INSERT INTO cables(port_a_id, port_b_id, cable_label, cable_type, length_m, color, note, created_by, created_at, provisional)
                              VALUES (?,?,?,?,?,?,?,?,?,?)""",
                           (lo, hi, label, ctype, length, color, (row.get("description") or "").strip(), actor, now, prov))
                 out["cables"]["created"] += 1
+                m = _meta_of(row)
+                if m["tags"] or m["fields"]:
+                    _apply_meta(c, "cable", cur.lastrowid, m, ref, out)
             except ValueError as e:
                 out["cables"]["errors"] += 1
                 out["items"].append({"row": i, "cable": ref, "outcome": "error", "message": str(e)})
+
+
+def _meta_of(row: dict) -> dict:
+    """Tags (kommagetrennt) und Feldwerte (``cf_<name>``) einer Importzeile."""
+    tags = [t.strip() for t in str(row.get("tags") or "").split(",") if t.strip()]
+    fields = {k[3:]: str(v).strip() for k, v in row.items() if k.startswith("cf_") and v not in (None, "") and str(v).strip()}
+    return {"tags": list(dict.fromkeys(tags)), "fields": fields}
+
+
+def _apply_meta(c: sqlite3.Connection, otype: str, oid: int, m: dict, ref: str, out: dict) -> None:
+    """Tags anlegen/zuweisen und Feldwerte setzen (innerhalb der Importer-Transaktion)."""
+    from fastapi import HTTPException
+    from .routers.meta import _normalise
+    for name in m["tags"]:
+        t = c.execute("SELECT id FROM tags WHERE name = ? COLLATE NOCASE", (name[:40],)).fetchone()
+        if not t:
+            tid = c.execute("INSERT INTO tags(name) VALUES (?)", (name[:40],)).lastrowid
+            out["tags_new"] += 1
+        else:
+            tid = t["id"]
+        if c.execute("INSERT OR IGNORE INTO tag_assignments(tag_id, object_type, object_id) VALUES (?,?,?)", (tid, otype, oid)).rowcount:
+            out["tags_set"] += 1
+    for key, raw in m["fields"].items():
+        f = c.execute("SELECT * FROM custom_fields WHERE key = ?", (key,)).fetchone()
+        if not f:
+            msg = f"Feld '{key}' ({ref}) übersprungen: das Feld gibt es nicht – zuvor unter Verwaltung → Tags und Felder anlegen"
+            if msg not in out["warnings"]:
+                out["warnings"].append(msg)
+            continue
+        if otype not in json.loads(f["applies_to"]):
+            msg = f"Feld '{key}' gilt nicht für {otype} – übersprungen"
+            if msg not in out["warnings"]:
+                out["warnings"].append(msg)
+            continue
+        try:
+            norm = _normalise(dict(f), raw)
+        except HTTPException as e:
+            out["warnings"].append(f"{ref}: {e.detail} – übersprungen")
+            continue
+        if norm is None:
+            continue
+        c.execute("INSERT INTO custom_field_values(field_id, object_type, object_id, value) VALUES (?,?,?,?) "
+                  "ON CONFLICT(field_id, object_type, object_id) DO UPDATE SET value = excluded.value", (f["id"], otype, oid, norm))
+        out["fields_set"] += 1
 
 
 def importer_default_units() -> int:

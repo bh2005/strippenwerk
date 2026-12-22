@@ -161,3 +161,32 @@ def test_required_and_default(client, admin):
     assert client.put(f"/api/meta/device/{dev}", headers=admin, json={"fields": {"owner": None}}).status_code == 400      # Pflicht: nicht leerbar
     r = client.post("/api/bulk/devices/apply", headers=admin, json={"ids": [dev], "fields": {"owner": ""}})
     assert r.status_code == 400 and "Pflichtfeld" in r.text
+
+
+# ── 0.45.0: Suche und CSV-Export ───────────────────────────────────────────────
+
+def test_search_finds_by_tag_and_field_value(client, admin):
+    d, loc = _device(client, admin, "S1", "plain-host")
+    tag = client.post("/api/tags", headers=admin, json={"name": "Brandabschnitt"}).json()["id"]
+    client.post("/api/custom-fields", headers=admin, json={"key": "inventar", "label": "Inventar", "applies_to": ["device", "location"]})
+    client.put(f"/api/meta/device/{d}", headers=admin, json={"tags": [tag], "fields": {"inventar": "INV-98765"}})
+    client.put(f"/api/meta/location/{loc}", headers=admin, json={"fields": {"inventar": "RAUM-4711"}})
+    hit = lambda q, kind: [x for x in client.get("/api/search", headers=admin, params={"q": q}).json()[kind]]
+    assert [x["hostname"] for x in hit("Brandabschn", "devices")] == ["plain-host"]
+    assert [x["hostname"] for x in hit("98765", "devices")] == ["plain-host"]
+    assert [x["id"] for x in hit("RAUM-4711", "locations")] == [loc]
+    assert hit("gibtsnicht", "devices") == []
+
+
+def test_csv_exports_contain_tags_and_fields(client, admin):
+    d, loc = _device(client, admin, "S2", "csv-a")
+    d2 = client.post("/api/devices", headers=admin, json={"hostname": "csv-b", "type": "switch", "location_id": loc}).json()["id"]
+    p1 = client.post(f"/api/devices/{d}/ports", headers=admin, json={"name": "1"}).json()["id"]
+    p2 = client.post(f"/api/devices/{d2}/ports", headers=admin, json={"name": "1"}).json()["id"]
+    cid = client.put(f"/api/ports/{p1}/cable", headers=admin, json={"port_b_id": p2, "cable_label": "K-CSV"}).json()["cable"]["id"]
+    tag = client.post("/api/tags", headers=admin, json={"name": "wichtig"}).json()["id"]
+    client.post("/api/custom-fields", headers=admin, json={"key": "kst", "label": "Kostenstelle", "applies_to": ["cable"]})
+    client.put(f"/api/meta/cable/{cid}", headers=admin, json={"tags": [tag], "fields": {"kst": "4711"}})
+    text = client.get("/api/cables/export.csv", headers=admin, params={"fixed": False}).content.decode("utf-8-sig")
+    lines = [l.split(";") for l in text.strip().splitlines()]
+    assert lines[0][-2:] == ["Tags", "Kostenstelle"] and lines[1][-2:] == ["wichtig", "4711"]
