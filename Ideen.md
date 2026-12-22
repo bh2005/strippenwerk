@@ -27,7 +27,7 @@ Stand: 2026-12-22 (Version 0.46.0). Ursprünglich ein Abgleich von [docs/konzept
 - **Energie erweitern**
   Leistungsplanung nur nach kVA; Einspeisung/Redundanz mit N-1-Prüfung gibt es seit 0.33.0; offen sind Auslastung je Phase und Sicherungs-Selektivität (die Warnung bei Last über Nennleistung zeigt die Geräteansicht von Trafo/Verteiler/Sicherung seit 0.32.2). Das ausdrückliche „gespeist von“ je Kabel gibt es seit 0.34.0.
 - **Gespeicherte Filter ausweiten, Export-Vorlagen** (aus dem NetBox-Vergleich)
-  Gespeicherte Filter gibt es für Geräte, Kabel, Aufträge und WAN-Leitungen; Berichtsvorlagen (CSV/PDF mit festen Spalten, auch Tags und Felder) seit 0.44.0. Offen: dieselben Filter für Energie, OT, Gebäude- und Sicherheitstechnik und Standorte sowie weitere Datenarten (Ports, Racks, Kontakte).
+  Gespeicherte Filter gibt es für Geräte, Kabel, Aufträge und WAN-Leitungen; Berichtsvorlagen (CSV/PDF mit festen Spalten, auch Tags und Felder) seit 0.44.0. Seit 0.48.0 auch für Energie, OT, Gebäude- und Sicherheitstechnik. Offen: Standorte sowie weitere Datenarten (Ports, Racks, Kontakte).
 - **Tags und Felder ausweiten**
   Tags und eigene Felder gibt es an Geräten, Locations/Racks, Kabeln, Standorten, WAN-Leitungen und Aufträgen (0.43.0), mit Pflichtfeld, Standardwert, „Objekte mit diesem Tag“, Suche, CSV-Export von Kabelliste/WAN und NetBox-Import (0.45.0). Offen: Ports als Objektart, Tags/Felder in weiteren Exporten, Pflichtfelder für schon vorhandene Objekte nachträglich erzwingen.
 - **Weitere NetBox-Kandidaten** (siehe [docs/netbox-vergleich.md](docs/netbox-vergleich.md))
@@ -105,5 +105,6 @@ Stand: 2026-12-22 (Version 0.46.0). Ursprünglich ein Abgleich von [docs/konzept
 | Tags und Felder auch an Standorten, WAN-Leitungen, Aufträgen; Pflichtfeld, Standardwert, Objekte je Tag | 0.43.0 |
 | Berichtsvorlagen (CSV/PDF, feste Spalten) und gespeicherte Filter für Aufträge und WAN | 0.44.0 |
 | Berichte per E-Mail: Zeitplan (täglich/wöchentlich/monatlich), Empfänger, „Jetzt mailen“ | 0.47.0 |
+| Gespeicherte Filter für Energie, OT, Gebäude- und Sicherheitstechnik | 0.48.0 |
 | Tags und Felder in Suche, CSV-Export (Kabelliste, WAN) und NetBox-Import | 0.45.0 |
 | Bulk-Edit für Kabel, Typ/Modell für Geräte, Rückgängig-Protokoll | 0.46.0 |

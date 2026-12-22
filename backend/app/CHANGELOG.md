@@ -2,6 +2,9 @@
 
 Format: `## <Version> – <Datum>`, darunter je Änderung eine Zeile `- Titel: Beschreibung`. Neueste Version zuerst. Wird in der Verwaltung unter „Releases“ angezeigt.
 
+## 0.48.0 – 2026-12-22
+- Gespeicherte Filter für Energie, OT, Gebäudetechnik und Sicherheitstechnik: Reiter, Suche, Standort und Typ lassen sich unter einem Namen speichern (persönlich oder von Administratoren für alle freigegeben), je Bereich getrennt.
+
 ## 0.47.0 – 2026-12-22
 - Berichte per E-Mail: Eine Berichtsvorlage kann täglich, wöchentlich oder monatlich zu einer festen Uhrzeit als CSV/PDF-Anhang an bis zu 20 Empfänger geschickt werden (Domain-Freigabe wie bei den übrigen Mails). Der Bericht entsteht mit den Rechten des Eigentümers; ist dessen Konto gesperrt, wird nicht gesendet. „Jetzt mailen“ verschickt sofort; Status und nächster Termin stehen in der Liste. Ein neuer Zeitplan holt keinen verpassten Termin nach, Fehler werden vermerkt und nicht ständig wiederholt, Anhänge sind auf 10 MB begrenzt.
 
