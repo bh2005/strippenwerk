@@ -2,6 +2,10 @@
 
 Format: `## <Version> – <Datum>`, darunter je Änderung eine Zeile `- Titel: Beschreibung`. Neueste Version zuerst. Wird in der Verwaltung unter „Releases“ angezeigt.
 
+## 0.39.0 – 2026-12-22
+- Gespeicherte Filter: In der Geräte- und der Kabelliste lässt sich der aktuelle Filter unter einem Namen speichern und später wieder auswählen. Filter sind persönlich; Administratoren können sie für alle Benutzer freigeben (★). Gleicher Name überschreibt den vorhandenen Filter. API `/api/saved-filters` (Migration 0056).
+- Filter nach Tag: Geräte- und Kabelliste lassen sich nach einem Tag filtern (`tag` an `/api/devices` und `/api/cables`); der Tag-Filter ist Teil der gespeicherten Filter.
+
 ## 0.38.0 – 2026-12-22
 - Tags und eigene Felder (wie bei NetBox): In der Verwaltung unter „Tags und Felder“ legen Administratoren Schlagwörter mit Farbe und Zusatzfelder an (Text, Zahl, Ja/Nein, Datum, Auswahlliste; je Feld einstellbar, ob es für Geräte, Locations und/oder Kabel gilt). Am Gerät, an der Location und am Kabel erscheint der Block „Tags und Felder“; Tags vergeben und Werte setzen darf, wer am Standort schreiben darf. Felder lassen sich ohne Migration ergänzen. Technischer Name und Feldart eines Feldes sind nachträglich nicht änderbar. API: `/api/tags`, `/api/custom-fields`, `/api/meta/{device|location|cable}/{id}`, `GET /api/tags/{id}/objects` (Migration 0055).
 

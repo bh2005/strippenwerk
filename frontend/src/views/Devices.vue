@@ -20,7 +20,9 @@
       <select v-model="f.status" :class="inp" class="!w-36" @change="reload"><option value="">{{ $t('Alle Status') }}</option><option v-for="[k, l] in DEVICE_STATUS" :key="k" :value="k">{{ $t(l) }}</option></select>
       <select v-model="f.source" :class="inp" class="!w-36" @change="reload"><option value="">{{ $t('Alle Quellen') }}</option><option v-for="[k, l] in SOURCES" :key="k" :value="k">{{ $t(l) }}</option></select>
       <select v-model="f.site_id" :class="inp" class="!w-40" @change="reload"><option value="">{{ $t('Alle Standorte') }}</option><option v-for="s in sites" :key="s.id" :value="s.id">{{ s.code }}</option></select>
+      <select v-if="tags.length" v-model="f.tag" :class="inp" class="!w-40" @change="reload"><option value="">{{ $t('Alle Tags') }}</option><option v-for="g in tags" :key="g.id" :value="g.id">{{ g.name }}</option></select>
     </div>
+    <SavedFilters view="devices" :params="filterParams" @apply="applyFilter" />
     <p v-if="error" class="text-sm text-red-500 dark:text-red-400">{{ error }}</p>
 
     <div :class="card" class="overflow-x-auto">
@@ -78,9 +80,10 @@
 
 <script setup>
 import { t } from '../i18n.js'
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import ModalDialog from '../components/ModalDialog.vue'
+import SavedFilters from '../components/SavedFilters.vue'
 import { api, errText, canWriteMaster, hasRole, lockedAreaOf } from '../api.js'
 import DeviceWizard from '../components/DeviceWizard.vue'
 import CableWizard from '../components/CableWizard.vue'
@@ -98,7 +101,10 @@ const TITLES = { switch: t('Assistent: Gerät platzieren'), patchpanel: t('Assis
 async function wizardDone() { wizard.value = null; reload() }
 const limit = 50
 const items = ref([]), total = ref(0), offset = ref(0), sites = ref([]), error = ref('')
-const f = reactive({ q: '', type: '', status: '', source: '', site_id: '', location_id: route.query.location_id || '' })
+const f = reactive({ q: '', type: '', status: '', source: '', site_id: '', tag: '', location_id: route.query.location_id || '' })
+const tags = ref([])
+const filterParams = computed(() => ({ q: f.q, type: f.type, status: f.status, source: f.source, site_id: f.site_id, tag: f.tag }))   // ohne Location: gilt nur für den Aufruf
+function applyFilter(p) { for (const k of ['q', 'type', 'status', 'source', 'site_id', 'tag']) f[k] = p[k] ?? ''; reload() }
 const form = ref(null), formError = ref('')
 
 async function load() {
@@ -121,7 +127,7 @@ async function create() {
 }
 
 onMounted(async () => {
-  try { sites.value = await api.sites() } catch {} ; load()
+  try { sites.value = await api.sites() } catch {} ; try { tags.value = await api.tags() } catch {} ; load()
   api.openplanStatus().then(s => { opEnabled.value = s.enabled }).catch(() => {})
 })
 </script>

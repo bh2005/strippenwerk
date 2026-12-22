@@ -11,7 +11,7 @@ from fastapi.responses import RedirectResponse
 
 from . import access, acme_client, auth, db, backup, livechange, notifications, releases
 from .config import settings
-from .routers import live as live_router, accounts, backups, catalog, clusters, cleanup as cleanup_router, compare, documents, history, imports, labels, numbers, portreservations, rackreservations, bundles, journal, meta, energy, ot, building, security, routing as routing_router, stations, vlans, masterdata, notify, openplan, overview, patchlists, releases as releases_router, search, serverconfig, siptrunks, wan, wizards, workorders
+from .routers import live as live_router, accounts, backups, catalog, clusters, cleanup as cleanup_router, compare, documents, history, imports, labels, numbers, portreservations, rackreservations, bundles, journal, meta, saved_filters, energy, ot, building, security, routing as routing_router, stations, vlans, masterdata, notify, openplan, overview, patchlists, releases as releases_router, search, serverconfig, siptrunks, wan, wizards, workorders
 from .static import find_static_dir, register_static
 
 logger = logging.getLogger("opp")
@@ -120,6 +120,7 @@ app.include_router(portreservations.router)
 app.include_router(bundles.router)
 app.include_router(journal.router)
 app.include_router(meta.router)
+app.include_router(saved_filters.router)
 app.include_router(energy.router)
 app.include_router(ot.router)
 app.include_router(building.router)

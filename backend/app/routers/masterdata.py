@@ -231,7 +231,7 @@ def _device_out(d: dict) -> dict:
 @router.get("/devices")
 def list_devices(
     q: str = "", type: str = "", status: str = "", source: str = "",
-    site_id: Optional[int] = None, location_id: Optional[int] = None,
+    site_id: Optional[int] = None, location_id: Optional[int] = None, tag: Optional[int] = None,
     limit: int = Query(100, ge=1, le=1000), offset: int = Query(0, ge=0),
     me: Principal = Depends(current_principal),
 ):
@@ -246,6 +246,8 @@ def list_devices(
     for col, val in (("type", type), ("status", status), ("source", source)):
         if val:
             where.append(f"d.{col} = ?"); args.append(val)
+    if tag:
+        where.append("d.id IN (SELECT object_id FROM tag_assignments WHERE object_type = 'device' AND tag_id = ?)"); args.append(tag)
     if location_id:
         ids = _location_and_children(location_id)
         where.append(f"d.location_id IN ({','.join('?' * len(ids))})"); args += ids
@@ -610,6 +612,7 @@ def list_cables(
     ot: Optional[bool] = None,
     area: str = "",
     site_id: Optional[int] = None,
+    tag: Optional[int] = None,
     me: Principal = Depends(current_principal),
 ):
     """Alle Kabel (für Bereichs-Benutzer: Kabel, von denen mindestens ein Ende im eigenen Standort liegt), optional gefiltert."""
@@ -643,6 +646,8 @@ def list_cables(
         kind, types = AREA_CABLES[area]
         marks = ",".join("?" * len(types))
         where.append(f"(c.cable_type = ? OR da.type IN ({marks}) OR db_.type IN ({marks}))"); args += [kind, *types, *types]
+    if tag:
+        where.append("c.id IN (SELECT object_id FROM tag_assignments WHERE object_type = 'cable' AND tag_id = ?)"); args.append(tag)
     if site_id:                                                             # Kabel, von denen mindestens ein Ende am Standort liegt
         where.append("(la.site_id = ? OR lb.site_id = ?)"); args += [site_id, site_id]
     if q:
