@@ -12,13 +12,46 @@ from pydantic import BaseModel, Field
 
 from .. import access, audit, db
 from ..auth import Principal, current_principal, require_admin
-from .journal import OBJECT_TYPES, _can_write, _site_of
+from .journal import OBJECT_TYPES as BASE_TYPES, _can_write, _site_of as _base_site_of
+
+# Objektarten: Geräte, Locations (auch Racks) und Kabel seit 0.38.0, Standorte, WAN-Leitungen und Aufträge seit 0.43.0
+OBJECT_TYPES = BASE_TYPES + ("site", "wan", "workorder")
+DEFAULT_TYPES = BASE_TYPES                                  # Vorgabe für neue Felder
 
 router = APIRouter(prefix="/api", tags=["meta"])
 
 FIELD_TYPES = ("text", "number", "bool", "date", "select")
 _KEY = re.compile(r"^[a-z][a-z0-9_]{0,39}$")
 _COLOR = re.compile(r"^#[0-9a-fA-F]{6}$")
+
+
+def _sites_of(object_type: str, object_id: int) -> list:
+    """Standorte des Objekts (WAN: beide Enden); 404, wenn es das Objekt nicht gibt."""
+    if object_type not in OBJECT_TYPES:
+        raise HTTPException(400, f"Objektart '{object_type}' ist ungültig (erlaubt: {', '.join(OBJECT_TYPES)})")
+    if object_type == "site":
+        if not db.row("SELECT 1 AS x FROM sites WHERE id = ?", (object_id,)):
+            raise HTTPException(404, "Objekt nicht gefunden")
+        return [object_id]
+    if object_type == "wan":
+        r = db.row("SELECT site_a_id, site_b_id FROM wan_links WHERE id = ?", (object_id,))
+        if not r:
+            raise HTTPException(404, "Objekt nicht gefunden")
+        return [x for x in (r["site_a_id"], r["site_b_id"]) if x]
+    if object_type == "workorder":
+        r = db.row("SELECT location_id FROM workorders WHERE id = ?", (object_id,))
+        if not r:
+            raise HTTPException(404, "Objekt nicht gefunden")
+        return [access.site_of_location(r["location_id"])]
+    return [_base_site_of(object_type, object_id)]
+
+
+def _readable(me: Principal, object_type: str, object_id: int) -> bool:
+    return any(access.can_read_site(me, x) for x in _sites_of(object_type, object_id))
+
+
+def _writable(me: Principal, object_type: str, object_id: int) -> bool:
+    return any(_can_write(me, x) for x in _sites_of(object_type, object_id))
 
 
 # ── Tags ─────────────────────────────────────────────────────────────────────
@@ -87,6 +120,15 @@ def _label(object_type: str, object_id: int) -> str:
     if object_type == "location":
         r = db.row("SELECT name FROM locations WHERE id = ?", (object_id,))
         return r["name"] if r else ""
+    if object_type == "site":
+        r = db.row("SELECT name FROM sites WHERE id = ?", (object_id,))
+        return r["name"] if r else ""
+    if object_type == "wan":
+        r = db.row("SELECT name FROM wan_links WHERE id = ?", (object_id,))
+        return r["name"] if r else ""
+    if object_type == "workorder":
+        r = db.row("SELECT title FROM workorders WHERE id = ?", (object_id,))
+        return r["title"] if r else ""
     return f"Kabel {object_id}"
 
 
@@ -98,10 +140,10 @@ def tag_objects(tid: int, me: Principal = Depends(current_principal)):
     out = []
     for a in db.rows("SELECT object_type, object_id FROM tag_assignments WHERE tag_id = ? ORDER BY object_type, object_id", (tid,)):
         try:
-            site = _site_of(a["object_type"], a["object_id"])
+            visible = _readable(me, a["object_type"], a["object_id"])
         except HTTPException:
             continue                                               # Objekt wurde gelöscht
-        if access.can_read_site(me, site):
+        if visible:
             out.append({"object_type": a["object_type"], "object_id": a["object_id"], "label": _label(a["object_type"], a["object_id"])})
     return out
 
@@ -113,7 +155,9 @@ class FieldIn(BaseModel):
     label: str = Field(min_length=1, max_length=60)
     field_type: str = "text"
     options: list[str] = Field(default_factory=list, max_length=50)
-    applies_to: list[str] = Field(default_factory=lambda: list(OBJECT_TYPES))
+    applies_to: list[str] = Field(default_factory=lambda: list(DEFAULT_TYPES))
+    required: bool = False
+    default_value: str = Field(default="", max_length=500)
     sort: int = 0
     note: str = Field(default="", max_length=300)
 
@@ -127,17 +171,21 @@ def _field_checked(body: FieldIn) -> dict:
     if bad or not body.applies_to:
         raise HTTPException(400, f"Objektarten ungültig (erlaubt: {', '.join(OBJECT_TYPES)})")
     options = [o.strip() for o in body.options if o.strip()]
+    default = body.default_value.strip()
     if body.field_type == "select" and not options:
         raise HTTPException(400, "Eine Auswahlliste braucht mindestens eine Option")
     if body.field_type != "select":
         options = []
-    return {"key": body.key, "label": body.label.strip(), "field_type": body.field_type, "options": options,
+    if default:                                                   # Standardwert muss zur Feldart passen
+        _normalise({"field_type": body.field_type, "options": json.dumps(options), "label": body.label}, default)
+    return {"required": bool(body.required), "default_value": default, "key": body.key, "label": body.label.strip(), "field_type": body.field_type, "options": options,
             "applies_to": sorted(set(body.applies_to), key=OBJECT_TYPES.index), "sort": body.sort, "note": body.note.strip()}
 
 
 def _field_out(r: dict) -> dict:
     return {"id": r["id"], "key": r["key"], "label": r["label"], "field_type": r["field_type"], "options": json.loads(r["options"]),
-            "applies_to": json.loads(r["applies_to"]), "sort": r["sort"], "note": r["note"], "count": r.get("count", 0)}
+            "applies_to": json.loads(r["applies_to"]), "sort": r["sort"], "note": r["note"], "count": r.get("count", 0),
+            "required": bool(r["required"]), "default_value": r["default_value"]}
 
 
 @router.get("/custom-fields")
@@ -151,8 +199,8 @@ def create_field(body: FieldIn, me: Principal = Depends(require_admin)):
     v = _field_checked(body)
     if db.row("SELECT 1 AS x FROM custom_fields WHERE key = ?", (v["key"],)):
         raise HTTPException(409, f"Feld „{v['key']}“ gibt es schon")
-    fid = db.execute("INSERT INTO custom_fields(key, label, field_type, options, applies_to, sort, note) VALUES (?,?,?,?,?,?,?)",
-                     (v["key"], v["label"], v["field_type"], json.dumps(v["options"], ensure_ascii=False), json.dumps(v["applies_to"]), v["sort"], v["note"]))
+    fid = db.execute("INSERT INTO custom_fields(key, label, field_type, options, applies_to, sort, note, required, default_value) VALUES (?,?,?,?,?,?,?,?,?)",
+                     (v["key"], v["label"], v["field_type"], json.dumps(v["options"], ensure_ascii=False), json.dumps(v["applies_to"]), v["sort"], v["note"], int(v["required"]), v["default_value"]))
     audit.log(me.name, "customfield.create", "custom_field", fid, f"{v['key']} ({v['field_type']})")
     return _field_out(db.row("SELECT * FROM custom_fields WHERE id = ?", (fid,)))
 
@@ -165,8 +213,8 @@ def update_field(fid: int, body: FieldIn, me: Principal = Depends(require_admin)
     v = _field_checked(body)
     if v["key"] != old["key"] or v["field_type"] != old["field_type"]:
         raise HTTPException(400, "Technischer Name und Feldart lassen sich nachträglich nicht ändern (Feld löschen und neu anlegen)")
-    db.execute("UPDATE custom_fields SET label = ?, options = ?, applies_to = ?, sort = ?, note = ? WHERE id = ?",
-               (v["label"], json.dumps(v["options"], ensure_ascii=False), json.dumps(v["applies_to"]), v["sort"], v["note"], fid))
+    db.execute("UPDATE custom_fields SET label = ?, options = ?, applies_to = ?, sort = ?, note = ?, required = ?, default_value = ? WHERE id = ?",
+               (v["label"], json.dumps(v["options"], ensure_ascii=False), json.dumps(v["applies_to"]), v["sort"], v["note"], int(v["required"]), v["default_value"], fid))
     audit.log(me.name, "customfield.update", "custom_field", fid, v["key"])
     return _field_out(db.row("SELECT * FROM custom_fields WHERE id = ?", (fid,)))
 
@@ -245,22 +293,23 @@ def _meta_out(object_type: str, object_id: int, can_write: bool) -> dict:
             continue
         raw = vals.get(f["id"])
         fields.append({"id": f["id"], "key": f["key"], "label": f["label"], "field_type": f["field_type"],
-                       "options": json.loads(f["options"]), "note": f["note"], "value": None if raw is None else _typed(f, raw)})
+                       "options": json.loads(f["options"]), "note": f["note"], "required": bool(f["required"]),
+                       "default": _typed(f, f["default_value"]) if f["default_value"] else None, "value": None if raw is None else _typed(f, raw)})
     return {"object_type": object_type, "object_id": object_id, "can_write": can_write, "tags": tags, "fields": fields}
 
 
 @router.get("/meta/{object_type}/{object_id}")
 def get_meta(object_type: str, object_id: int, me: Principal = Depends(current_principal)):
-    site = _site_of(object_type, object_id)
-    access.require_read(me, site, "Objekt")
-    return _meta_out(object_type, object_id, _can_write(me, site))
+    if not _readable(me, object_type, object_id):
+        raise HTTPException(404, "Objekt nicht gefunden")
+    return _meta_out(object_type, object_id, _writable(me, object_type, object_id))
 
 
 @router.put("/meta/{object_type}/{object_id}")
 def put_meta(object_type: str, object_id: int, body: MetaIn, me: Principal = Depends(current_principal)):
-    site = _site_of(object_type, object_id)
-    access.require_read(me, site, "Objekt")
-    if not _can_write(me, site):
+    if not _readable(me, object_type, object_id):
+        raise HTTPException(404, "Objekt nicht gefunden")
+    if not _writable(me, object_type, object_id):
         raise HTTPException(403, "Keine Berechtigung für diesen Standort")
     changes: list[str] = []
     with db._lock, db.conn() as c:
@@ -281,6 +330,8 @@ def put_meta(object_type: str, object_id: int, body: MetaIn, me: Principal = Dep
                 if object_type not in json.loads(f["applies_to"]):
                     raise HTTPException(400, f"Feld „{f['label']}“ gilt nicht für diese Objektart")
                 norm = _normalise(f, value)
+                if norm is None and f["required"]:
+                    raise HTTPException(400, f"Feld „{f['label']}“ ist ein Pflichtfeld")
                 if norm is None:
                     c.execute("DELETE FROM custom_field_values WHERE field_id = ? AND object_type = ? AND object_id = ?", (f["id"], object_type, object_id))
                 else:

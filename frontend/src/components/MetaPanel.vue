@@ -28,7 +28,7 @@
       </div>
       <div v-if="fields.length" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div v-for="f in fields" :key="f.id">
-          <label :class="lbl">{{ f.label }}</label>
+          <label :class="lbl">{{ f.label }}<span v-if="f.required" class="text-amber-600"> *</span></label>
           <select v-if="f.field_type === 'select'" v-model="form[f.key]" :class="inp"><option value="">–</option><option v-for="o in f.options" :key="o" :value="o">{{ o }}</option></select>
           <select v-else-if="f.field_type === 'bool'" v-model="form[f.key]" :class="inp"><option value="">–</option><option :value="true">{{ $t('Ja') }}</option><option :value="false">{{ $t('Nein') }}</option></select>
           <input v-else-if="f.field_type === 'date'" v-model="form[f.key]" type="date" :class="inp" />
@@ -39,7 +39,7 @@
       </div>
       <div class="flex justify-end gap-2">
         <button :class="btnGhost" :disabled="busy" @click="editing = false">{{ $t('Abbrechen') }}</button>
-        <button :class="btnPrimary" :disabled="busy" @click="save">{{ $t('Speichern') }}</button>
+        <button :class="btnPrimary" :disabled="busy || missing" :title="missing ? $t('Pflichtfelder ausfüllen') : ''" @click="save">{{ $t('Speichern') }}</button>
       </div>
     </template>
   </div>
@@ -55,6 +55,7 @@ import { t } from '../i18n.js'
 const props = defineProps({ objectType: { type: String, required: true }, objectId: { type: Number, default: null } })
 const tags = ref([]), fields = ref([]), allTags = ref([]), canWrite = ref(false), err = ref('')
 const editing = ref(false), busy = ref(false), sel = ref(new Set()), form = reactive({})
+const missing = computed(() => fields.value.some(f => f.required && (form[f.key] === '' || form[f.key] === null || form[f.key] === undefined)))
 const defined = ref(false)                                   // gibt es überhaupt Tags oder Felder?
 const visible = computed(() => !!props.objectId && (defined.value || tags.value.length > 0))
 
@@ -79,7 +80,7 @@ async function load() {
 function startEdit() {
   sel.value = new Set(tags.value.map(g => g.id))
   for (const k of Object.keys(form)) delete form[k]
-  for (const f of fields.value) form[f.key] = f.value === null || f.value === undefined ? '' : f.value
+  for (const f of fields.value) form[f.key] = f.value !== null && f.value !== undefined ? f.value : (f.default !== null && f.default !== undefined ? f.default : '')
   editing.value = true
 }
 function toggle(id) { const s = new Set(sel.value); s.has(id) ? s.delete(id) : s.add(id); sel.value = s }

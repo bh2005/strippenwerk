@@ -223,6 +223,7 @@ export const api = {
   saveFilter:       b => post('/api/saved-filters', b),
   deleteSavedFilter: id => del(`/api/saved-filters/${id}`),
   createTag:        b => post('/api/tags', b),
+  tagObjects:       id => get(`/api/tags/${id}/objects`),
   updateTag:        (id, b) => put(`/api/tags/${id}`, b),
   deleteTag:        id => del(`/api/tags/${id}`),
   customFields:     () => get('/api/custom-fields'),

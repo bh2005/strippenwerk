@@ -1,5 +1,7 @@
 """Tags und eigene Felder an Geräten, Locations und Kabeln."""
 
+from conftest import login
+
 
 def _device(client, admin, code="T1", host="tdev"):
     s = client.post("/api/sites", headers=admin, json={"code": code, "name": "Werk " + code}).json()
@@ -104,3 +106,58 @@ def test_definitions_need_admin(client, admin):
     assert client.post("/api/custom-fields", headers=h, json={"key": "k", "label": "K"}).status_code == 403
     d, _ = _device(client, admin)
     assert client.put(f"/api/meta/device/{d}", headers=h, json={"tags": []}).status_code == 403            # Leser darf nicht schreiben
+
+
+# ── 0.43.0: weitere Objektarten, Pflichtfelder, Standardwerte ──────────────────
+
+def test_meta_on_site_wan_workorder(client, admin):
+    s = client.post("/api/sites", headers=admin, json={"code": "M", "name": "Werk M"}).json()
+    s2 = client.post("/api/sites", headers=admin, json={"code": "N", "name": "Werk N"}).json()
+    loc = client.post("/api/locations", headers=admin, json={"site_id": s["id"], "kind": "room", "name": "Raum"}).json()["id"]
+    w = client.post("/api/wan", headers=admin, json={"name": "M-N", "site_a_id": s["id"], "site_b_id": s2["id"]}).json()
+    o = client.post("/api/workorders", headers=admin, json={"title": "Umzug", "location_id": loc}).json()
+    tag = client.post("/api/tags", headers=admin, json={"name": "kritisch"}).json()["id"]
+    f = client.post("/api/custom-fields", headers=admin, json={"key": "ansprech", "label": "Ansprech", "applies_to": ["site", "wan", "workorder"]})
+    assert f.status_code == 201, f.text
+    for typ, oid in (("site", s["id"]), ("wan", w["id"]), ("workorder", o["id"])):
+        r = client.put(f"/api/meta/{typ}/{oid}", headers=admin, json={"tags": [tag], "fields": {"ansprech": "Frau X"}})
+        assert r.status_code == 200, (typ, r.text)
+        g = client.get(f"/api/meta/{typ}/{oid}", headers=admin).json()
+        assert [t["name"] for t in g["tags"]] == ["kritisch"] and g["fields"][0]["value"] == "Frau X"
+    objs = client.get(f"/api/tags/{tag}/objects", headers=admin).json()
+    assert {(x["object_type"], x["label"]) for x in objs} == {("site", "Werk M"), ("wan", "M-N"), ("workorder", "Umzug")}
+    assert client.get("/api/meta/site/9999", headers=admin).status_code == 404
+    assert client.get("/api/meta/port/1", headers=admin).status_code == 400
+    # nicht erlaubte Objektart für das Feld
+    dev = client.post("/api/devices", headers=admin, json={"hostname": "d1", "type": "switch", "location_id": loc}).json()["id"]
+    assert client.put(f"/api/meta/device/{dev}", headers=admin, json={"fields": {"ansprech": "x"}}).status_code == 400
+
+
+def test_wan_meta_visible_for_both_ends(client, admin):
+    a = client.post("/api/sites", headers=admin, json={"code": "A", "name": "A"}).json()["id"]
+    b = client.post("/api/sites", headers=admin, json={"code": "B", "name": "B"}).json()["id"]
+    w = client.post("/api/wan", headers=admin, json={"name": "A-B", "site_a_id": a, "site_b_id": b}).json()
+    client.post("/api/users", headers=admin, json={"username": "bb", "password": "Passwort-123", "roles": [], "areas": ["wan"], "scopes": [{"role": "admin", "site_id": b}]})
+    h = login(client, "bb", "Passwort-123")
+    g = client.get(f"/api/meta/wan/{w['id']}", headers=h)
+    assert g.status_code == 200 and g.json()["can_write"] is True
+    assert client.get(f"/api/meta/site/{a}", headers=h).status_code == 404
+
+
+def test_required_and_default(client, admin):
+    s = client.post("/api/sites", headers=admin, json={"code": "R", "name": "Werk R"}).json()["id"]
+    loc = client.post("/api/locations", headers=admin, json={"site_id": s, "kind": "room", "name": "Raum"}).json()["id"]
+    dev = client.post("/api/devices", headers=admin, json={"hostname": "d2", "type": "switch", "location_id": loc}).json()["id"]
+    ok = client.post("/api/custom-fields", headers=admin, json={"key": "owner", "label": "Eigentümer", "required": True, "default_value": "IT"})
+    assert ok.status_code == 201 and ok.json()["required"] is True and ok.json()["default_value"] == "IT"
+    bad = client.post("/api/custom-fields", headers=admin, json={"key": "zahl", "label": "Zahl", "field_type": "number", "default_value": "abc"})
+    assert bad.status_code == 400                                                      # Standardwert muss zur Feldart passen
+    sel = client.post("/api/custom-fields", headers=admin, json={"key": "stufe", "label": "Stufe", "field_type": "select", "options": ["a", "b"], "default_value": "c"})
+    assert sel.status_code == 400
+    m = client.get(f"/api/meta/device/{dev}", headers=admin).json()["fields"][0]
+    assert m["required"] is True and m["default"] == "IT" and m["value"] is None        # Standardwert wird nur vorgeschlagen, nicht gespeichert
+    assert client.put(f"/api/meta/device/{dev}", headers=admin, json={"fields": {"owner": ""}}).status_code == 400
+    assert client.put(f"/api/meta/device/{dev}", headers=admin, json={"fields": {"owner": "Netz"}}).status_code == 200
+    assert client.put(f"/api/meta/device/{dev}", headers=admin, json={"fields": {"owner": None}}).status_code == 400      # Pflicht: nicht leerbar
+    r = client.post("/api/bulk/devices/apply", headers=admin, json={"ids": [dev], "fields": {"owner": ""}})
+    assert r.status_code == 400 and "Pflichtfeld" in r.text

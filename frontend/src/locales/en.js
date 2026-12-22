@@ -2163,4 +2163,13 @@ export const en = {
   "aktiv (zuordenbar)": "active (assignable)",
   "Location / Rack": "Location / rack",
   "Kontakt „{n}“ löschen? Seine {k} Zuordnungen werden ebenfalls entfernt.": "Delete contact “{n}”? Its {k} assignments are removed as well.",
+  "Objekte mit diesem Tag anzeigen": "Show objects with this tag",
+  "Objekte mit dem Tag": "Objects with the tag",
+  "Keine sichtbaren Objekte.": "No visible objects.",
+  "Standardwert (Vorschlag)": "Default value (suggestion)",
+  "Pflichtfeld (nicht leerbar)": "Required field (cannot be cleared)",
+  "Pflichtfeld": "Required field",
+  "Pflichtfelder ausfüllen": "Fill in the required fields",
+  "WAN-Leitungen": "WAN links",
+  "Schlagwörter, die sich an Geräte, Locations, Kabel, Standorte, WAN-Leitungen und Aufträge hängen lassen (z. B. „Brandschutz“, „Außenanlage“).": "Keywords that can be attached to devices, locations, cables, sites, WAN links and work orders (e.g. “fire protection”, “outdoor”).",
 }

@@ -1,6 +1,6 @@
 # Strippenwerk und NetBox – was passt zu uns?
 
-Stand 2026-12-22 (Strippenwerk 0.42.0). Erstellt am 2026-12-08 aus der NetBox-Feature-Doku (v4.7), seitdem fortgeschrieben. Strippenwerk bleibt ein Werkzeug für **Patchplanung und Soll/Ist der Verkabelung**, kein IPAM/DCIM-Ersatz.
+Stand 2026-12-22 (Strippenwerk 0.43.0). Erstellt am 2026-12-08 aus der NetBox-Feature-Doku (v4.7), seitdem fortgeschrieben. Strippenwerk bleibt ein Werkzeug für **Patchplanung und Soll/Ist der Verkabelung**, kein IPAM/DCIM-Ersatz.
 
 ## Schon vorhanden (gleichwertig oder besser)
 - Standorte → Gebäude → Räume → Racks, Rack-Ansicht mit HE und Einbauseite, Rack-Kapazität
@@ -16,7 +16,7 @@ Stand 2026-12-22 (Strippenwerk 0.42.0). Erstellt am 2026-12-08 aus der NetBox-Fe
 - **Stromversorgung** (0.29.0 bis 0.34.0, Bereich Energie) ≈ NetBox Power: kVA-Leistungsplanung, Einspeisung und Redundanz mit N-1-Prüfung, ausdrückliche Speiserichtung je Kabel, Warnung bei Überlast. Anders aufgebaut als in NetBox, ohne Power Panels, Feeds und Outlets: Die Kette Trafo → Verteiler → Sicherung ergibt sich aus den Kabeln.
 - **NetBox-Import per Datei** (0.32.0): Geräte, Racks, Positionen, Patchfelder und Kabel aus dem NetBox-Export, siehe [netbox-import.md](netbox-import.md)
 - **Geschützte Sonderbereiche** mit Schreibsperre (NetBox hat nur Rechte je Objekttyp): Energie, OT/Anlagennetz, Gebäudetechnik, Sicherheitstechnik, LAN (0.29.0 bis 0.37.0). Wer den Bereich nicht freigeschaltet hat, kann die Geräte und Kabel dort lesen, aber nicht ändern.
-- **Tags und eigene Felder** (0.38.0) ≈ NetBox Tags und Custom Fields: Schlagwörter mit Farbe und Zusatzfelder (Text, Zahl, Ja/Nein, Datum, Auswahlliste) an Geräten, Locations und Kabeln, in der Verwaltung ohne Migration definierbar
+- **Tags und eigene Felder** (0.38.0) ≈ NetBox Tags und Custom Fields: Schlagwörter mit Farbe und Zusatzfelder (Text, Zahl, Ja/Nein, Datum, Auswahlliste) an Geräten, Locations, Kabeln, Standorten, WAN-Leitungen und Aufträgen (seit 0.43.0 mit Pflichtfeld und Standardwert), in der Verwaltung ohne Migration definierbar
 - **Gespeicherte Filter** (0.39.0) ≈ NetBox Saved Filters: Geräte- und Kabelliste, persönlich oder von Administratoren für alle freigegeben, dazu Filter nach Tag
 - **Bulk-Edit** (0.40.0) ≈ NetBox Bulk Edit: Geräte in der Liste ankreuzen und gesammelt ändern (Status, Hersteller, Location, Notiz, Tags, eigene Felder), mit Vorschau je Gerät, alles oder nichts; Sammel-Assistenten für Kabel gibt es zusätzlich
 - Telefon am Arbeitsplatz und PoE an Ports (0.35.0)

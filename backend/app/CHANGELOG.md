@@ -2,6 +2,9 @@
 
 Format: `## <Version> – <Datum>`, darunter je Änderung eine Zeile `- Titel: Beschreibung`. Neueste Version zuerst. Wird in der Verwaltung unter „Releases“ angezeigt.
 
+## 0.43.0 – 2026-12-22
+- Tags und eigene Felder ausgeweitet: Zusätzlich zu Geräten, Locations/Racks und Kabeln gibt es sie jetzt an Standorten, WAN-Leitungen und Aufträgen (bei WAN-Leitungen genügt Sicht/Schreibrecht an einem der beiden Standorte). Felder können Pflichtfeld sein (lässt sich weder einzeln noch per Massenänderung leeren) und einen Standardwert tragen, der beim Bearbeiten vorgeschlagen wird. In der Verwaltung zeigt ein Klick auf die Zahl bei einem Tag alle Objekte damit, soweit sichtbar.
+
 ## 0.42.0 – 2026-12-22
 - Kontakte und Rollen: Ansprechpartner werden einmal im Verzeichnis gepflegt (Verwaltung → Kontakte) und mit frei wählbarer Rolle an Standort, Location/Rack und WAN-Leitung gehängt (Block „Kontakte“, auch direkt neu anlegbar). Lesen darf, wer das Objekt sehen darf; zuordnen, wer dort schreiben darf; Löschen im Verzeichnis nur global. Inaktive Kontakte lassen sich nicht neu zuordnen.
 
