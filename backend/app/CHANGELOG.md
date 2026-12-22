@@ -2,6 +2,9 @@
 
 Format: `## <Version> – <Datum>`, darunter je Änderung eine Zeile `- Titel: Beschreibung`. Neueste Version zuerst. Wird in der Verwaltung unter „Releases“ angezeigt.
 
+## 0.50.0 – 2026-12-22
+- Neue Seite „Ansprechpartner“ (Infrastruktur): Verantwortliche und Kontakte aller Standorte, Räume/Racks und WAN-Leitungen in einer Tabelle – Benutzer mit Standort-Rolle (Administrator, Planer) und die im Kontaktverzeichnis verknüpften Personen. Filter nach Freitext, Standort, Rolle, Objektart und Herkunft, Anruf- und Mail-Links, CSV-Export. Jeder sieht nur Einträge zu Standorten, die er lesen darf.
+
 ## 0.49.0 – 2026-12-22
 - Change-Log mit Vorher/Nachher: Änderungen an Geräten, Ports, Kabeln, Standorten, Locations und WAN-Leitungen, an Tags und eigenen Feldern sowie Massenänderungen werden je Feld mit altem und neuem Wert aufgezeichnet. Auf Geräte-, Standort-, Location- und WAN-Seite zeigt „Änderungsverlauf“ (aufklappbar) wer wann was geändert hat; im Audit-Log (Verwaltung) stehen die Werte unter dem Eintrag. Sichtbar für alle, die das Objekt lesen dürfen. Ältere Änderungen haben nur die bisherige Kurzzeile.
 

@@ -215,6 +215,7 @@ export const api = {
   deleteContact:    id => del(`/api/contacts/${id}`),
   contactObjects:   id => get(`/api/contacts/${id}/objects`),
   contactRoles:     () => get('/api/contacts/roles'),
+  contactOverview:  params => get('/api/contact-overview', params),
   contactLinks:     (type, id) => get(`/api/contact-links/${type}/${id}`),
   addContactLink:   (type, id, b) => post(`/api/contact-links/${type}/${id}`, b),
   removeContactLink: id => del(`/api/contact-links/${id}`),

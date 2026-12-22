@@ -1,6 +1,6 @@
 # Strippenwerk – Ideen und offene Punkte
 
-Stand: 2026-12-22 (Version 0.49.0). Ursprünglich ein Abgleich von [docs/konzept.md](docs/konzept.md) mit dem Code (22.11.2026); die Punkte sind seitdem großteils umgesetzt.
+Stand: 2026-12-22 (Version 0.50.0). Ursprünglich ein Abgleich von [docs/konzept.md](docs/konzept.md) mit dem Code (22.11.2026); die Punkte sind seitdem großteils umgesetzt.
 
 ## Offen
 
@@ -106,6 +106,7 @@ Stand: 2026-12-22 (Version 0.49.0). Ursprünglich ein Abgleich von [docs/konzept
 | Berichtsvorlagen (CSV/PDF, feste Spalten) und gespeicherte Filter für Aufträge und WAN | 0.44.0 |
 | Berichte per E-Mail: Zeitplan (täglich/wöchentlich/monatlich), Empfänger, „Jetzt mailen“ | 0.47.0 |
 | Gespeicherte Filter für Energie, OT, Gebäude- und Sicherheitstechnik | 0.48.0 |
+| Seite „Ansprechpartner“: Verantwortliche und Kontakte mit Filtern, CSV | 0.50.0 |
 | Change-Log mit Vorher/Nachher (Geräte, Ports, Kabel, Standorte, Locations, WAN, Tags/Felder, Massenänderung), Änderungsverlauf an den Objekten | 0.49.0 |
 | Tags und Felder in Suche, CSV-Export (Kabelliste, WAN) und NetBox-Import | 0.45.0 |
 | Bulk-Edit für Kabel, Typ/Modell für Geräte, Rückgängig-Protokoll | 0.46.0 |
