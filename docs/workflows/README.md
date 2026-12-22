@@ -13,6 +13,12 @@ Beschreibungen der wichtigsten Abläufe in Strippenwerk, jeweils mit Beispielen.
 | [Sicherung auf externe Ziele](sicherung-extern.md) | Sicherungen zusätzlich auf NAS (NFS/SMB), S3 oder WebDAV ablegen, optional verschlüsselt; Wiederherstellung von dort |
 | [Verbindungs-Historie](verbindungs-historie.md) | Frühere Verbindungen eines Ports oder Geräts in der Seitenleiste |
 | [Releases](releases.md) | Änderungen je Version in der Verwaltung, Changelog pflegen |
+| [Tags und eigene Felder](tags-und-felder.md) | Objekte nach eigenen Merkmalen ordnen, Pflichtfelder, Suche, Berichte, NetBox-Import |
+| [Kontakte und Ansprechpartner](kontakte-und-ansprechpartner.md) | Verzeichnis mit Rollen an Standort, Raum/Rack und WAN; Übersichtsseite mit Filtern |
+| [Gespeicherte Filter und Berichte](berichte-und-filter.md) | Filter speichern, Berichtsvorlagen als CSV/PDF, Versand per E-Mail nach Zeitplan |
+| [Massenänderung](massenaenderung.md) | Viele Geräte/Kabel mit Vorschau ändern, aus Liste, Import oder Soll/Ist; Rückgängig |
+| [Änderungsverlauf und Audit-Log](change-log.md) | Vorher/Nachher je Feld, Aktion-ID, Löschungen nachvollziehen |
+| [Module am Gerät](module.md) | SFP und Linecards mit Schacht und Seriennummer führen |
 
 Weitere Dokumente: [Konzept](../konzept.md), [Import aus Checkmk](../checkmk-import.md), [Anbindung an OpenPlan](../openplan.md).
 
