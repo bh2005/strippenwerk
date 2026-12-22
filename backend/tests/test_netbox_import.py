@@ -95,3 +95,40 @@ def test_errors(client, admin):
     assert r.status_code == 400 and "Geräte" in r.json()["detail"]
     r = client.post("/api/import/netbox", headers=admin, files=files(**{"d.csv": DEVICES}), data={"type_map": json.dumps({"a": "nope"})})
     assert r.status_code == 400
+
+
+# ── 0.45.0: Tags und eigene Felder aus dem NetBox-Export ───────────────────────
+
+def test_tags_and_custom_fields_imported(client, admin):
+    client.post("/api/custom-fields", headers=admin, json={"key": "kostenstelle", "label": "Kostenstelle", "applies_to": ["device", "cable"]})
+    client.post("/api/custom-fields", headers=admin, json={"key": "zahl", "label": "Zahl", "field_type": "number", "applies_to": ["device"]})
+    client.post("/api/tags", headers=admin, json={"name": "Brandschutz"})
+    devices = ("name,role,manufacturer,device_type,status,site,location,rack,position,face,serial,primary_ip4,description,tags,cf_kostenstelle,cf_zahl,cf_unbekannt\n"
+               "sw-core-01,Core Switch,Cisco,C9300-48P,active,Werk Nord,Serverraum,Rack A,10,front,SN1,10.0.0.10/24,Kern,\"Brandschutz,Neu\",4711,abc,x\n"
+               "pp-a-01,Patch Panel,Generic,PP24,active,Werk Nord,Serverraum,Rack A,20,front,,,,,,,\n"
+               "srv-01,Server,Dell,R740,planned,Werk Nord,Serverraum,Rack A,22,front,,,,,,,\n")
+    cables = CABLES.replace("length_unit\n", "length_unit,tags,cf_kostenstelle\n").replace("3,m\n", "3,m,Neu,99\n", 1)
+    fl = files(**{"devices.csv": devices, "racks.csv": RACKS, "device_types.csv": DTYPES, "interfaces.csv": IFACES, "front_ports.csv": FRONT,
+                  "rear_ports.csv": REAR, "cables.csv": cables})
+    dry = client.post("/api/import/netbox", headers=admin, files=fl, data={"dry_run": "true", "atomic": "false"}).json()
+    assert dry["extra"]["tags_new"] == 1 and client.get("/api/tags", headers=admin).json()[0]["count"] == 0       # Trockenlauf ändert nichts
+    r = client.post("/api/import/netbox", headers=admin, files=fl, data={"dry_run": "false", "atomic": "false"})
+    ex = r.json()["extra"]
+    assert ex["tags_new"] == 1 and ex["tags_set"] >= 3 and ex["fields_set"] == 2                                  # Tag „Neu“ neu; Feldwert „abc“ ist keine Zahl
+    assert any("cf_unbekannt".replace("cf_", "") in w and "gibt es nicht" in w for w in ex["warnings"])
+    assert any("Zahl" in w and "übersprungen" in w for w in ex["warnings"])
+    d = client.get("/api/devices", headers=admin, params={"q": "sw-core"}).json()["items"][0]
+    m = client.get(f"/api/meta/device/{d['id']}", headers=admin).json()
+    assert sorted(t["name"] for t in m["tags"]) == ["Brandschutz", "Neu"]
+    assert {f["key"]: f["value"] for f in m["fields"]} == {"kostenstelle": "4711", "zahl": None}
+    k1 = [c for c in client.get("/api/cables", headers=admin, params={"fixed": False}).json() if c["cable_label"] == "K-1"][0]
+    mc = client.get(f"/api/meta/cable/{k1['id']}", headers=admin).json()
+    assert [t["name"] for t in mc["tags"]] == ["Neu"] and mc["fields"][0]["value"] == "99"
+    # zweiter Lauf: keine neuen Tags, Zuordnungen bleiben (idempotent)
+    ex2 = client.post("/api/import/netbox", headers=admin, files=fl, data={"dry_run": "false", "atomic": "false"}).json()["extra"]
+    assert ex2["tags_new"] == 0 and ex2["tags_set"] == 0
+    # JSON aus der REST-API
+    js = [{"name": "api-sw", "device_type": {"model": "C9300-48P", "manufacturer": {"name": "Cisco"}}, "role": {"name": "Switch"}, "site": {"name": "Werk Nord"},
+           "status": {"value": "active"}, "tags": [{"name": "Api-Tag", "slug": "api-tag"}], "custom_fields": {"kostenstelle": "77", "leer": None}}]
+    j = client.post("/api/import/netbox", headers=admin, files=[("files", ("d.json", json.dumps(js).encode(), "application/json"))], data={"dry_run": "false", "atomic": "false"})
+    assert j.status_code == 200 and j.json()["extra"]["tags_set"] == 1 and j.json()["extra"]["fields_set"] == 1

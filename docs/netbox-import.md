@@ -33,4 +33,5 @@ alle Dateien können in einem Durchgang hochgeladen werden.
 - **Idempotent:** Geräte werden über den Namen zugeordnet; ein zweiter Lauf legt nichts doppelt an. Vorhandene Kabel werden nie überschrieben; ist ein Port schon anders
   belegt, wird das Kabel als Fehler gemeldet. Die Kabel erscheinen mit Verbindungs-Historie.
 - **Rechte:** wie jeder Import (Administrator oder API-Zugang mit Schreibrecht). Energie- und OT-Geräte setzen die jeweilige Freigabe voraus.
+- **Tags und eigene Felder (seit 0.45.0):** Bei Geräten und Kabeln werden die Spalte `tags` (kommagetrennt) und Spalten `cf_<name>` (in der JSON-API: `tags` und `custom_fields`) übernommen. Fehlende Tags legt der Import an; ein eigenes Feld wird nur befüllt, wenn es das Feld mit diesem technischen Namen bei Strippenwerk schon gibt (Verwaltung → Tags und Felder), sonst erscheint ein Hinweis. Vorhandene Tags bleiben, Feldwerte werden überschrieben; der Trockenlauf zeigt die Zahlen.
 - **Nicht übernommen:** IPAM, Virtualisierung, Mandanten, Module, Konsolen- und Stromports, Kabel mit mehreren Terminierungen je Seite.

@@ -2189,4 +2189,5 @@ export const en = {
   "Testlauf": "Test run",
   "Berichtsvorlage „{n}“ löschen?": "Delete report template “{n}”?",
   "Berichtsvorlagen: Listen als CSV oder PDF mit festen Spalten": "Report templates: lists as CSV or PDF with fixed columns",
+  "Tags: {n} neu angelegt, {s} zugewiesen · Feldwerte: {f}": "Tags: {n} newly created, {s} assigned · field values: {f}",
 }

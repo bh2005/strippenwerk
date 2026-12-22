@@ -683,14 +683,17 @@ def export_cables_csv(fixed: bool = True, site_id: Optional[int] = None, me: Pri
     def cell(x):
         x = "" if x is None else str(x)
         return "'" + x if x[:1] in ("=", "+", "-", "@") else x
+    from ..reports import meta_columns
+    cables = list_cables(fixed=fixed or None, site_id=site_id, me=me)
+    mh, mx = meta_columns("cable", [c["id"] for c in cables])                 # Tags und eigene Felder (seit 0.45.0)
     buf = io.StringIO()
     w = csv.writer(buf, delimiter=";")
-    w.writerow(["Standort A", "Standort B", "Kabel", "Bündel", "Typ", "Aufbau", "Fasern/Adern", "Länge (m)", "Farbe", "Von Gerät", "Von Port", "Nach Gerät", "Nach Port", "Installiert", "Messung", "Messprotokoll", "Vorläufig", "Notiz"])
-    for c in list_cables(fixed=fixed or None, site_id=site_id, me=me):
+    w.writerow(["Standort A", "Standort B", "Kabel", "Bündel", "Typ", "Aufbau", "Fasern/Adern", "Länge (m)", "Farbe", "Von Gerät", "Von Port", "Nach Gerät", "Nach Port", "Installiert", "Messung", "Messprotokoll", "Vorläufig", "Notiz"] + mh)
+    for c, extra in zip(cables, mx):
         m = {None: "", True: "ok", False: "nicht ok"}[c["measurement_ok"]]
         w.writerow([cell(x) for x in (c["site_a"], c["site_b"], c["cable_label"], c["bundle_name"] or "", c["cable_type"], c["spec"], c["fiber_count"], c["length_m"], c["color"],
                                       c["port_a"]["device_hostname"], c["port_a"]["name"], c["port_b"]["device_hostname"], c["port_b"]["name"],
-                                      c["installed_at"], m, c["measurement_ref"], "ja" if c["provisional"] else "", c["note"])])
+                                      c["installed_at"], m, c["measurement_ref"], "ja" if c["provisional"] else "", c["note"], *extra)])
     name = "kabelliste" + (f"-{site_id}" if site_id else "")
     return Response("﻿" + buf.getvalue(), media_type="text/csv; charset=utf-8", headers={"Content-Disposition": f'attachment; filename="{name}.csv"'})
 

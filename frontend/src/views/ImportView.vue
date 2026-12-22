@@ -139,6 +139,7 @@
       <div v-if="result.files" class="text-xs text-slate-500">{{ $t('Erkannte Dateien:') }} {{ result.files.map(f => `${f.file} (${nbKind[f.kind] || f.kind}, ${f.rows})`).join(' · ') }}</div>
       <div v-if="result.extra" class="space-y-2">
         <p class="text-sm text-slate-600 dark:text-slate-300">{{ $t('{r} Racks · {p} Einbaupositionen · {v} Patchfeld-Paare · Kabel: {c} neu, {u} gleich, {e} Fehler', { r: result.extra.racks, p: result.extra.positions, v: result.extra.peers, c: result.extra.cables.created, u: result.extra.cables.unchanged, e: result.extra.cables.errors }) }}</p>
+        <p v-if="result.extra.tags_set || result.extra.fields_set || result.extra.tags_new" class="text-sm text-slate-600 dark:text-slate-300">{{ $t('Tags: {n} neu angelegt, {s} zugewiesen · Feldwerte: {f}', { n: result.extra.tags_new, s: result.extra.tags_set, f: result.extra.fields_set }) }}</p>
         <ul v-if="result.extra.items.length" class="text-xs text-red-500 dark:text-red-400 list-disc pl-5 max-h-48 overflow-y-auto"><li v-for="(it, i) in result.extra.items" :key="i">{{ $t('Kabel') }} {{ it.cable }}: {{ it.message }}</li></ul>
         <ul v-if="result.extra.warnings.length" class="text-xs text-amber-600 dark:text-amber-400 list-disc pl-5 max-h-48 overflow-y-auto"><li v-for="(w, i) in result.extra.warnings" :key="i">{{ w }}</li></ul>
       </div>

@@ -1,6 +1,6 @@
 # Strippenwerk – Ideen und offene Punkte
 
-Stand: 2026-12-22 (Version 0.44.0). Ursprünglich ein Abgleich von [docs/konzept.md](docs/konzept.md) mit dem Code (22.11.2026); die Punkte sind seitdem großteils umgesetzt.
+Stand: 2026-12-22 (Version 0.45.0). Ursprünglich ein Abgleich von [docs/konzept.md](docs/konzept.md) mit dem Code (22.11.2026); die Punkte sind seitdem großteils umgesetzt.
 
 ## Offen
 
@@ -29,7 +29,7 @@ Stand: 2026-12-22 (Version 0.44.0). Ursprünglich ein Abgleich von [docs/konzept
 - **Gespeicherte Filter ausweiten, Export-Vorlagen** (aus dem NetBox-Vergleich)
   Gespeicherte Filter gibt es für Geräte, Kabel, Aufträge und WAN-Leitungen; Berichtsvorlagen (CSV/PDF mit festen Spalten, auch Tags und Felder) seit 0.44.0. Offen: dieselben Filter für Energie, OT, Gebäude- und Sicherheitstechnik und Standorte sowie **wiederkehrender Versand per E-Mail** (Zeitplan, Empfänger) und weitere Datenarten (Ports, Racks, Kontakte).
 - **Tags und Felder ausweiten**
-  Tags und eigene Felder gibt es seit 0.43.0 für Geräte, Locations/Racks, Kabel, Standorte, WAN-Leitungen und Aufträge, mit Pflichtfeld, Standardwert und der Ansicht „Objekte mit diesem Tag“. Offen: Ports, Tags und Felder in Suche, CSV-Export und NetBox-Import, Pflichtfelder für schon vorhandene Objekte nachträglich erzwingen.
+  Tags und eigene Felder gibt es an Geräten, Locations/Racks, Kabeln, Standorten, WAN-Leitungen und Aufträgen (0.43.0), mit Pflichtfeld, Standardwert, „Objekte mit diesem Tag“, Suche, CSV-Export von Kabelliste/WAN und NetBox-Import (0.45.0). Offen: Ports als Objektart, Tags/Felder in weiteren Exporten, Pflichtfelder für schon vorhandene Objekte nachträglich erzwingen.
 - **Weitere NetBox-Kandidaten** (siehe [docs/netbox-vergleich.md](docs/netbox-vergleich.md))
   Kontakte an weiteren Objekten (Gerät, Kabel, Telefonie) und Kontakt-Import, Schacht-Definitionen am Gerätemodell (Module gibt es seit 0.41.0, Stacks über Cluster), halbe HE, Change-Log mit Vorher/Nachher.
 - **Bulk-Edit ausweiten**
@@ -104,3 +104,4 @@ Stand: 2026-12-22 (Version 0.44.0). Ursprünglich ein Abgleich von [docs/konzept
 | Kontakte und Rollen an Standort, Location/Rack und WAN-Leitung (Verzeichnis, Rechte je Standort) | 0.42.0 |
 | Tags und Felder auch an Standorten, WAN-Leitungen, Aufträgen; Pflichtfeld, Standardwert, Objekte je Tag | 0.43.0 |
 | Berichtsvorlagen (CSV/PDF, feste Spalten) und gespeicherte Filter für Aufträge und WAN | 0.44.0 |
+| Tags und Felder in Suche, CSV-Export (Kabelliste, WAN) und NetBox-Import | 0.45.0 |
