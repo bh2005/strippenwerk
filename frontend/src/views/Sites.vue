@@ -72,6 +72,7 @@
       <div><label :class="lbl">{{ $t('Name') }}</label><input v-model="siteForm.name" :class="inp" /></div>
       <div><label :class="lbl">{{ $t('Adresse') }}</label><input v-model="siteForm.address" :class="inp" /></div>
       <div><label :class="lbl">{{ $t('Notiz') }}</label><input v-model="siteForm.note" :class="inp" /></div>
+      <ContactsPanel v-if="siteForm.id" object-type="site" :object-id="siteForm.id" />
       <template #footer>
         <button @click="siteForm = null" :class="btnGhost">{{ $t('Abbrechen') }}</button>
         <button @click="saveSite" :class="btnPrimary" :disabled="!siteForm.code || !siteForm.name">{{ $t('Speichern') }}</button>
@@ -106,6 +107,7 @@
       <div v-if="CONTAINER_KINDS.includes(locForm.kind)"><label :class="lbl">{{ $t('Höheneinheiten (HE)') }}{{ locForm.kind === 'cabinet' ? ' – ' + $t('optional') : '' }}</label><input v-model.number="locForm.rack_units" type="number" min="1" max="100" :class="inp" :placeholder="locForm.kind === 'cabinet' ? $t('leer = keine HE-Teilung (Hutschiene/Montageplatte)') : ''" /></div>
       <div v-if="['machine', 'vehicle', 'cabinet', 'wallrack', 'rack'].includes(locForm.kind)"><label :class="lbl">{{ locForm.kind === 'vehicle' ? $t('Kennzeichen / Fahrzeugnummer') : locForm.kind === 'machine' ? $t('Anlagen-/Maschinennummer') : $t('Bezeichnung / Nummer') }}</label><input v-model="locForm.ident" :class="inp" /></div>
       <div><label :class="lbl">{{ $t('Notiz') }}</label><input v-model="locForm.note" :class="inp" /></div>
+      <ContactsPanel v-if="locForm.id" object-type="location" :object-id="locForm.id" />
       <MetaPanel v-if="locForm.id" object-type="location" :object-id="locForm.id" />
       <JournalPanel v-if="locForm.id" object-type="location" :object-id="locForm.id" />
       <template #footer>
@@ -124,6 +126,7 @@ import ModalDialog from '../components/ModalDialog.vue'
 import SiteWizard from '../components/SiteWizard.vue'
 import JournalPanel from '../components/JournalPanel.vue'
 import MetaPanel from '../components/MetaPanel.vue'
+import ContactsPanel from '../components/ContactsPanel.vue'
 import { api, errText, canWriteMaster } from '../api.js'
 import { inp, lbl, card, btnPrimary, btnGhost, btnDanger, btnLink, LOCATION_KINDS, CONTAINER_KINDS, MOVABLE_KINDS, kindLabel } from '../ui.js'
 
