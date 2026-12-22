@@ -1,11 +1,11 @@
 # Strippenwerk – Ideen und offene Punkte
 
-Stand: 2026-12-22 (Version 0.52.0). Ursprünglich ein Abgleich von [docs/konzept.md](docs/konzept.md) mit dem Code (22.11.2026); die Punkte sind seitdem großteils umgesetzt.
+Stand: 2026-12-22 (Version 0.53.0). Ursprünglich ein Abgleich von [docs/konzept.md](docs/konzept.md) mit dem Code (22.11.2026); die Punkte sind seitdem großteils umgesetzt.
 
 ## Offen
 
 - **Telefonie, weitere Schritte**
-  PoE-Budget je Switch (Summe der Verbraucher gegen das Netzteil), kritische Sonderanschlüsse (Aufzugnotruf, BMA, EMA, Fax) mit Warnung beim Trennen, SBC-Zonen und TLS-Zertifikatsablauf, Import der Nebenstellen aus der HiPath.
+  kritische Sonderanschlüsse (Aufzugnotruf, BMA, EMA, Fax) mit Warnung beim Trennen, SBC-Zonen und TLS-Zertifikatsablauf, Import der Nebenstellen aus der HiPath.
 - **VLAN-Soll/Ist für Trunks, Voice-VLANs und andere Hersteller**
   Checkmk liefert VLANs nur für Cisco und nur Access-VLANs (Plugin `inv_cisco_vlans`). Für Trunks/Voice bräuchte es eigene Daten
   (z. B. CISCO-VTP-MIB oder ein eigenes Inventar-Plugin).
@@ -106,6 +106,7 @@ Stand: 2026-12-22 (Version 0.52.0). Ursprünglich ein Abgleich von [docs/konzept
 | Berichtsvorlagen (CSV/PDF, feste Spalten) und gespeicherte Filter für Aufträge und WAN | 0.44.0 |
 | Berichte per E-Mail: Zeitplan (täglich/wöchentlich/monatlich), Empfänger, „Jetzt mailen“ | 0.47.0 |
 | Gespeicherte Filter für Energie, OT, Gebäude- und Sicherheitstechnik | 0.48.0 |
+| PoE-Budget je Switch mit aktuellem Verbrauch aus Checkmk | 0.53.0 |
 | Massenänderung aus Import-Ergebnis und Soll/Ist-Abgleich | 0.52.0 |
 | Request-ID je Aktion, Change-Log für Löschungen und Patchaufträge | 0.51.0 |
 | Seite „Ansprechpartner“: Verantwortliche und Kontakte mit Filtern, CSV | 0.50.0 |

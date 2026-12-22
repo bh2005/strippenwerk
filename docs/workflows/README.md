@@ -19,6 +19,7 @@ Beschreibungen der wichtigsten Abläufe in Strippenwerk, jeweils mit Beispielen.
 | [Massenänderung](massenaenderung.md) | Viele Geräte/Kabel mit Vorschau ändern, aus Liste, Import oder Soll/Ist; Rückgängig |
 | [Änderungsverlauf und Audit-Log](change-log.md) | Vorher/Nachher je Feld, Aktion-ID, Löschungen nachvollziehen |
 | [Module am Gerät](module.md) | SFP und Linecards mit Schacht und Seriennummer führen |
+| [PoE-Budget je Switch](poe-budget.md) | Verbraucher gegen das Netzteil rechnen, aktueller Verbrauch aus Checkmk, Überblick auf der Kapazitätsseite |
 
 Weitere Dokumente: [Konzept](../konzept.md), [Import aus Checkmk](../checkmk-import.md), [Anbindung an OpenPlan](../openplan.md).
 

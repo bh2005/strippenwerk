@@ -51,6 +51,12 @@
             <div><label :class="lbl">{{ $t('Nennleistung (kVA)') }}</label><input v-model.number="form.rated_kva" type="number" min="0" step="any" :class="inp" :disabled="!canWrite" /></div>
             <div><label :class="lbl">{{ $t('Geplante Last (kVA)') }}</label><input v-model.number="form.load_kva" type="number" min="0" step="any" :class="inp" :disabled="!canWrite" /></div>
           </div>
+          <div v-if="['switch', 'ot_switch', 'router'].includes(form.type)" class="grid grid-cols-2 gap-2">
+            <div><label :class="lbl">{{ $t('PoE-Budget (W)') }}</label><input v-model.number="form.poe_budget_w" type="number" min="0" step="any" :class="inp" :disabled="!canWrite" :placeholder="$t('leer = aus Checkmk')" /></div>
+          </div>
+          <div v-if="POE_CONSUMERS.includes(form.type)" class="grid grid-cols-2 gap-2">
+            <div><label :class="lbl">{{ $t('PoE-Aufnahme (W)') }}</label><input v-model.number="form.poe_draw_w" type="number" min="0" step="any" :class="inp" :disabled="!canWrite" /></div>
+          </div>
           <div class="md:col-span-3"><label :class="lbl">{{ $t('Notiz') }}</label><input v-model="form.note" :class="inp" :disabled="!canWrite" /></div>
         </div>
         <div v-if="canWrite" class="mt-3 text-right"><button :class="btnPrimary" @click="save">{{ $t('Speichern') }}</button></div>
@@ -182,6 +188,7 @@
     </template>
 
     <ModulesPanel v-if="d?.id && d.id > 0" :device-id="d.id" :can-write="canWrite" @changed="load" />
+    <PoePanel v-if="d?.id && canSee('lan') && ['switch', 'ot_switch', 'router'].includes(d.type)" :device-id="d.id" :reload="poeReload" />
     <MetaPanel v-if="d?.id" object-type="device" :object-id="d.id" />
     <JournalPanel v-if="d?.id" object-type="device" :object-id="d.id" />
     <ChangeLogPanel v-if="d?.id" object-type="device" :object-id="d.id" />
@@ -296,6 +303,7 @@
 import JournalPanel from '../components/JournalPanel.vue'
 import MetaPanel from '../components/MetaPanel.vue'
 import ChangeLogPanel from '../components/ChangeLogPanel.vue'
+import PoePanel from '../components/PoePanel.vue'
 import ModulesPanel from '../components/ModulesPanel.vue'
 import { t } from '../i18n.js'
 import { computed, ref, reactive, onMounted, watch } from 'vue'
@@ -323,6 +331,7 @@ const powerWarn = computed(() => (power.value && ['over', 'warn'].includes(power
 const lockedArea = computed(() => lockedAreaOf(d.value?.type))
 const canWrite = computed(() => canWriteMaster() && !lockedArea.value)
 const form = reactive({})
+const poeReload = ref(0)             // zählt hoch, damit das PoE-Panel nach Speichern/Verkabeln neu rechnet
 const error = ref(''), msg = ref(''), msgErr = ref(false), formError = ref('')
 const portForm = ref(null), bulk = ref(null), peer = ref(null), strecke = ref(null), autoRoute = ref(null)
 const cableWiz = ref(null)
@@ -418,7 +427,8 @@ async function completeCable(p) {
 function startCable(p) { cableWiz.value = { deviceId: d.value.id, portId: p ? p.id : null } }
 async function cableDone(r) { cableWiz.value = null; msgErr.value = false; msg.value = r.workorder ? t('Kabel als Position in {n} angelegt.', { n: r.workorder.number }) : t('Kabel angelegt.'); await load() }
 
-const FIELDS = ['hostname', 'type', 'vendor', 'model', 'serial', 'mgmt_ip', 'location_id', 'rack_position', 'height_u', 'status', 'note', 'mount_side', 'orientation', 'side_slot', 'rated_kva', 'load_kva']
+const POE_CONSUMERS = ['ap', 'phone', 'camera', 'dect_base', 'card_reader', 'access_control', 'building_sensor', 'media_converter', 'endpoint', 'fire_detector', 'alarm_panel', 'bms', 'lighting', 'other']   // Geräte, die typischerweise per PoE versorgt werden
+const FIELDS = ['hostname', 'type', 'vendor', 'model', 'serial', 'mgmt_ip', 'location_id', 'rack_position', 'height_u', 'status', 'note', 'mount_side', 'orientation', 'side_slot', 'rated_kva', 'load_kva', 'poe_budget_w', 'poe_draw_w']
 
 const TRUNK_TYPES = ['pbx', 'sbc', 'voice_gateway', 'gateway', 'router', 'firewall']       // Geräte, an denen SIP-Trunks hängen können
 const trunks = ref([]), numbers = ref([]), phone = ref(null)
@@ -441,8 +451,9 @@ async function load() {
 async function save() {
   msg.value = ''
   try {
-    const body = { ...form, rack_position: form.rack_position || null, height_u: form.height_u || 1, rated_kva: form.rated_kva === '' ? null : form.rated_kva, load_kva: form.load_kva === '' ? null : form.load_kva }
+    const body = { ...form, rack_position: form.rack_position || null, height_u: form.height_u || 1, rated_kva: form.rated_kva === '' ? null : form.rated_kva, load_kva: form.load_kva === '' ? null : form.load_kva, poe_budget_w: form.poe_budget_w === '' ? null : form.poe_budget_w, poe_draw_w: form.poe_draw_w === '' ? null : form.poe_draw_w }
     await api.updateDevice(d.value.id, body)
+    poeReload.value++
     msgErr.value = false; msg.value = 'Gespeichert'
     await load()
   } catch (e) { msgErr.value = true; msg.value = errText(e) }
