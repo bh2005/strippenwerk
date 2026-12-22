@@ -2,6 +2,9 @@
 
 Format: `## <Version> – <Datum>`, darunter je Änderung eine Zeile `- Titel: Beschreibung`. Neueste Version zuerst. Wird in der Verwaltung unter „Releases“ angezeigt.
 
+## 0.40.0 – 2026-12-22
+- Massenänderung mit Vorschau: In der Geräteliste lassen sich Geräte ankreuzen (auch alle Treffer des Filters, bis 500) und gesammelt ändern: Status, Hersteller, Location, Notiz (ersetzen oder anhängen), Tags hinzufügen oder entfernen und eigene Felder. Die Vorschau zeigt je Gerät alt → neu und Fehler. Ausgeführt wird nur, wenn alle Geräte fehlerfrei sind (alles oder nichts); fehlerhafte Geräte lassen sich ausschließen. Berechtigung, Rack-Regeln und die Schreibsperren der Sonderbereiche gelten wie bei der Einzeländerung; Geräte mit HE-Position lassen sich nicht gesammelt verschieben. API `POST /api/bulk/devices/preview` und `/apply`, je Gerät ein Audit-Eintrag.
+
 ## 0.39.0 – 2026-12-22
 - Gespeicherte Filter: In der Geräte- und der Kabelliste lässt sich der aktuelle Filter unter einem Namen speichern und später wieder auswählen. Filter sind persönlich; Administratoren können sie für alle Benutzer freigeben (★). Gleicher Name überschreibt den vorhandenen Filter. API `/api/saved-filters` (Migration 0056).
 - Filter nach Tag: Geräte- und Kabelliste lassen sich nach einem Tag filtern (`tag` an `/api/devices` und `/api/cables`); der Tag-Filter ist Teil der gespeicherten Filter.
