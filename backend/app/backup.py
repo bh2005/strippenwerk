@@ -13,6 +13,7 @@ import re
 import sqlite3
 import tempfile
 import threading
+import shutil
 import time
 import zipfile
 from pathlib import Path
@@ -87,8 +88,10 @@ def create(kind: str = "manual", by: str = "", now: Optional[float] = None) -> d
             c.execute("VACUUM INTO ?", (snap,))
             migrations = [r["name"] for r in c.execute("SELECT name FROM schema_migrations ORDER BY name")]
         from .main import app                                                # spät importieren (Zirkelbezug)
+        from . import attachments
+        stored = sorted(p for p in attachments.files_dir().iterdir() if p.is_file() and _file_ok(p.name))
         manifest = {"app": "strippenwerk", "version": app.version, "created_at": time.time(), "created_by": by, "kind": kind,
-                    "migrations": migrations}
+                    "migrations": migrations, "files": sum(1 for p in stored if not p.name.endswith(".thumb.jpg"))}
         partial = target.with_suffix(".part")
         with zipfile.ZipFile(partial, "w", zipfile.ZIP_DEFLATED) as z:
             z.writestr("manifest.json", json.dumps(manifest, indent=2, ensure_ascii=False))
@@ -97,6 +100,8 @@ def create(kind: str = "manual", by: str = "", now: Optional[float] = None) -> d
                 for f in sorted(tls_dir().iterdir()):
                     if f.is_file():
                         z.write(f, f"tls/{f.name}")
+            for f in stored:                                             # Dateiablage (Bilder sind schon komprimiert)
+                z.write(f, f"files/{f.name}", compress_type=zipfile.ZIP_STORED)
         os.chmod(partial, 0o600)
         os.replace(partial, target)
     return describe(target)
@@ -105,12 +110,12 @@ def create(kind: str = "manual", by: str = "", now: Optional[float] = None) -> d
 def describe(p: Path) -> dict:
     kind = NAME_RE.match(p.name).group(1)
     info = {"name": p.name, "kind": kind, "kind_label": KINDS[kind], "size": p.stat().st_size, "created_at": p.stat().st_mtime,
-            "created_by": "", "version": "", "tls": False}
+            "created_by": "", "version": "", "tls": False, "files": 0}
     try:
         with zipfile.ZipFile(p) as z:
             m = json.loads(z.read("manifest.json"))
             info.update(created_at=m.get("created_at", info["created_at"]), created_by=m.get("created_by", ""),
-                        version=m.get("version", ""), tls=any(n.startswith("tls/") for n in z.namelist()))
+                        version=m.get("version", ""), tls=any(n.startswith("tls/") for n in z.namelist()), files=m.get("files", 0))
     except (zipfile.BadZipFile, KeyError, ValueError):
         info["damaged"] = True
     return info
@@ -170,10 +175,21 @@ def _check_db(path: str) -> dict:
         raise HTTPException(400, "Die Datei ist keine gültige SQLite-Datenbank")
 
 
+def _file_ok(name: str) -> bool:
+    """Dateiname der Dateiablage (zufälliger Name, optional mit Vorschau-Endung) – nichts anderes wird gesichert oder entpackt."""
+    from .attachments import NAME_RE
+    base = name[:-len(".thumb.jpg")] if name.endswith(".thumb.jpg") else name
+    return bool(NAME_RE.match(base))
+
+
 def restore_file(src: Path, by: str = "") -> dict:
-    """Stellt aus einer Sicherung (ZIP, oder nackte SQLite-Datei) wieder her. Vorher wird der aktuelle Stand gesichert."""
+    """Stellt aus einer Sicherung (ZIP, oder nackte SQLite-Datei) wieder her. Vorher wird der aktuelle Stand gesichert.
+    Enthält die Sicherung die Dateiablage (Manifest mit ``files``), ersetzt sie die vorhandenen Dateien; ältere Sicherungen lassen
+    die Dateien stehen, der Hintergrundlauf räumt nicht mehr verknüpfte auf."""
+    from . import attachments
     with tempfile.TemporaryDirectory(dir=backup_dir()) as tmp:
         new_db, tls_files = os.path.join(tmp, "opp.db"), {}
+        new_files, restored_files = None, None
         if zipfile.is_zipfile(src):
             with zipfile.ZipFile(src) as z:
                 try:
@@ -188,6 +204,23 @@ def restore_file(src: Path, by: str = "") -> dict:
                     base = n[4:] if n.startswith("tls/") else ""
                     if base and "/" not in base and "\\" not in base and base not in (".", ".."):
                         tls_files[base] = z.read(n)
+                try:
+                    has_files = "files" in json.loads(z.read("manifest.json"))
+                except (KeyError, ValueError):
+                    has_files = False
+                if has_files:
+                    new_files = Path(tmp) / "files"
+                    new_files.mkdir()
+                    total = 0
+                    for info in z.infolist():
+                        base = info.filename[6:] if info.filename.startswith("files/") else ""
+                        if not (base and _file_ok(base)):
+                            continue
+                        total += info.file_size
+                        if total > MAX_DB_BYTES * 10:
+                            raise HTTPException(400, "Die Dateiablage in der Sicherung ist zu groß")
+                        with z.open(info) as fin, open(new_files / base, "wb") as fout:
+                            shutil.copyfileobj(fin, fout, length=1024 * 1024)
         else:
             with open(src, "rb") as fin, open(new_db, "wb") as fout:
                 fout.write(fin.read())
@@ -207,10 +240,20 @@ def restore_file(src: Path, by: str = "") -> dict:
                     p = tls_dir() / name
                     p.write_bytes(data)
                     os.chmod(p, 0o600)
+            if new_files is not None:
+                old = attachments.files_dir()
+                for f in old.iterdir():
+                    if f.is_file() and _file_ok(f.name):
+                        f.unlink()
+                restored_files = 0
+                for f in new_files.iterdir():
+                    shutil.move(str(f), old / f.name)
+                    os.chmod(old / f.name, 0o600)
+                    restored_files += not f.name.endswith(".thumb.jpg")
             applied = db.migrate()                                       # ältere Sicherung auf den aktuellen Stand bringen
     from . import auth
     auth._sessions.clear()                                               # Benutzer können sich geändert haben: alle neu anmelden
-    return {**stats, "migrated": applied, "tls": bool(tls_files), "safety_backup": safety["name"]}
+    return {**stats, "migrated": applied, "tls": bool(tls_files), "files": restored_files, "safety_backup": safety["name"]}
 
 
 # ── Automatik ─────────────────────────────────────────────────────────────────

@@ -22,7 +22,7 @@
             <td :class="td">{{ $t(b.kind_label) }}<span v-if="b.damaged" class="ml-1 text-red-500 dark:text-red-400">{{ $t('(beschädigt)') }}</span></td>
             <td :class="td" class="text-slate-500">{{ b.created_by ? $t(b.created_by) : '–' }}</td>
             <td :class="td" class="whitespace-nowrap">{{ size(b.size) }}</td>
-            <td :class="td" class="text-slate-500">{{ b.version || '–' }}</td>
+            <td :class="td" class="text-slate-500">{{ b.version || '–' }}<div v-if="b.files" class="text-[11px] text-slate-400">{{ $t('{n} Dateien', { n: b.files }) }}</div></td>
             <td :class="td" class="text-right whitespace-nowrap">
               <button v-if="hasTargets && !b.damaged && b.kind !== 'before-restore'" :class="btnLink" :disabled="!!busy" :title="$t('Auf die aktiven externen Ziele übertragen')" @click="push(b)">{{ $t('Extern ablegen') }}</button>
               <button :class="btnLink" class="ml-3" @click="download(b)">{{ $t('Herunterladen') }}</button>

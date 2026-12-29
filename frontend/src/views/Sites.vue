@@ -74,6 +74,7 @@
       <div><label :class="lbl">{{ $t('Notiz') }}</label><input v-model="siteForm.note" :class="inp" /></div>
       <ContactsPanel v-if="siteForm.id" object-type="site" :object-id="siteForm.id" />
       <MetaPanel v-if="siteForm.id" object-type="site" :object-id="siteForm.id" />
+      <AttachmentsPanel v-if="siteForm.id" object-type="site" :object-id="siteForm.id" />
       <ChangeLogPanel v-if="siteForm.id" object-type="site" :object-id="siteForm.id" />
       <template #footer>
         <button @click="siteForm = null" :class="btnGhost">{{ $t('Abbrechen') }}</button>
@@ -112,6 +113,7 @@
       <ContactsPanel v-if="locForm.id" object-type="location" :object-id="locForm.id" />
       <MetaPanel v-if="locForm.id" object-type="location" :object-id="locForm.id" />
       <JournalPanel v-if="locForm.id" object-type="location" :object-id="locForm.id" />
+      <AttachmentsPanel v-if="locForm.id" object-type="location" :object-id="locForm.id" />
       <ChangeLogPanel v-if="locForm.id" object-type="location" :object-id="locForm.id" />
       <template #footer>
         <button @click="locForm = null" :class="btnGhost">{{ $t('Abbrechen') }}</button>
@@ -128,6 +130,7 @@ import { useRoute } from 'vue-router'
 import ModalDialog from '../components/ModalDialog.vue'
 import SiteWizard from '../components/SiteWizard.vue'
 import JournalPanel from '../components/JournalPanel.vue'
+import AttachmentsPanel from '../components/AttachmentsPanel.vue'
 import MetaPanel from '../components/MetaPanel.vue'
 import ChangeLogPanel from '../components/ChangeLogPanel.vue'
 import ContactsPanel from '../components/ContactsPanel.vue'

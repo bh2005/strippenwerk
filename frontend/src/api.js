@@ -207,6 +207,17 @@ export const api = {
   deleteInspectionPlan: id => del(`/api/inspections/${id}`),
   addInspectionRecord: (id, b) => post(`/api/inspections/${id}/records`, b),
   deleteInspectionRecord: id => del(`/api/inspections/records/${id}`),
+  attachments:      (object_type, object_id) => get('/api/attachments', { object_type, object_id }),
+  uploadAttachments: (object_type, object_id, files, caption = '') => {
+    const fd = new FormData()
+    fd.append('object_type', object_type); fd.append('object_id', String(object_id)); fd.append('caption', caption)
+    for (const f of files) fd.append('files', f, f.name)
+    return post('/api/attachments', fd)
+  },
+  attachmentBlob:   (id, thumb = false, download = false) => http.get(`/api/attachments/${id}/${thumb ? 'thumb' : 'file'}`,
+                      { responseType: 'blob', params: download ? { download: true } : {} }).then(r => r.data),
+  setAttachmentCaption: (id, caption) => put(`/api/attachments/${id}`, { caption }),
+  deleteAttachment: id => del(`/api/attachments/${id}`),
   contracts:        params => get('/api/contracts', params),
   contract:         id => get(`/api/contracts/${id}`),
   contractsFor:     (object_type, object_id) => get('/api/contracts/for', { object_type, object_id }),

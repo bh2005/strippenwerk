@@ -321,6 +321,11 @@ def start_background(interval: float = 3600.0) -> None:
             except Exception:
                 log.exception("Aufräumbericht")
             try:
+                from . import attachments
+                attachments.sweep()                                       # Dateien gelöschter Objekte
+            except Exception:
+                log.exception("Dateiablage aufräumen")
+            try:
                 from . import inspections
                 inspections.weekly_mail()
             except Exception:

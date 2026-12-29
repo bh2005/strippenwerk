@@ -64,6 +64,8 @@ je Empfänger nur die eigenen Standorte; standortübergreifende Verträge nur be
 Geräte eines Sonderbereichs (Energie, OT, Gebäude-, Sicherheitstechnik, LAN) lassen sich nur mit der Freigabe für den Bereich zuordnen oder herausnehmen.
 Alle Änderungen stehen im Audit-Log.
 
+Das Vertrags-PDF und weitere Unterlagen lassen sich in der aufgeklappten Zeile unter **Bilder und Dokumente** direkt am Vertrag ablegen ([Dateiablage](dateiablage.md)).
+
 ## Später
 
-Das Vertrags-PDF direkt am Vertrag ablegen (mit der geplanten Dateiablage) und Türen, Meldergruppen als abgedeckte Objekte.
+Türen und Meldergruppen als abgedeckte Objekte.

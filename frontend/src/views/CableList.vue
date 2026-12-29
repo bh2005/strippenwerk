@@ -72,6 +72,7 @@
       <p v-if="journalFor" class="text-xs text-slate-500">{{ journalFor.port_a.device_hostname }}:{{ journalFor.port_a.name }} ↔ {{ journalFor.port_b.device_hostname }}:{{ journalFor.port_b.name }}</p>
       <MetaPanel v-if="journalFor" object-type="cable" :object-id="journalFor.id" />
       <JournalPanel v-if="journalFor" object-type="cable" :object-id="journalFor.id" />
+      <AttachmentsPanel v-if="journalFor" object-type="cable" :object-id="journalFor.id" />
     </SidePanel>
   </div>
 </template>
@@ -85,6 +86,7 @@ import BulkEditDialog from '../components/BulkEditDialog.vue'
 import BulkRuns from '../components/BulkRuns.vue'
 import SidePanel from '../components/SidePanel.vue'
 import JournalPanel from '../components/JournalPanel.vue'
+import AttachmentsPanel from '../components/AttachmentsPanel.vue'
 import MetaPanel from '../components/MetaPanel.vue'
 import SavedFilters from '../components/SavedFilters.vue'
 

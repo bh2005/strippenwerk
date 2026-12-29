@@ -105,6 +105,7 @@
                     <button :class="btnGhost" :disabled="!devPick" @click="link">{{ $t('Zuordnen') }}</button>
                   </div>
                 </div>
+                <AttachmentsPanel object-type="contract" :object-id="detail.id" />
                 <div v-if="detail.plans.length">
                   <div :class="lbl">{{ $t('Prüfpläne unter diesem Vertrag') }}</div>
                   <ul class="text-xs space-y-0.5"><li v-for="p in detail.plans" :key="p.id"><router-link :to="`/devices/${p.object_id}`" class="hover:underline">{{ p.hostname }}</router-link>: {{ p.title }}</li></ul>
@@ -131,6 +132,7 @@
 <script setup>
 import { onMounted, ref, watch } from 'vue'
 import { api, errText } from '../api.js'
+import AttachmentsPanel from '../components/AttachmentsPanel.vue'
 import { t, locale } from '../i18n.js'
 import { inp, lbl, card, th, td, btnPrimary, btnGhost, btnLink, btnDanger, typeLabel, contractStatusLabel, contractStatusClass } from '../ui.js'
 

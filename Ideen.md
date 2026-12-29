@@ -1,11 +1,9 @@
 # Strippenwerk – Ideen und offene Punkte
 
-Stand: 2026-12-29 (Version 0.57.0). Ursprünglich ein Abgleich von [docs/konzept.md](docs/konzept.md) mit dem Code (22.11.2026); die Punkte sind seitdem großteils umgesetzt.
+Stand: 2026-12-29 (Version 0.58.0). Ursprünglich ein Abgleich von [docs/konzept.md](docs/konzept.md) mit dem Code (22.11.2026); die Punkte sind seitdem großteils umgesetzt.
 
 ## Offen
 
-- **Dateiablage an Objekten**
-  Anhänge an Geräten, Räumen/Racks, Standorten, Kabeln und Wartungsverträgen: Bilder mit Vorschau (Montageort eines Access Points, Rackfront, Typenschild; Foto direkt aus der mobilen Ansicht) und Dokumente (Vertrags-PDF, Prüfprotokoll, Datenblatt). Ablage im Datenvolume, in der Sicherung enthalten, Größe und Dateitypen begrenzt, Rechte wie am Objekt.
 - **Wartung und Prüfung, weitere Schritte** (Prüffristen seit 0.56.0, Wartungsverträge seit 0.57.0)
   - *Mängelverfolgung:* Mängel aus einer Prüfung als eigene Punkte mit Frist, Verantwortlichem und „behoben am“; „Mängel offen“ endet erst, wenn alle behoben sind.
   - *Wartung als Downtime in Checkmk:* für einen geplanten Termin per Klick eine Downtime der betroffenen Hosts setzen (Checkmk-REST-Anbindung vorhanden).
@@ -124,6 +122,7 @@ Stand: 2026-12-29 (Version 0.57.0). Ursprünglich ein Abgleich von [docs/konzept
 | Geräteliste: Spalte „Checkmk“ (Up/Down/nicht erreichbar) und CSV-Export aller gefilterten Treffer, auch mit Checkmk-Status | PR #28 (nach 0.55.0) |
 | Wartungs- und Prüffristen: Prüfpläne an Geräten, Prüfprotokolle mit Mängeln, Seite „Prüffristen“, Wochenmail an die Standort-Administratoren | 0.56.0 |
 | Wartungsverträge: Laufzeit, Kündigungstermin über Verlängerungen, abgedeckte Geräte, Prüfpläne unter Vertrag, Geräte ohne gültigen Vertrag | 0.57.0 |
+| Dateiablage: Bilder und Dokumente an Geräten, Standorten, Räumen, Kabeln und Verträgen; Kamera am Handy, Bilder ohne Metadaten, in der Sicherung | 0.58.0 |
 | Massenänderung aus Import-Ergebnis und Soll/Ist-Abgleich | 0.52.0 |
 | Request-ID je Aktion, Change-Log für Löschungen und Patchaufträge | 0.51.0 |
 | Seite „Ansprechpartner“: Verantwortliche und Kontakte mit Filtern, CSV | 0.50.0 |
