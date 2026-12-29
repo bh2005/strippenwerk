@@ -1,11 +1,19 @@
 # Strippenwerk – Ideen und offene Punkte
 
-Stand: 2026-12-22 (Version 0.55.0). Ursprünglich ein Abgleich von [docs/konzept.md](docs/konzept.md) mit dem Code (22.11.2026); die Punkte sind seitdem großteils umgesetzt.
+Stand: 2026-12-29 (Version 0.57.0). Ursprünglich ein Abgleich von [docs/konzept.md](docs/konzept.md) mit dem Code (22.11.2026); die Punkte sind seitdem großteils umgesetzt.
 
 ## Offen
 
 - **Dateiablage an Objekten**
   Anhänge an Geräten, Räumen/Racks, Standorten, Kabeln und Wartungsverträgen: Bilder mit Vorschau (Montageort eines Access Points, Rackfront, Typenschild; Foto direkt aus der mobilen Ansicht) und Dokumente (Vertrags-PDF, Prüfprotokoll, Datenblatt). Ablage im Datenvolume, in der Sicherung enthalten, Größe und Dateitypen begrenzt, Rechte wie am Objekt.
+- **Wartung und Prüfung, weitere Schritte** (Prüffristen seit 0.56.0, Wartungsverträge seit 0.57.0)
+  - *Mängelverfolgung:* Mängel aus einer Prüfung als eigene Punkte mit Frist, Verantwortlichem und „behoben am“; „Mängel offen“ endet erst, wenn alle behoben sind.
+  - *Wartung als Downtime in Checkmk:* für einen geplanten Termin per Klick eine Downtime der betroffenen Hosts setzen (Checkmk-REST-Anbindung vorhanden).
+  - *Lebenszyklus je Gerät:* Garantieende, End-of-Sale, End-of-Support; Support-Verträge (Switches, Firewalls, Lizenzen) als Vertragsart, Erinnerung wie bei den Verträgen.
+  - *Fälligkeiten als Kalender:* abonnierbarer iCal-Feed je Benutzer mit Prüfterminen und Kündigungsfristen (Outlook, Thunderbird).
+  - *Prüfpläne für viele Geräte:* über die Massenänderung, z. B. DGUV V3 für alle Geräte eines Raums oder alle Rauchmelder.
+  - *Checklisten je Prüfplan:* feste Prüfpunkte, beim Eintragen abhaken, auch in der mobilen Techniker-Ansicht.
+  - *Kostenübersicht:* Vertragskosten je Standort und Jahr als Berichtsvorlage.
 - **Demo-Instanz** (z. B. Render)
   Schalter für einen Demo-Modus: feste Demo-Konten, regelmäßiges Zurücksetzen mit `tools/demo_data.py`, alles nach außen abgeschaltet (Mail, Checkmk, OpenPlan, externe Sicherungen, ACME).
 - **Telefonie, weitere Schritte**
