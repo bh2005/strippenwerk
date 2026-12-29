@@ -52,6 +52,20 @@ export const ROLES = [
 ]
 
 const labelOf = (list, key) => t((list.find(x => x[0] === key) || [key, key])[1])        // Beschriftungen in der eingestellten Sprache
+// Wartungs- und Prüffristen
+export const INSPECTION_KINDS = [['inspection', 'Prüfung'], ['maintenance', 'Wartung'], ['expert', 'Sachverständigenprüfung']]
+export const INSPECTION_RESULTS = [['ok', 'ohne Mängel'], ['defects', 'mit Mängeln'], ['failed', 'nicht bestanden']]
+export const INSPECTION_STATUS = [['overdue', 'überfällig'], ['never', 'noch nie geprüft'], ['due', 'bald fällig'], ['ok', 'in Ordnung'], ['inactive', 'abgeschaltet']]
+export const inspectionStatusClass = s => ({
+  overdue: 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400',
+  never: 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400',
+  due: 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400',
+  ok: 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400',
+  inactive: 'bg-slate-100 text-slate-500 dark:bg-slate-700 dark:text-slate-400',
+})[s] || ''
+export const inspectionKindLabel = k => labelOf(INSPECTION_KINDS, k)
+export const inspectionResultLabel = k => labelOf(INSPECTION_RESULTS, k)
+export const inspectionStatusLabel = k => labelOf(INSPECTION_STATUS, k)
 export const typeLabel = k => labelOf(DEVICE_TYPES, k)
 export const statusLabel = k => labelOf(DEVICE_STATUS, k)
 export const kindLabel = k => labelOf(LOCATION_KINDS, k)

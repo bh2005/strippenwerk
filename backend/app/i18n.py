@@ -105,6 +105,16 @@ EN = {
     # ── CSV ──────────────────────────────────────────────────────────────────
     "Gerät/Port A": "Device/port A", "Gerät/Port B": "Device/port B", "Kabelnummer": "Cable number", "Kabelart": "Cable type", "Länge (m)": "Length (m)",
     "Farbe": "Colour", "Konfiguration": "Configuration", "Notiz": "Note", "Erledigt von": "Done by", "Erledigt am": "Done on", "erledigt ☐": "done ☐", "Ort B": "Location B",
+    # ── Prüffristen ──────────────────────────────────────────────────────────
+    "[Strippenwerk] Prüffristen: {n} Prüfungen fällig": "[Strippenwerk] Inspections: {n} due",
+    "Wartungs- und Prüffristen – diese Prüfungen sind fällig:": "Maintenance and inspection deadlines – these inspections are due:",
+    "überfällig": "overdue", "bald fällig": "due soon", "noch nie geprüft": "never inspected", "in Ordnung": "OK", "abgeschaltet": "switched off",
+    "Wartung": "Maintenance", "Prüfung": "Inspection", "Sachverständigenprüfung": "Expert inspection",
+    "kein Termin": "no date",
+    "  – {site} {host}: {title} ({kind}), fällig {when}": "  – {site} {host}: {title} ({kind}), due {when}",
+    " – Mängel offen": " – defects open",
+    "  … und {n} weitere": "  … and {n} more",
+    "Details unter „Prüffristen“ in Strippenwerk.": "Details under “Inspections” in Strippenwerk.",
 }
 
 

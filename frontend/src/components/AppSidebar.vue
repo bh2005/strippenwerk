@@ -132,6 +132,7 @@ const IC = {
   building: 'M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4',
   security: 'M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z',
   reserve: 'M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z',
+  inspect: 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2zm4-5l2 2 4-4',
   order:  'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4',
   import: 'M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12',
   admin:  'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065zM15 12a3 3 0 11-6 0 3 3 0 016 0z',
@@ -159,6 +160,7 @@ const allLinks = [
   { to: '/reservations', label: 'Reservierungen', icon: IC.reserve, desc: 'Ports für Projekte freihalten', roleAny: ['planer','freigeber','techniker','viewer','admin'] },
   { to: '/workorders',  label: 'Patchaufträge', icon: IC.order, desc: 'Patchaufträge planen, freigeben und ausführen', roleAny: ['planer','freigeber','techniker','viewer','admin'] },
   { to: '/ansprechpartner', label: 'Ansprechpartner', icon: IC.site, desc: 'Verantwortliche und Kontakte aller Standorte, Räume und WAN-Leitungen mit Filtern' },
+  { to: '/inspections', label: 'Prüffristen', icon: IC.inspect, desc: 'Fällige und überfällige Wartungen und Prüfungen aller Geräte' },
   { to: '/reports',     label: 'Berichte',    icon: IC.catalog, desc: 'Berichtsvorlagen: Listen als CSV oder PDF mit festen Spalten' },
   { to: '/import',      label: 'Import',      icon: IC.import, desc: 'Geräte und Ports aus CSV, JSON oder Checkmk importieren', adminOnly: true },
   { to: '/admin',       label: 'Verwaltung',  icon: IC.admin,  desc: 'Benutzer und Rechte, API-Zugänge, AD-Anmeldung, Zertifikat und Audit-Log', userAdmin: true },
@@ -179,7 +181,7 @@ const GROUPS = [
   { key: 'cabling', label: 'Verkabelung',  links: ['/cablelist', '/bundles', '/compare', '/timetravel'] },
   { key: 'plan',   label: 'Planung',       links: ['/reservations', '/workorders', '/capacity'] },
   { key: 'nets',   label: 'Netze',         links: ['/wan', '/telephony', '/energy', '/ot', '/building', '/security'] },
-  { key: 'ops',    label: 'Betrieb',       links: ['/cleanup', '/reports', '/import', '/admin'] },
+  { key: 'ops',    label: 'Betrieb',       links: ['/cleanup', '/inspections', '/reports', '/import', '/admin'] },
 ]
 const tree = computed(() => GROUPS.map(g => {
   const links = g.links.map(to => visibleLinks.value.find(l => l.to === to)).filter(Boolean)
