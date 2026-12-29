@@ -2,6 +2,9 @@
 
 Format: `## <Version> – <Datum>`, darunter je Änderung eine Zeile `- Titel: Beschreibung`. Neueste Version zuerst. Wird in der Verwaltung unter „Releases“ angezeigt.
 
+## 0.58.0 – 2026-12-29
+- Dateiablage: Bilder und Dokumente an Geräten, Standorten, Räumen/Racks, Kabeln und Wartungsverträgen. Hochladen per Auswahl, Drag & Drop oder „Foto aufnehmen“ (am Handy die Kamera). Erlaubt sind JPEG, PNG, WebP, PDF, TXT, CSV und Office-Formate bis 20 MB (`OPP_MAX_UPLOAD_MB`); der Typ wird am Inhalt geprüft, HTML und SVG sind gesperrt. Bilder werden nach der Kameralage gedreht, auf 4096 Pixel begrenzt und ohne Metadaten (z. B. GPS) gespeichert, mit Vorschau und Großansicht mit Beschreibung. Rechte wie beim Journal, an Verträgen nur für deren Pflege, in Sonderbereichen mit Freigabe. Die Dateien liegen im Datenvolume und sind in Sicherung und Wiederherstellung enthalten. Neue Abhängigkeit: Pillow.
+
 ## 0.57.0 – 2026-12-29
 - Wartungsverträge: Neue Seite „Wartungsverträge“ (Betrieb) mit Vertragsnummer, Firma (Kontakt oder Text), Standort oder standortübergreifend, Laufzeit, automatischer Verlängerung, Kündigungsfrist, Reaktionszeit, Leistungsumfang, Kosten (nur für Administratoren sichtbar) und Ablage. Strippenwerk rechnet den nächsten Kündigungstermin über alle Verlängerungen und zeigt den Status abgelaufen, Kündigungstermin naht, läuft aus, läuft, beginnt erst oder abgeschaltet. Verträge decken Geräte ab (zuordnen in der Liste oder auf der Geräteseite); Prüfpläne können unter einem Vertrag laufen. Geräte, die nur noch in ungültigen Verträgen stehen, werden aufgelistet. Termine mit Handlungsbedarf stehen in der Wochenmail der Prüffristen. Pflegen dürfen Administratoren des Standorts, standortübergreifende Verträge globale Administratoren.
 

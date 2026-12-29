@@ -23,6 +23,7 @@ Beschreibungen der wichtigsten Abläufe in Strippenwerk, jeweils mit Beispielen.
 | [Strom und Umgebung je Rack](rack-strom-umgebung.md) | Geplante Last gegen Kapazität, Temperatur und Feuchte aus den env-Hosts |
 | [Wartungs- und Prüffristen](pruefristen.md) | Prüfpläne mit Intervall an Geräten, Prüfprotokolle mit Mängeln, Übersicht fällig/überfällig, Wochenmail |
 | [Wartungsverträge](wartungsvertraege.md) | Verträge mit Laufzeit, Kündigungsfrist und Verlängerung, abgedeckte Geräte, Prüfpläne unter einem Vertrag |
+| [Dateiablage](dateiablage.md) | Bilder (Montageort, Typenschild, Rackfront) und Dokumente an Geräten, Standorten, Räumen, Kabeln und Verträgen; Kamera am Handy; Sicherung |
 
 Weitere Dokumente: [Konzept](../konzept.md), [Import aus Checkmk](../checkmk-import.md), [Anbindung an OpenPlan](../openplan.md).
 

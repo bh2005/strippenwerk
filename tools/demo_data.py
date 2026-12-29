@@ -5,7 +5,7 @@ Legt zwei Standorte (Werk München, Niederlassung Berlin) mit Gebäuden, Räumen
 Netz, Server, USV/PDU, Brandmelde- und Einbruchmeldetechnik, Zutritt, Video, Gebäude- und Energietechnik. Dazu kommen knapp 60 Kabel
 (Patch- und Verlegekabel, LWL, DAC, ein Brandmelde-Ring), VLANs, Tags, Kontakte, eine Port-Reservierung, Journal-Einträge und ein
 Patchauftrag als Entwurf. Gibt es die Prüffristen (``/api/inspections``) und Wartungsverträge (``/api/contracts``), kommen Prüfpläne mit
-fälligen und überfälligen Terminen und Verträge mit nahem Kündigungstermin, auslaufend und abgelaufen dazu.
+fälligen und überfälligen Terminen, Verträge mit nahem Kündigungstermin, auslaufend und abgelaufen, und mit der Dateiablage\n(``/api/attachments``) Beispielbilder und -PDFs dazu.
 
 Aufruf (nur Standardbibliothek)::
 
@@ -19,7 +19,10 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import secrets
+import struct
 import sys
+import zlib
 import urllib.error
 import urllib.request
 from datetime import date, timedelta
@@ -48,6 +51,47 @@ class Api:
 
     def put(self, path, body):
         return self.call("PUT", path, body)
+
+    def upload(self, path, fields: dict, files: list):
+        """Multipart-Upload ohne Fremdpakete; ``files`` = [(Feldname, Dateiname, Bytes)]."""
+        boundary = secrets.token_hex(12)
+        parts = []
+        for k, v in fields.items():
+            parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode())
+        for field, name, data in files:
+            parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{field}"; filename="{name}"\r\n'
+                         f'Content-Type: application/octet-stream\r\n\r\n'.encode() + data + b"\r\n")
+        body = b"".join(parts) + f"--{boundary}--\r\n".encode()
+        req = urllib.request.Request(self.base + path, data=body, method="POST",
+                                     headers={"Content-Type": f"multipart/form-data; boundary={boundary}", "X-Auth-Token": self.token})
+        try:
+            with urllib.request.urlopen(req) as resp:
+                return json.loads(resp.read() or b"null")
+        except urllib.error.HTTPError as e:
+            raise SystemExit(f"POST {path}: HTTP {e.code} {e.read().decode(errors='replace')[:300]}") from None
+
+
+def demo_png(w: int, h: int, top: tuple, bottom: tuple) -> bytes:
+    """Einfaches PNG mit Farbverlauf (Platzhalter für ein Foto), nur mit der Standardbibliothek."""
+    rows = b"".join(b"\x00" + bytes(int(top[c] + (bottom[c] - top[c]) * y / (h - 1)) for _ in range(w) for c in range(3)) for y in range(h))
+    chunk = lambda t, d: struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d) & 0xFFFFFFFF)  # noqa: E731
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(rows, 9)) + chunk(b"IEND", b"")
+
+
+def demo_pdf(title: str, lines: list) -> bytes:
+    """Einseitiges PDF mit Text (Platzhalter für Datenblatt oder Vertrag)."""
+    esc = lambda t: t.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")  # noqa: E731
+    text = "BT /F1 18 Tf 50 780 Td (" + esc(title) + ") Tj /F1 11 Tf " + " ".join(f"0 -22 Td ({esc(x)}) Tj" for x in lines) + " ET"
+    objs = ["<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+            f"<< /Length {len(text)} >>\nstream\n{text}\nendstream", "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"]
+    out, offs = b"%PDF-1.4\n", []
+    for i, o in enumerate(objs, start=1):
+        offs.append(len(out))
+        out += f"{i} 0 obj\n{o}\nendobj\n".encode("latin-1")
+    xref = len(out)
+    out += f"xref\n0 {len(objs) + 1}\n0000000000 65535 f \n".encode() + "".join(f"{o:010d} 00000 n \n" for o in offs).encode()
+    return out + f"trailer\n<< /Size {len(objs) + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n".encode()
 
 
 class Demo:
@@ -242,6 +286,31 @@ class Demo:
             self.contract_ids[key] = cid
         return len(self.contract_ids)
 
+    def files(self) -> int:
+        """Beispieldateien, wenn die Instanz die Dateiablage kennt: Fotos vom Montageort, Datenblatt, Vertrag."""
+        a, ids, n = self.api, self.dev_ids, 0
+        try:
+            a.get(f"/api/attachments?object_type=device&object_id={ids['ap-muc-og-01']}")
+        except SystemExit:
+            return 0
+        for obj_type, obj_id, caption, files in (
+            ("device", ids["ap-muc-og-01"], "Decke Flur 1. OG, über Tür A.1.07",
+             [("files", "ap-muc-og-01_montageort.png", demo_png(640, 480, (210, 215, 220), (120, 130, 140)))]),
+            ("device", ids["sw-muc-core-01"], "Datenblatt",
+             [("files", "Datenblatt_Switch_24P_4SFP.pdf", demo_pdf("Switch 24 Port + 4 SFP+", ["24 x 1 GbE RJ45, 4 x 10 GbE SFP+", "Leistungsaufnahme 45 W", "Beispieldokument"]))]),
+            ("location", self.locs["r01"], "Rackfront R01",
+             [("files", "R01_front.png", demo_png(480, 800, (40, 45, 55), (15, 18, 22)))]),
+            ("device", ids["bmz-muc-01"], "Typenschild",
+             [("files", "bmz-muc-01_typenschild.png", demo_png(600, 300, (190, 30, 30), (120, 10, 10)))]),
+        ):
+            n += len(a.upload("/api/attachments", {"object_type": obj_type, "object_id": obj_id, "caption": caption}, files)["items"])
+        cid = getattr(self, "contract_ids", {}).get("Brandschutz Süd GmbH")
+        if cid:
+            n += len(a.upload("/api/attachments", {"object_type": "contract", "object_id": cid, "caption": "Vertrag mit Anlagen"},
+                              [("files", "BS-2024-0815_Wartungsvertrag.pdf", demo_pdf("Wartungsvertrag BS-2024-0815",
+                                ["Brandschutz Süd GmbH", "Wartung Brand- und Einbruchmeldeanlage", "Beispieldokument"]))])["items"])
+        return n
+
     def inspections(self) -> int:
         """Prüfpläne, wenn die Instanz sie kennt (überfällig, bald fällig, mit Mängeln, nie geprüft, in Ordnung)."""
         try:
@@ -293,8 +362,9 @@ def main(argv=None) -> int:
     demo.extras()
     deals = demo.contracts()
     plans = demo.inspections()
+    files = demo.files()
     print(f"Angelegt: 2 Standorte, {len(demo.dev_ids)} Geräte, {demo.cables} Kabel" + (f", {deals} Wartungsverträge" if deals else "")
-          + (f", {plans} Prüfpläne" if plans else ""))
+          + (f", {plans} Prüfpläne" if plans else "") + (f", {files} Dateien" if files else ""))
     return 0
 
 

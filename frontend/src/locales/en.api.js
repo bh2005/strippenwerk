@@ -504,6 +504,22 @@ export const enApi = [
   ["Das Gerät steht an einem anderen Standort als der Vertrag", "The device is at a different site than the contract"],
   ["Das Gerät ist dem Vertrag schon zugeordnet", "The device is already assigned to the contract"],
   ["Das Gerät ist diesem Vertrag nicht zugeordnet", "The device is not assigned to this contract"],
+  // Dateiablage
+  ["Dateityp nicht erlaubt (Bilder: JPEG, PNG, WebP; Dokumente: PDF, TXT, CSV, DOCX, XLSX, PPTX, ODT, ODS)", "File type not allowed (images: JPEG, PNG, WebP; documents: PDF, TXT, CSV, DOCX, XLSX, PPTX, ODT, ODS)"],
+  ["Das Bild ist zu groß (Pixelzahl)", "The image is too large (pixel count)"],
+  ["Das Bild lässt sich nicht lesen", "The image cannot be read"],
+  ["Die Datei ist leer", "The file is empty"],
+  ["Die Datei ist größer als %s MB", "The file is larger than {1} MB"],
+  ["An diesem Objekt hängen schon %s Dateien", "This object already has {1} files"],
+  ["Datei nicht gefunden", "File not found"],
+  ["Keine Vorschau", "No preview"],
+  ["Dateien an diesem Objekt erfordern die Freigabe für den Bereich %s", "Files on this object require the permission for the area {1}"],
+  ["Keine Berechtigung für dieses Objekt", "No permission for this object"],
+  ["Höchstens 20 Dateien auf einmal", "At most 20 files at once"],
+  ["Die Beschreibung ist zu lang (höchstens 500 Zeichen)", "The description is too long (at most 500 characters)"],
+  ["„%s“ ist größer als %s MB", "“{1}” is larger than {2} MB"],
+  ["Nur die eigenen Dateien oder Administratoren des Standorts dürfen löschen", "Only your own files, or site administrators, may be deleted"],
+  ["Die Dateiablage in der Sicherung ist zu groß", "The file storage in the backup is too large"],
   // zuletzt: allgemeine Muster (spezifischere stehen oben)
   ['%s nicht gefunden', '{1} not found'],
 ]

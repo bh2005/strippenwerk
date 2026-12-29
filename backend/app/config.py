@@ -15,6 +15,7 @@ class Settings(BaseSettings):
     backup_background: bool = True      # tägliche automatische Sicherung im Hintergrund (in Tests aus)
     report_background: bool = True      # wiederkehrender E-Mail-Versand der Berichtsvorlagen im Hintergrund (in Tests aus)
     notify_background: bool = True      # tägliche Erinnerungen (Reservierungen laufen ab) im Hintergrund (in Tests aus)
+    max_upload_mb: int = 20             # Dateiablage: höchste Größe je Datei in MB
 
 
 settings = Settings()

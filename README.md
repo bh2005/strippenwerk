@@ -81,7 +81,7 @@ docker compose up -d --build                        # Oberfläche und API unter 
 docker compose logs strippenwerk | grep -i passwort     # Start-Passwort, wenn OPP_ADMIN_PASSWORD leer war
 ```
 
-- **Daten** liegen im Volume `opp-data` (SQLite, TLS-Dateien). **Sicherungen** (Verwaltung → Sicherung, täglich automatisch) liegen im selben Volume unter
+- **Daten** liegen im Volume `opp-data` (SQLite, TLS-Dateien, Dateiablage unter `/data/files`). **Sicherungen** (Verwaltung → Sicherung, täglich automatisch) liegen im selben Volume unter
   `/data/backups` – für eine Kopie außerhalb des Servers herunterladen oder abholen: `docker compose cp strippenwerk:/data/backups ./backups`.
   Die Uhrzeit der automatischen Sicherung ist die Serverzeit (im Container UTC).
 - **HTTPS:** Das Zertifikat lässt sich in der Verwaltung per ACME ausstellen; `TLS_PORT=8443` (siehe `docker-compose.yml`) startet den HTTPS-Listener.
@@ -107,6 +107,7 @@ Umgebungsvariablen (Präfix `OPP_`):
 | `OPP_MIN_PASSWORD_LEN` | Mindestlänge lokaler Passwörter (Standard 8) |
 | `OPP_BACKUP_BACKGROUND` | `0` schaltet die tägliche automatische Sicherung ab (Standard an) |
 | `OPP_REPORT_BACKGROUND` | `0` schaltet den zeitgesteuerten E-Mail-Versand der Berichtsvorlagen ab (Standard an; setzt eingerichtetes SMTP voraus) |
+| `OPP_MAX_UPLOAD_MB` | Dateiablage: höchste Größe je Datei in MB (Standard 20) |
 | `OPP_CORS_ORIGINS` | nur Entwicklung: erlaubte Ursprünge (Vite-Dev-Server) |
 | `TLS_PORT` | zusätzlicher HTTPS-Listener, sobald ein Zertifikat vorliegt |
 | `FORCE_HTTPS` | `1` leitet HTTP auf HTTPS um, aber erst wenn der HTTPS-Listener wirklich läuft (Ausnahmen: ACME-HTTP-01, `/health`); nur ohne vorgeschalteten TLS-Proxy |
