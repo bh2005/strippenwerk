@@ -109,6 +109,7 @@ Stand: 2026-12-22 (Version 0.55.0). Ursprünglich ein Abgleich von [docs/konzept
 | PoE-Budget je Switch mit aktuellem Verbrauch aus Checkmk | 0.53.0 |
 | Spalte „Checkmk live“ an der Geräteseite (Host-Status, PoE, Netzteil) | 0.54.0 |
 | Geplante Last je Rack und Umgebungssensoren (Temperatur/Feuchte) je Location | 0.55.0 |
+| Geräteliste: Spalte „Checkmk“ (Up/Down/nicht erreichbar) und CSV-Export aller gefilterten Treffer, auch mit Checkmk-Status | PR #28 (nach 0.55.0) |
 | Massenänderung aus Import-Ergebnis und Soll/Ist-Abgleich | 0.52.0 |
 | Request-ID je Aktion, Change-Log für Löschungen und Patchaufträge | 0.51.0 |
 | Seite „Ansprechpartner“: Verantwortliche und Kontakte mit Filtern, CSV | 0.50.0 |
