@@ -32,6 +32,7 @@ class PlanIn(BaseModel):
     remind_days: int = Field(30, ge=0, le=365)
     active: bool = True
     note: str = Field("", max_length=4000)
+    contract_id: Optional[int] = None
 
 
 class PlanUpdate(BaseModel):
@@ -45,6 +46,8 @@ class PlanUpdate(BaseModel):
     remind_days: Optional[int] = Field(None, ge=0, le=365)
     active: Optional[bool] = None
     note: Optional[str] = Field(None, max_length=4000)
+    contract_id: Optional[int] = None
+    clear_contract: bool = False
 
 
 class RecordIn(BaseModel):
@@ -83,6 +86,17 @@ def _deny(me: Principal, obj: dict) -> None:
 def _check_kind(kind: str) -> None:
     if kind not in inspections.KINDS:
         raise HTTPException(400, f"Art '{kind}' ist ungültig (erlaubt: {', '.join(inspections.KINDS)})")
+
+
+def _check_contract(contract_id: Optional[int], p_object_type: str, p_object_id: int) -> None:
+    """Ein Prüfplan kann nur auf einen Vertrag verweisen, dem das Gerät zugeordnet ist."""
+    if contract_id is None:
+        return
+    if not db.row("SELECT 1 AS x FROM maintenance_contracts WHERE id = ?", (contract_id,)):
+        raise HTTPException(404, "Vertrag nicht gefunden")
+    if not db.row("SELECT 1 AS x FROM maintenance_contract_objects WHERE contract_id = ? AND object_type = ? AND object_id = ?",
+                  (contract_id, p_object_type, p_object_id)):
+        raise HTTPException(400, "Das Gerät ist diesem Vertrag nicht zugeordnet")
 
 
 def _load(pid: int, me: Principal) -> tuple[dict, dict]:
@@ -128,11 +142,12 @@ def create_plan(body: PlanIn, me: Principal = Depends(current_principal)):
     access.require_read(me, obj["site_id"], "Objekt")
     if not _may_plan(me, obj):
         _deny(me, obj)
+    _check_contract(body.contract_id, body.object_type, body.object_id)
     now = time.time()
     pid = db.execute("""INSERT INTO inspection_plans(object_type, object_id, kind, title, interval_months, standard, contractor, first_due,
-                        remind_days, active, note, created_by, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                        remind_days, active, note, contract_id, created_by, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                      (body.object_type, body.object_id, body.kind, body.title.strip(), body.interval_months, body.standard.strip(), body.contractor.strip(),
-                      body.first_due.isoformat() if body.first_due else None, body.remind_days, int(body.active), body.note.strip(), me.name, now, now))
+                      body.first_due.isoformat() if body.first_due else None, body.remind_days, int(body.active), body.note.strip(), body.contract_id, me.name, now, now))
     audit.log(me.name, "inspection.create", body.object_type, body.object_id, f"{body.title.strip()} ({body.interval_months} Monate)")
     return {**inspections.plan(pid), "records": []}
 
@@ -157,6 +172,10 @@ def update_plan(pid: int, body: PlanUpdate, me: Principal = Depends(current_prin
     first_due = None if body.clear_first_due else (body.first_due.isoformat() if body.first_due else p["first_due"])
     if first_due != p["first_due"]:
         sets.append("first_due = ?"); args.append(first_due); changed.append("first_due")
+    contract_id = None if body.clear_contract else (body.contract_id if body.contract_id is not None else p["contract_id"])
+    if contract_id != p["contract_id"]:
+        _check_contract(contract_id, p["object_type"], p["object_id"])
+        sets.append("contract_id = ?"); args.append(contract_id); changed.append("contract_id")
     if sets:
         db.execute(f"UPDATE inspection_plans SET {', '.join(sets)}, updated_at = ? WHERE id = ?", (*args, time.time(), pid))
         audit.log(me.name, "inspection.update", p["object_type"], p["object_id"], f"{p['title']}: {', '.join(changed)}")

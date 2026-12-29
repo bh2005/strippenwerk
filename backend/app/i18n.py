@@ -115,6 +115,12 @@ EN = {
     " – Mängel offen": " – defects open",
     "  … und {n} weitere": "  … and {n} more",
     "Details unter „Prüffristen“ in Strippenwerk.": "Details under “Inspections” in Strippenwerk.",
+    "[Strippenwerk] Prüffristen und Verträge: {n} Punkte": "[Strippenwerk] Inspections and contracts: {n} items",
+    "Wartungsverträge mit Handlungsbedarf:": "Maintenance contracts needing action:",
+    "kündbar bis {d}, sonst Verlängerung bis {e}": "can be terminated until {d}, otherwise renewed until {e}",
+    "läuft aus am {d}": "ends on {d}", "abgelaufen seit {d}": "expired since {d}", "alle Standorte": "all sites",
+    "  – {site} {name} ({company}): {what}": "  – {site} {name} ({company}): {what}",
+    "Details unter „Prüffristen“ und „Wartungsverträge“ in Strippenwerk.": "Details under “Inspections” and “Maintenance contracts” in Strippenwerk.",
 }
 
 

@@ -4,8 +4,8 @@
 Legt zwei Standorte (Werk München, Niederlassung Berlin) mit Gebäuden, Räumen, Racks und rund 50 Geräten aus dem Katalog an:
 Netz, Server, USV/PDU, Brandmelde- und Einbruchmeldetechnik, Zutritt, Video, Gebäude- und Energietechnik. Dazu kommen knapp 60 Kabel
 (Patch- und Verlegekabel, LWL, DAC, ein Brandmelde-Ring), VLANs, Tags, Kontakte, eine Port-Reservierung, Journal-Einträge und ein
-Patchauftrag als Entwurf. Gibt es die Prüffristen (Version mit ``/api/inspections``), kommen Prüfpläne mit fälligen und überfälligen
-Terminen dazu.
+Patchauftrag als Entwurf. Gibt es die Prüffristen (``/api/inspections``) und Wartungsverträge (``/api/contracts``), kommen Prüfpläne mit
+fälligen und überfälligen Terminen und Verträge mit nahem Kündigungstermin, auslaufend und abgelaufen dazu.
 
 Aufruf (nur Standardbibliothek)::
 
@@ -212,6 +212,36 @@ class Demo:
             a.post(f"/api/workorders/{w['id']}/items", {"action": "connect", "port_a_id": self.port("sw-muc-acc-01", f"Port{i}"),
                                                         "port_b_id": self.port("pp-muc-r01-01", f"P{i}")})
 
+    def contracts(self) -> int:
+        """Wartungsverträge, wenn die Instanz sie kennt: Kündigungstermin naht, läuft aus, abgelaufen, läuft."""
+        try:
+            self.api.get("/api/contracts")
+        except SystemExit:
+            return 0
+        today, ids = date.today(), self.dev_ids
+        contacts = {c["name"]: c["id"] for c in self.api.get("/api/contacts")}
+        self.contract_ids = {}
+        for key, body, devices in (
+            ("Brandschutz Süd GmbH", {"site_id": self.sites["MUC"], "number": "BS-2024-0815", "title": "Wartung Brand- und Einbruchmeldeanlage",
+                                      "contact_id": contacts.get("Brandschutz Süd GmbH"), "scope": "Inspektion vierteljährlich, Jahresprüfung, Störungsdienst",
+                                      "response_time": "4 h, 24/7", "start_date": "2024-04-01", "end_date": (today + timedelta(days=150)).isoformat(),
+                                      "notice_months": 3, "renew_months": 12, "annual_cost": 6400, "document_ref": "DMS 2024/0815"},
+             ("bmz-muc-01", "ema-muc-01")),
+            ("Kälte-Klima Huber", {"site_id": self.sites["MUC"], "number": "KH-2025-12", "title": "Wartung Klimaanlage Serverraum",
+                                   "contact_id": contacts.get("Kälte-Klima Huber"), "scope": "Wartung halbjährlich, Dichtheitsprüfung",
+                                   "response_time": "nächster Werktag", "start_date": "2025-01-01", "end_date": (today + timedelta(days=45)).isoformat(),
+                                   "annual_cost": 1850}, ("klima-muc-serverraum",)),
+            ("USV-Service", {"number": "R-USV-2022", "title": "Rahmenvertrag USV-Service", "contractor": "USV-Service", "start_date": "2022-01-01",
+                             "end_date": (today - timedelta(days=20)).isoformat(), "annual_cost": 980}, ("usv-muc-01",)),
+            ("Elektro Maier", {"site_id": self.sites["MUC"], "title": "Prüfung elektrischer Anlagen", "contractor": "Elektro Maier",
+                               "start_date": "2023-01-01", "annual_cost": 1200}, ("uv-muc-eg", "srv-muc-01")),
+        ):
+            cid = self.api.post("/api/contracts", body)["id"]
+            for h in devices:
+                self.api.post(f"/api/contracts/{cid}/objects", {"object_type": "device", "object_id": ids[h]})
+            self.contract_ids[key] = cid
+        return len(self.contract_ids)
+
     def inspections(self) -> int:
         """Prüfpläne, wenn die Instanz sie kennt (überfällig, bald fällig, mit Mängeln, nie geprüft, in Ordnung)."""
         try:
@@ -219,6 +249,7 @@ class Demo:
         except SystemExit:
             return 0
         today, ids, n = date.today(), self.dev_ids, 0
+        deals = getattr(self, "contract_ids", {})
         plans = (("bmz-muc-01", "expert", "Jährliche Prüfung BMA", 12, "DIN 14675 / VdS 2095", "Brandschutz Süd GmbH", [(-20, "ok", "")]),
                  ("bmz-muc-01", "inspection", "Vierteljährliche Inspektion BMA", 3, "DIN VDE 0833-2", "Brandschutz Süd GmbH", [(-110, "ok", "")]),
                  ("ema-muc-01", "inspection", "Jährliche Inspektion EMA", 12, "DIN VDE 0833-3", "Brandschutz Süd GmbH",
@@ -233,6 +264,8 @@ class Demo:
                     "contractor": firm}
             if not records and host == "zk-muc-01":
                 body["first_due"] = (today + timedelta(days=60)).isoformat()
+            if firm in deals:
+                body["contract_id"] = deals[firm]
             pid = self.api.post("/api/inspections", body)["id"]
             for days, result, defects in records:
                 self.api.post(f"/api/inspections/{pid}/records", {"done_on": (today + timedelta(days=days)).isoformat(), "done_by": firm,
@@ -258,8 +291,10 @@ def main(argv=None) -> int:
     demo.inventory()
     demo.cabling()
     demo.extras()
+    deals = demo.contracts()
     plans = demo.inspections()
-    print(f"Angelegt: 2 Standorte, {len(demo.dev_ids)} Geräte, {demo.cables} Kabel" + (f", {plans} Prüfpläne" if plans else ""))
+    print(f"Angelegt: 2 Standorte, {len(demo.dev_ids)} Geräte, {demo.cables} Kabel" + (f", {deals} Wartungsverträge" if deals else "")
+          + (f", {plans} Prüfpläne" if plans else ""))
     return 0
 
 

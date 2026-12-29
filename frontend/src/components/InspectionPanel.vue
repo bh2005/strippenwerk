@@ -6,6 +6,25 @@
     </div>
     <p v-if="err" class="text-sm text-red-500 dark:text-red-400">{{ err }}</p>
 
+    <!-- Wartungsverträge des Geräts -->
+    <div v-if="deals.length || choices.length" class="text-xs space-y-1">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="text-slate-500 dark:text-slate-400">{{ $t('Wartungsverträge') }}:</span>
+        <span v-for="c in deals" :key="c.id" class="inline-flex items-center gap-1 rounded-full border border-slate-200 dark:border-slate-600 px-2 py-0.5">
+          <router-link to="/contracts" class="hover:underline">{{ c.number || c.title }}</router-link>
+          <span class="text-slate-400">{{ c.company }}</span>
+          <span class="text-[10px] font-medium px-1.5 rounded-full" :class="contractStatusClass(c.status)">{{ contractStatusLabel(c.status) }}<template v-if="c.term_end"> · {{ fmtDate(c.term_end) }}</template></span>
+          <button v-if="c.can_write" class="text-slate-400 hover:text-red-500" :title="$t('Aus dem Vertrag nehmen')" @click="unlinkDeal(c)">×</button>
+        </span>
+        <span v-if="!deals.length" class="text-slate-400">{{ $t('keiner') }}</span>
+      </div>
+      <div v-if="choices.length" class="flex items-center gap-2">
+        <select v-model="dealPick" :class="inp" class="!w-72 !py-1 text-xs"><option :value="null">{{ $t('Einem Vertrag zuordnen …') }}</option>
+          <option v-for="c in choices" :key="c.id" :value="c.id">{{ [c.number, c.title].filter(Boolean).join(' – ') }}{{ c.company ? ` (${c.company})` : '' }}</option></select>
+        <button :class="btnLink" :disabled="!dealPick" @click="linkDeal">{{ $t('Zuordnen') }}</button>
+      </div>
+    </div>
+
     <!-- Prüfplan anlegen / bearbeiten -->
     <div v-if="form" class="rounded-lg border border-slate-200 dark:border-slate-700 p-3 space-y-2">
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -19,6 +38,9 @@
           <input v-model="form.standard" :class="inp" maxlength="200" :placeholder="$t('z. B. DIN 14675, DGUV V3')" /></div>
         <div><label :class="lbl">{{ $t('Firma / Prüfer') }}</label>
           <input v-model="form.contractor" :class="inp" maxlength="200" /></div>
+        <div v-if="deals.length" class="sm:col-span-2"><label :class="lbl">{{ $t('Läuft unter Vertrag') }}</label>
+          <select v-model="form.contract_id" :class="inp"><option :value="null">{{ $t('– kein Vertrag –') }}</option>
+            <option v-for="c in deals" :key="c.id" :value="c.id">{{ [c.number, c.title].filter(Boolean).join(' – ') }}{{ c.company ? ` (${c.company})` : '' }}</option></select></div>
         <div><label :class="lbl">{{ $t('Erster Termin (solange nie geprüft)') }}</label>
           <input v-model="form.first_due" type="date" :class="inp" /></div>
         <div><label :class="lbl">{{ $t('Erinnern (Tage vorher)') }}</label>
@@ -39,7 +61,7 @@
           <div class="flex-1 min-w-0">
             <div class="text-sm font-medium text-slate-800 dark:text-slate-100">{{ p.title }}</div>
             <div class="text-xs text-slate-500 dark:text-slate-400">
-              {{ $t(inspectionKindLabel(p.kind)) }} · {{ $t('alle {n} Monate', { n: p.interval_months }) }}<template v-if="p.standard"> · {{ p.standard }}</template><template v-if="p.contractor"> · {{ p.contractor }}</template>
+              {{ $t(inspectionKindLabel(p.kind)) }} · {{ $t('alle {n} Monate', { n: p.interval_months }) }}<template v-if="p.standard"> · {{ p.standard }}</template><template v-if="p.contractor"> · {{ p.contractor }}</template><template v-if="p.contract_id"> · {{ $t('Vertrag') }} {{ p.contract_number || p.contract_title }}</template>
             </div>
           </div>
           <span class="text-[11px] font-medium px-2 py-0.5 rounded-full whitespace-nowrap" :class="inspectionStatusClass(p.status)">{{ inspectionStatusLabel(p.status) }}</span>
@@ -96,12 +118,12 @@ import { onMounted, ref, watch } from 'vue'
 import { t, locale } from '../i18n.js'
 import { api, errText, getUser } from '../api.js'
 import { inp, lbl, card, th, td, btnPrimary, btnGhost, btnLink, btnDanger, INSPECTION_KINDS, INSPECTION_RESULTS,
-  inspectionKindLabel, inspectionResultLabel, inspectionStatusLabel, inspectionStatusClass } from '../ui.js'
+  inspectionKindLabel, inspectionResultLabel, inspectionStatusLabel, inspectionStatusClass, contractStatusLabel, contractStatusClass } from '../ui.js'
 
 /** Wartungs- und Prüfpläne eines Objekts (zunächst Geräte) mit Fälligkeit und Prüfprotokollen. */
 const props = defineProps({ objectType: { type: String, default: 'device' }, objectId: { type: Number, default: null } })
 const plans = ref([]), canPlan = ref(false), canRecord = ref(false), err = ref(''), busy = ref(false)
-const form = ref(null), rec = ref(null), open = ref(new Set())
+const form = ref(null), rec = ref(null), open = ref(new Set()), deals = ref([]), choices = ref([]), dealPick = ref(null)
 const me = getUser()?.username || ''
 const today = new Date().toISOString().slice(0, 10)
 const fmtDate = s => new Date(s + 'T00:00:00').toLocaleDateString(locale())
@@ -112,22 +134,33 @@ async function load() {
     const r = await api.inspections(props.objectType, props.objectId)
     plans.value = r.plans; canPlan.value = r.can_plan; canRecord.value = r.can_record; err.value = ''
   } catch (e) { err.value = errText(e) }
+  try { const c = await api.contractsFor(props.objectType, props.objectId); deals.value = c.contracts; choices.value = c.choices } catch { deals.value = []; choices.value = [] }
+}
+async function linkDeal() {
+  try { await api.addContractObject(dealPick.value, props.objectId, props.objectType); dealPick.value = null; await load() } catch (e) { err.value = errText(e) }
+}
+async function unlinkDeal(c) {
+  if (!confirm(t('Gerät aus dem Vertrag „{n}“ nehmen?', { n: c.title }))) return
+  try { await api.removeContractObject(c.id, props.objectId, props.objectType); await load() } catch (e) { err.value = errText(e) }
 }
 function openNew() {
-  form.value = { id: null, title: '', kind: 'inspection', interval_months: 12, standard: '', contractor: '', first_due: '', remind_days: 30, note: '', active: true }
+  const only = deals.value.length === 1 ? deals.value[0] : null
+  form.value = { id: null, title: '', kind: 'inspection', interval_months: 12, standard: '', contractor: only?.company || '', first_due: '', remind_days: 30, note: '',
+    active: true, contract_id: only?.id ?? null }
 }
 function openEdit(p) {
   form.value = { id: p.id, title: p.title, kind: p.kind, interval_months: p.interval_months, standard: p.standard, contractor: p.contractor,
-    first_due: p.first_due || '', remind_days: p.remind_days, note: p.note, active: !!p.active }
+    first_due: p.first_due || '', remind_days: p.remind_days, note: p.note, active: !!p.active, contract_id: p.contract_id ?? null }
 }
 async function savePlan() {
   busy.value = true
   const f = form.value
   const body = { title: f.title, kind: f.kind, interval_months: f.interval_months, standard: f.standard, contractor: f.contractor,
     remind_days: f.remind_days, note: f.note, active: f.active }
+  const contract = f.contract_id ? { contract_id: f.contract_id } : {}
   try {
-    if (f.id) await api.updateInspectionPlan(f.id, { ...body, first_due: f.first_due || null, clear_first_due: !f.first_due })
-    else await api.addInspectionPlan({ ...body, object_type: props.objectType, object_id: props.objectId, first_due: f.first_due || null })
+    if (f.id) await api.updateInspectionPlan(f.id, { ...body, ...contract, clear_contract: !f.contract_id, first_due: f.first_due || null, clear_first_due: !f.first_due })
+    else await api.addInspectionPlan({ ...body, ...contract, object_type: props.objectType, object_id: props.objectId, first_due: f.first_due || null })
     form.value = null; await load()
   } catch (e) { err.value = errText(e) } finally { busy.value = false }
 }
@@ -135,7 +168,10 @@ async function removePlan(p) {
   if (!confirm(t('Prüfplan „{n}“ mit {c} Protokollen löschen?', { n: p.title, c: p.records.length }))) return
   try { await api.deleteInspectionPlan(p.id); await load() } catch (e) { err.value = errText(e) }
 }
-function openRecord(p) { rec.value = { plan_id: p.id, done_on: today, done_by: p.contractor || '', result: 'ok', defects: '', note: '' } }
+function openRecord(p) {
+  const deal = deals.value.find(c => c.id === p.contract_id)
+  rec.value = { plan_id: p.id, done_on: today, done_by: p.contractor || deal?.company || '', result: 'ok', defects: '', note: '' }
+}
 async function saveRecord() {
   busy.value = true
   const { plan_id, ...body } = rec.value

@@ -13,6 +13,7 @@ Wann muss die Brandmeldeanlage wieder geprüft werden, wann ist die USV-Wartung 
    - **Erster Termin**: gilt, solange das Gerät noch nie geprüft wurde. Ohne ersten Termin ist der Plan sofort *noch nie geprüft*.
    - **Erinnern (Tage vorher)**: ab wann der Plan als *bald fällig* gilt (Standard 30 Tage)
 3. Ein Gerät kann mehrere Pläne haben, z. B. die vierteljährliche Inspektion und die Jahresprüfung der Brandmeldezentrale.
+4. **Läuft unter Vertrag**: steht das Gerät in einem [Wartungsvertrag](wartungsvertraege.md), lässt sich der Plan ihm zuordnen.
 
 Prüfpläne gibt es an jedem Gerät, auch an USV, Klimaanlage, Unterverteilung oder Server.
 
