@@ -91,6 +91,9 @@ docker compose logs strippenwerk | grep -i passwort     # Start-Passwort, wenn O
 - **Build hinter einem TLS-inspizierenden Proxy:** Die Proxy-CA muss beim Build für `npm`, `pip` und `apt` (Schrift für die PDFs) bekannt sein.
 - **Checkmk:** `tools/checkmk_export.py` überträgt Inventar und LLDP/CDP-Nachbarn – siehe [docs/checkmk-import.md](docs/checkmk-import.md).
   Jeder Import löst den Soll/Ist-Abgleich und die LLDP-Prüfung ausgeführter Aufträge aus.
+- **Demodaten:** `tools/demo_data.py --url http://localhost:8084 --password '…'` füllt eine leere Instanz über die API mit zwei Standorten,
+  rund 50 Geräten aus allen Bereichen, knapp 60 Kabeln, VLANs, Tags, Kontakten, einem Patchauftrag und (falls vorhanden) Prüfplänen.
+  Bricht ab, wenn es schon Standorte gibt.
 
 ### Konfiguration
 
