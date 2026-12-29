@@ -19,8 +19,8 @@ Stand: 2026-12-22 (Version 0.55.0). Ursprünglich ein Abgleich von [docs/konzept
 - **NetBox-Anbindung per API** (nach dem Datei-Upload, 0.32.0)
   Direktabruf aus der NetBox-REST-API mit Token statt Upload, regelmäßig und idempotent (wie der Checkmk-Import). Außerdem: Konsolen- und Stromports,
   Kabel mit mehreren Terminierungen je Seite, Zuordnung von Rollen/Standorten in der Oberfläche statt als JSON, Export „Current view“ mit lesbaren Spaltenüberschriften.
-- **Gebäude- und Sicherheitstechnik vertiefen** (die Bereiche gibt es seit 0.36.0)
-  Ringleitungen/Meldergruppen, Türen und Zutrittspunkte als eigene Objekte, Wartungs- und Prüffristen (Brandmeldeanlage).
+- **Gebäude- und Sicherheitstechnik vertiefen** (die Bereiche gibt es seit 0.36.0, Prüffristen seit 0.56.0)
+  Ringleitungen/Meldergruppen (mit Ringprüfung über die Kabel) und Türen/Zutrittspunkte als eigene Objekte, jeweils auch mit Prüfplänen.
 - **OT-Bereich schärfen**
   Industrie-Switches im Schaltschrank gibt es seit 0.37.0 als eigenen Typ „Industrie-Switch (OT)“; vorhandene SCALANCE-Switches und Gateways zählen aber noch als normale Switches/Gateways und sind nicht gesperrt (bei Bedarf auf den OT-Typ umstellen, Gateways bräuchten einen eigenen Typ).
   Dazu Feldbus-Topologie (Linie/Ring), Zuordnung Steuerung ↔ Anlage/Maschine.
@@ -110,6 +110,7 @@ Stand: 2026-12-22 (Version 0.55.0). Ursprünglich ein Abgleich von [docs/konzept
 | Spalte „Checkmk live“ an der Geräteseite (Host-Status, PoE, Netzteil) | 0.54.0 |
 | Geplante Last je Rack und Umgebungssensoren (Temperatur/Feuchte) je Location | 0.55.0 |
 | Geräteliste: Spalte „Checkmk“ (Up/Down/nicht erreichbar) und CSV-Export aller gefilterten Treffer, auch mit Checkmk-Status | PR #28 (nach 0.55.0) |
+| Wartungs- und Prüffristen: Prüfpläne an Geräten, Prüfprotokolle mit Mängeln, Seite „Prüffristen“, Wochenmail an die Standort-Administratoren | 0.56.0 |
 | Massenänderung aus Import-Ergebnis und Soll/Ist-Abgleich | 0.52.0 |
 | Request-ID je Aktion, Change-Log für Löschungen und Patchaufträge | 0.51.0 |
 | Seite „Ansprechpartner“: Verantwortliche und Kontakte mit Filtern, CSV | 0.50.0 |

@@ -2,6 +2,10 @@
 
 Format: `## <Version> – <Datum>`, darunter je Änderung eine Zeile `- Titel: Beschreibung`. Neueste Version zuerst. Wird in der Verwaltung unter „Releases“ angezeigt.
 
+## 0.56.0 – 2026-12-29
+- Wartungs- und Prüffristen: An jedem Gerät lassen sich Prüfpläne anlegen (Prüfung, Wartung, Sachverständigenprüfung) mit Intervall in Monaten, Grundlage/Norm, Firma, erstem Termin und Erinnerungsfrist. Eingetragene Prüfungen (Datum, Prüfer, Ergebnis ohne Mängel/mit Mängeln/nicht bestanden, Mängel) ergeben die nächste Fälligkeit; offene Mängel werden markiert. Die neue Seite „Prüffristen“ (Betrieb) zeigt alle sichtbaren Pläne mit Status überfällig, bald fällig, noch nie geprüft, in Ordnung oder abgeschaltet, mit Filtern und CSV-Export. Montags geht eine Übersicht der fälligen Prüfungen an die globalen Administratoren und die Bereichs-Administratoren der betroffenen Standorte (abbestellbar im Profil). Pläne pflegen Administratoren und Planer des Standorts, Prüfungen eintragen auch Freigeber und Techniker; bei Geräten eines Sonderbereichs ist zusätzlich dessen Freigabe nötig.
+- Demodaten: `tools/demo_data.py` füllt eine leere Instanz über die API mit zwei Standorten, Geräten aus allen Bereichen, Verkabelung und Prüfplänen.
+
 ## 0.55.0 – 2026-12-22
 - Strom und Umgebung je Rack: Geräte haben das Feld „Leistungsaufnahme (W)“, Racks und andere Locations eine Kapazität in Watt. Die Rack-Ansicht zeigt die geplante Last (Summe der Geräte) gegen die Kapazität mit Rest, Auslastung und Warnung ab 80 %. Dazu lassen sich Checkmk-Hosts mit Temperatur- und Feuchte-Sensoren (z. B. die env-Hosts) einer Location zuordnen; Racks erben die Sensoren ihres Raums und Gebäudes. Die Werte erscheinen live mit Warnfarbe (Temperatur ab 27/32 °C, Feuchte außerhalb 20–80 %). Messung an der PDU folgt.
 

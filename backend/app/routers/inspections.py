@@ -1,0 +1,203 @@
+"""Wartungs- und Prüffristen: Prüfpläne an Geräten mit Intervall, Prüfprotokolle und die Übersicht „fällig/überfällig“.
+
+Lesen darf, wer den Standort des Geräts sieht. Pläne anlegen, ändern und löschen dürfen Administratoren und Planer des Standorts,
+Prüfungen eintragen zusätzlich Freigeber und Techniker. Bei Geräten eines Sonderbereichs (Energie, OT, Gebäude-, Sicherheitstechnik,
+LAN) ist für jede Änderung zusätzlich die Freigabe für diesen Bereich nötig."""
+from __future__ import annotations
+
+import time
+from datetime import date
+from typing import Optional
+
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field
+
+from .. import access, audit, db, inspections
+from ..auth import Principal, current_principal
+
+router = APIRouter(prefix="/api/inspections", tags=["inspections"])
+
+AREA_NAMES = {"lan": "LAN", "energy": "Energie", "ot": "OT / Anlagennetz", "building": "Gebäudetechnik", "security": "Sicherheitstechnik"}
+
+
+class PlanIn(BaseModel):
+    object_type: str = "device"
+    object_id: int
+    kind: str = "inspection"
+    title: str = Field(min_length=1, max_length=200)
+    interval_months: int = Field(ge=1, le=120)
+    standard: str = Field("", max_length=200)
+    contractor: str = Field("", max_length=200)
+    first_due: Optional[date] = None
+    remind_days: int = Field(30, ge=0, le=365)
+    active: bool = True
+    note: str = Field("", max_length=4000)
+
+
+class PlanUpdate(BaseModel):
+    kind: Optional[str] = None
+    title: Optional[str] = Field(None, min_length=1, max_length=200)
+    interval_months: Optional[int] = Field(None, ge=1, le=120)
+    standard: Optional[str] = Field(None, max_length=200)
+    contractor: Optional[str] = Field(None, max_length=200)
+    first_due: Optional[date] = None
+    clear_first_due: bool = False
+    remind_days: Optional[int] = Field(None, ge=0, le=365)
+    active: Optional[bool] = None
+    note: Optional[str] = Field(None, max_length=4000)
+
+
+class RecordIn(BaseModel):
+    done_on: date
+    done_by: str = Field("", max_length=200)
+    result: str = "ok"
+    defects: str = Field("", max_length=4000)
+    note: str = Field("", max_length=4000)
+
+
+def _object(object_type: str, object_id: int) -> dict:
+    """Standort und Bereich des Objekts; 404, wenn es das Objekt nicht gibt."""
+    if object_type not in inspections.OBJECT_TYPES:
+        raise HTTPException(400, f"Objektart '{object_type}' ist ungültig (erlaubt: {', '.join(inspections.OBJECT_TYPES)})")
+    d = db.row("SELECT d.id, d.hostname, d.type, l.site_id FROM devices d LEFT JOIN locations l ON l.id = d.location_id WHERE d.id = ?", (object_id,))
+    if not d:
+        raise HTTPException(404, "Objekt nicht gefunden")
+    return {"site_id": d["site_id"], "area": inspections.area_of_type(d["type"]), "name": d["hostname"]}
+
+
+def _may_plan(me: Principal, obj: dict) -> bool:
+    return (access.can_write_site(me, obj["site_id"]) or me.has_at(obj["site_id"], "planer")) and (not obj["area"] or me.can_see(obj["area"]))
+
+
+def _may_record(me: Principal, obj: dict) -> bool:
+    return ((access.can_write_site(me, obj["site_id"]) or me.has_at(obj["site_id"], "planer", "freigeber", "techniker"))
+            and (not obj["area"] or me.can_see(obj["area"])))
+
+
+def _deny(me: Principal, obj: dict) -> None:
+    if obj["area"] and not me.can_see(obj["area"]):
+        raise HTTPException(403, f"Prüfpläne an diesem Gerät erfordern die Freigabe für den Bereich {AREA_NAMES[obj['area']]}")
+    raise HTTPException(403, "Keine Berechtigung für diesen Standort")
+
+
+def _check_kind(kind: str) -> None:
+    if kind not in inspections.KINDS:
+        raise HTTPException(400, f"Art '{kind}' ist ungültig (erlaubt: {', '.join(inspections.KINDS)})")
+
+
+def _load(pid: int, me: Principal) -> tuple[dict, dict]:
+    p = inspections.plan(pid)
+    if not p:
+        raise HTTPException(404, "Prüfplan nicht gefunden")
+    obj = _object(p["object_type"], p["object_id"])
+    access.require_read(me, obj["site_id"], "Prüfplan")
+    return p, obj
+
+
+def _records(pid: int) -> list[dict]:
+    return db.rows("SELECT * FROM inspection_records WHERE plan_id = ? ORDER BY done_on DESC, id DESC", (pid,))
+
+
+@router.get("")
+def list_plans(object_type: str, object_id: int, me: Principal = Depends(current_principal)):
+    """Prüfpläne eines Objekts mit Fälligkeit und Protokollen."""
+    obj = _object(object_type, object_id)
+    access.require_read(me, obj["site_id"], "Objekt")
+    plans = [{**p, "records": _records(p["id"])} for p in inspections.plans_of(object_type, object_id)]
+    return {"can_plan": _may_plan(me, obj), "can_record": _may_record(me, obj), "plans": plans}
+
+
+@router.get("/overview")
+def overview(site_id: Optional[int] = None, status: str = "", kind: str = "", q: str = "", me: Principal = Depends(current_principal)):
+    """Alle sichtbaren Prüfpläne; ``status`` = overdue | due | never | ok | inactive | attention (überfällig, bald fällig, nie geprüft)."""
+    if status and status not in (*inspections.STATUS, "attention"):
+        raise HTTPException(400, f"Status '{status}' ist ungültig")
+    if kind:
+        _check_kind(kind)
+    rows = inspections.overview(me, site_id, status, kind, q)
+    counts = {k: 0 for k in inspections.STATUS}
+    for r in inspections.overview(me, site_id, "", kind, q) if status else rows:
+        counts[r["status"]] += 1
+    return {"items": rows, "counts": counts}
+
+
+@router.post("", status_code=201)
+def create_plan(body: PlanIn, me: Principal = Depends(current_principal)):
+    _check_kind(body.kind)
+    obj = _object(body.object_type, body.object_id)
+    access.require_read(me, obj["site_id"], "Objekt")
+    if not _may_plan(me, obj):
+        _deny(me, obj)
+    now = time.time()
+    pid = db.execute("""INSERT INTO inspection_plans(object_type, object_id, kind, title, interval_months, standard, contractor, first_due,
+                        remind_days, active, note, created_by, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                     (body.object_type, body.object_id, body.kind, body.title.strip(), body.interval_months, body.standard.strip(), body.contractor.strip(),
+                      body.first_due.isoformat() if body.first_due else None, body.remind_days, int(body.active), body.note.strip(), me.name, now, now))
+    audit.log(me.name, "inspection.create", body.object_type, body.object_id, f"{body.title.strip()} ({body.interval_months} Monate)")
+    return {**inspections.plan(pid), "records": []}
+
+
+@router.put("/{pid}")
+def update_plan(pid: int, body: PlanUpdate, me: Principal = Depends(current_principal)):
+    p, obj = _load(pid, me)
+    if not _may_plan(me, obj):
+        _deny(me, obj)
+    if body.kind is not None:
+        _check_kind(body.kind)
+    sets, args, changed = [], [], []
+    for col in ("kind", "title", "interval_months", "standard", "contractor", "remind_days", "note"):
+        v = getattr(body, col)
+        if v is None:
+            continue
+        v = v.strip() if isinstance(v, str) else v
+        if v != p[col]:
+            sets.append(f"{col} = ?"); args.append(v); changed.append(col)
+    if body.active is not None and int(body.active) != p["active"]:
+        sets.append("active = ?"); args.append(int(body.active)); changed.append("active")
+    first_due = None if body.clear_first_due else (body.first_due.isoformat() if body.first_due else p["first_due"])
+    if first_due != p["first_due"]:
+        sets.append("first_due = ?"); args.append(first_due); changed.append("first_due")
+    if sets:
+        db.execute(f"UPDATE inspection_plans SET {', '.join(sets)}, updated_at = ? WHERE id = ?", (*args, time.time(), pid))
+        audit.log(me.name, "inspection.update", p["object_type"], p["object_id"], f"{p['title']}: {', '.join(changed)}")
+    return {**inspections.plan(pid), "records": _records(pid)}
+
+
+@router.delete("/{pid}")
+def delete_plan(pid: int, me: Principal = Depends(current_principal)):
+    p, obj = _load(pid, me)
+    if not _may_plan(me, obj):
+        _deny(me, obj)
+    db.execute("DELETE FROM inspection_plans WHERE id = ?", (pid,))
+    audit.log(me.name, "inspection.delete", p["object_type"], p["object_id"], f"{p['title']} mit {p['record_count']} Protokollen")
+    return {"ok": True}
+
+
+@router.post("/{pid}/records", status_code=201)
+def add_record(pid: int, body: RecordIn, me: Principal = Depends(current_principal)):
+    p, obj = _load(pid, me)
+    if not _may_record(me, obj):
+        _deny(me, obj)
+    if body.result not in inspections.RESULTS:
+        raise HTTPException(400, f"Ergebnis '{body.result}' ist ungültig (erlaubt: {', '.join(inspections.RESULTS)})")
+    if body.done_on > date.today():
+        raise HTTPException(400, "Das Prüfdatum liegt in der Zukunft")
+    if body.result != "ok" and not body.defects.strip():
+        raise HTTPException(400, "Bei Mängeln oder nicht bestandener Prüfung bitte die Mängel beschreiben")
+    db.execute("INSERT INTO inspection_records(plan_id, done_on, done_by, result, defects, note, created_by, created_at) VALUES (?,?,?,?,?,?,?,?)",
+               (pid, body.done_on.isoformat(), body.done_by.strip(), body.result, body.defects.strip(), body.note.strip(), me.name, time.time()))
+    audit.log(me.name, "inspection.record", p["object_type"], p["object_id"], f"{p['title']}: {body.done_on.isoformat()} {body.result}")
+    return {**inspections.plan(pid), "records": _records(pid)}
+
+
+@router.delete("/records/{rid}")
+def delete_record(rid: int, me: Principal = Depends(current_principal)):
+    r = db.row("SELECT * FROM inspection_records WHERE id = ?", (rid,))
+    if not r:
+        raise HTTPException(404, "Protokoll nicht gefunden")
+    p, obj = _load(r["plan_id"], me)
+    if not (_may_plan(me, obj) or (r["created_by"] == me.name and _may_record(me, obj))):
+        _deny(me, obj)
+    db.execute("DELETE FROM inspection_records WHERE id = ?", (rid,))
+    audit.log(me.name, "inspection.record_delete", p["object_type"], p["object_id"], f"{p['title']}: Protokoll vom {r['done_on']}")
+    return {**inspections.plan(r["plan_id"]), "records": _records(r["plan_id"])}

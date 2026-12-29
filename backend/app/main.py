@@ -12,7 +12,7 @@ from fastapi.responses import RedirectResponse
 
 from . import access, acme_client, audit, auth, db, backup, livechange, notifications, releases, report_schedule
 from .config import settings
-from .routers import changes as changes_router, poe as poe_router, rackpower as rackpower_router, live as live_router, accounts, backups, catalog, clusters, cleanup as cleanup_router, compare, documents, history, imports, labels, numbers, portreservations, rackreservations, bundles, journal, meta, saved_filters, bulk, modules, contacts, reports as reports_router, energy, ot, building, security, routing as routing_router, stations, vlans, masterdata, notify, openplan, overview, patchlists, releases as releases_router, search, serverconfig, siptrunks, wan, wizards, workorders
+from .routers import changes as changes_router, poe as poe_router, rackpower as rackpower_router, live as live_router, accounts, backups, catalog, clusters, cleanup as cleanup_router, compare, documents, history, imports, labels, numbers, portreservations, rackreservations, bundles, journal, meta, saved_filters, bulk, modules, contacts, reports as reports_router, inspections as inspections_router, energy, ot, building, security, routing as routing_router, stations, vlans, masterdata, notify, openplan, overview, patchlists, releases as releases_router, search, serverconfig, siptrunks, wan, wizards, workorders
 from .static import find_static_dir, register_static
 
 logger = logging.getLogger("opp")
@@ -145,6 +145,7 @@ app.include_router(energy.router)
 app.include_router(ot.router)
 app.include_router(building.router)
 app.include_router(security.router)
+app.include_router(inspections_router.router)
 app.include_router(rackreservations.router)
 app.include_router(cleanup_router.router, dependencies=LAN_ONLY)
 app.include_router(vlans.router, dependencies=LAN_ONLY)

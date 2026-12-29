@@ -196,6 +196,7 @@
     <ModulesPanel v-if="d?.id && d.id > 0" :device-id="d.id" :can-write="canWrite" @changed="load" />
     <PoePanel v-if="d?.id && canSee('lan') && ['switch', 'ot_switch', 'router'].includes(d.type)" :device-id="d.id" :reload="poeReload" />
     <MetaPanel v-if="d?.id" object-type="device" :object-id="d.id" />
+    <InspectionPanel v-if="d?.id && d.id > 0" object-type="device" :object-id="d.id" />
     <JournalPanel v-if="d?.id" object-type="device" :object-id="d.id" />
     <ChangeLogPanel v-if="d?.id" object-type="device" :object-id="d.id" />
 
@@ -307,6 +308,7 @@
 
 <script setup>
 import JournalPanel from '../components/JournalPanel.vue'
+import InspectionPanel from '../components/InspectionPanel.vue'
 import MetaPanel from '../components/MetaPanel.vue'
 import ChangeLogPanel from '../components/ChangeLogPanel.vue'
 import PoePanel from '../components/PoePanel.vue'

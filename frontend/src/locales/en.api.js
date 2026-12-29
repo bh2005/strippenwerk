@@ -482,6 +482,16 @@ export const enApi = [
   ['mapping muss ein JSON-Objekt {Feld: Spaltenname} sein', 'mapping must be a JSON object {field: column name}'],
   ['source muss json, api, checkmk oder openplan sein', 'source must be json, api, checkmk or openplan'],
   ['Öffentliche URL muss mit http:// oder https:// beginnen', 'Public URL must start with http:// or https://'],
+  // Prüffristen
+  ["Prüfplan nicht gefunden", "Inspection plan not found"],
+  ["Protokoll nicht gefunden", "Record not found"],
+  ["Prüfpläne an diesem Gerät erfordern die Freigabe für den Bereich %s", "Inspection plans on this device require the permission for the area {1}"],
+  ["Das Prüfdatum liegt in der Zukunft", "The inspection date is in the future"],
+  ["Bei Mängeln oder nicht bestandener Prüfung bitte die Mängel beschreiben", "Please describe the defects for an inspection with defects or a failed one"],
+  ["Art '%s' ist ungültig (erlaubt: %s)", "Kind '{1}' is invalid (allowed: {2})"],
+  ["Ergebnis '%s' ist ungültig (erlaubt: %s)", "Result '{1}' is invalid (allowed: {2})"],
+  ["Status '%s' ist ungültig", "Status '{1}' is invalid"],
+  ["Objektart '%s' ist ungültig (erlaubt: %s)", "Object type '{1}' is invalid (allowed: {2})"],
   // zuletzt: allgemeine Muster (spezifischere stehen oben)
   ['%s nicht gefunden', '{1} not found'],
 ]

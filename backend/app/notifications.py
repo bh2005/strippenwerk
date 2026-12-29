@@ -6,6 +6,7 @@
 * ``lldp_problem``        LLDP meldet eine Abweichung bei einem Auftrag, den ich ausgeführt habe
 * ``reservation_expiry``  meine Reservierung läuft in wenigen Tagen ab (tägliche Prüfung, eine Sammelmail je Person)
 * ``cleanup_report``      globale Administratoren: wöchentlicher Aufräumbericht (montags, nur wenn es offene Punkte gibt)
+* ``inspection_due``      globale und Bereichs-Administratoren: wöchentlich fällige Wartungen und Prüfungen (montags, nur ihre Standorte)
 
 Hauptschalter bleibt der E-Mail-Versand in der Verwaltung (für „zur Bestätigung vorgeschlagen“ zusätzlich ``notify_confirm_suggest``).
 Versand im Hintergrund; ein Fehler beim Versand stört nie den auslösenden Vorgang. Wer eine Änderung selbst auslöst, bekommt keine Mail dazu.
@@ -36,7 +37,8 @@ PREFS = {"confirm_suggest": "Aufträge zur Bestätigung vorgeschlagen (Freigeber
          "lldp_problem": "LLDP meldet eine Abweichung bei einem Auftrag, den ich ausgeführt habe",
          "reservation_expiry": f"Meine Reservierung läuft in {REMIND_DAYS} Tagen ab",
          "new_user": "Ein neuer Benutzer ohne Rechte hat sich angemeldet (globale Administratoren)",
-         "cleanup_report": "Wöchentlicher Aufräumbericht (globale Administratoren)"}
+         "cleanup_report": "Wöchentlicher Aufräumbericht (globale Administratoren)",
+         "inspection_due": "Wöchentlich fällige Wartungen und Prüfungen (Administratoren des Standorts)"}
 
 
 def prefs(raw: str) -> dict:
@@ -318,6 +320,11 @@ def start_background(interval: float = 3600.0) -> None:
                 cleanup.weekly_mail()
             except Exception:
                 log.exception("Aufräumbericht")
+            try:
+                from . import inspections
+                inspections.weekly_mail()
+            except Exception:
+                log.exception("Prüffristen")
             try:
                 from . import openplan
                 openplan.sync_absences()                                  # nur wenn eingeschaltet
