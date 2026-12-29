@@ -161,6 +161,7 @@ const allLinks = [
   { to: '/workorders',  label: 'Patchaufträge', icon: IC.order, desc: 'Patchaufträge planen, freigeben und ausführen', roleAny: ['planer','freigeber','techniker','viewer','admin'] },
   { to: '/ansprechpartner', label: 'Ansprechpartner', icon: IC.site, desc: 'Verantwortliche und Kontakte aller Standorte, Räume und WAN-Leitungen mit Filtern' },
   { to: '/inspections', label: 'Prüffristen', icon: IC.inspect, desc: 'Fällige und überfällige Wartungen und Prüfungen aller Geräte' },
+  { to: '/contracts', label: 'Wartungsverträge', icon: IC.catalog, desc: 'Verträge mit Wartungsfirmen: Laufzeit, Kündigungstermine, abgedeckte Geräte' },
   { to: '/reports',     label: 'Berichte',    icon: IC.catalog, desc: 'Berichtsvorlagen: Listen als CSV oder PDF mit festen Spalten' },
   { to: '/import',      label: 'Import',      icon: IC.import, desc: 'Geräte und Ports aus CSV, JSON oder Checkmk importieren', adminOnly: true },
   { to: '/admin',       label: 'Verwaltung',  icon: IC.admin,  desc: 'Benutzer und Rechte, API-Zugänge, AD-Anmeldung, Zertifikat und Audit-Log', userAdmin: true },
@@ -181,7 +182,7 @@ const GROUPS = [
   { key: 'cabling', label: 'Verkabelung',  links: ['/cablelist', '/bundles', '/compare', '/timetravel'] },
   { key: 'plan',   label: 'Planung',       links: ['/reservations', '/workorders', '/capacity'] },
   { key: 'nets',   label: 'Netze',         links: ['/wan', '/telephony', '/energy', '/ot', '/building', '/security'] },
-  { key: 'ops',    label: 'Betrieb',       links: ['/cleanup', '/inspections', '/reports', '/import', '/admin'] },
+  { key: 'ops',    label: 'Betrieb',       links: ['/cleanup', '/inspections', '/contracts', '/reports', '/import', '/admin'] },
 ]
 const tree = computed(() => GROUPS.map(g => {
   const links = g.links.map(to => visibleLinks.value.find(l => l.to === to)).filter(Boolean)

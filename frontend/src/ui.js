@@ -64,6 +64,17 @@ export const inspectionStatusClass = s => ({
   inactive: 'bg-slate-100 text-slate-500 dark:bg-slate-700 dark:text-slate-400',
 })[s] || ''
 export const inspectionKindLabel = k => labelOf(INSPECTION_KINDS, k)
+// Wartungsverträge
+export const CONTRACT_STATUS = [['expired', 'abgelaufen'], ['notice', 'Kündigungstermin naht'], ['ending', 'läuft aus'], ['active', 'läuft'], ['not_started', 'beginnt erst'], ['inactive', 'abgeschaltet']]
+export const contractStatusLabel = k => labelOf(CONTRACT_STATUS, k)
+export const contractStatusClass = s => ({
+  expired: 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400',
+  notice: 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400',
+  ending: 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400',
+  active: 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400',
+  not_started: 'bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300',
+  inactive: 'bg-slate-100 text-slate-500 dark:bg-slate-700 dark:text-slate-400',
+})[s] || ''
 export const inspectionResultLabel = k => labelOf(INSPECTION_RESULTS, k)
 export const inspectionStatusLabel = k => labelOf(INSPECTION_STATUS, k)
 export const typeLabel = k => labelOf(DEVICE_TYPES, k)

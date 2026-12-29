@@ -4,6 +4,10 @@ Stand: 2026-12-22 (Version 0.55.0). Ursprünglich ein Abgleich von [docs/konzept
 
 ## Offen
 
+- **Dateiablage an Objekten**
+  Anhänge an Geräten, Räumen/Racks, Standorten, Kabeln und Wartungsverträgen: Bilder mit Vorschau (Montageort eines Access Points, Rackfront, Typenschild; Foto direkt aus der mobilen Ansicht) und Dokumente (Vertrags-PDF, Prüfprotokoll, Datenblatt). Ablage im Datenvolume, in der Sicherung enthalten, Größe und Dateitypen begrenzt, Rechte wie am Objekt.
+- **Demo-Instanz** (z. B. Render)
+  Schalter für einen Demo-Modus: feste Demo-Konten, regelmäßiges Zurücksetzen mit `tools/demo_data.py`, alles nach außen abgeschaltet (Mail, Checkmk, OpenPlan, externe Sicherungen, ACME).
 - **Telefonie, weitere Schritte**
   kritische Sonderanschlüsse (Aufzugnotruf, BMA, EMA, Fax) mit Warnung beim Trennen, SBC-Zonen und TLS-Zertifikatsablauf, Import der Nebenstellen aus der HiPath.
 - **VLAN-Soll/Ist für Trunks, Voice-VLANs und andere Hersteller**
@@ -111,6 +115,7 @@ Stand: 2026-12-22 (Version 0.55.0). Ursprünglich ein Abgleich von [docs/konzept
 | Geplante Last je Rack und Umgebungssensoren (Temperatur/Feuchte) je Location | 0.55.0 |
 | Geräteliste: Spalte „Checkmk“ (Up/Down/nicht erreichbar) und CSV-Export aller gefilterten Treffer, auch mit Checkmk-Status | PR #28 (nach 0.55.0) |
 | Wartungs- und Prüffristen: Prüfpläne an Geräten, Prüfprotokolle mit Mängeln, Seite „Prüffristen“, Wochenmail an die Standort-Administratoren | 0.56.0 |
+| Wartungsverträge: Laufzeit, Kündigungstermin über Verlängerungen, abgedeckte Geräte, Prüfpläne unter Vertrag, Geräte ohne gültigen Vertrag | 0.57.0 |
 | Massenänderung aus Import-Ergebnis und Soll/Ist-Abgleich | 0.52.0 |
 | Request-ID je Aktion, Change-Log für Löschungen und Patchaufträge | 0.51.0 |
 | Seite „Ansprechpartner“: Verantwortliche und Kontakte mit Filtern, CSV | 0.50.0 |

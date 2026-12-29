@@ -79,7 +79,9 @@ def evaluate(plan: dict, today: Optional[date] = None) -> dict:
 _PLAN_SQL = """SELECT p.*,
        (SELECT r.done_on FROM inspection_records r WHERE r.plan_id = p.id ORDER BY r.done_on DESC, r.id DESC LIMIT 1) AS last_done,
        (SELECT r.result  FROM inspection_records r WHERE r.plan_id = p.id ORDER BY r.done_on DESC, r.id DESC LIMIT 1) AS last_result,
-       (SELECT COUNT(*)  FROM inspection_records r WHERE r.plan_id = p.id) AS record_count
+       (SELECT COUNT(*)  FROM inspection_records r WHERE r.plan_id = p.id) AS record_count,
+       (SELECT c.title  FROM maintenance_contracts c WHERE c.id = p.contract_id) AS contract_title,
+       (SELECT c.number FROM maintenance_contracts c WHERE c.id = p.contract_id) AS contract_number
 FROM inspection_plans p"""
 
 
@@ -145,45 +147,66 @@ def _user_sites(u: dict) -> Optional[set]:
     return {r["site_id"] for r in db.rows("SELECT site_id FROM user_scopes WHERE user_id = ?", (u["id"],))}
 
 
-def mail_lines(items: list[dict], lang: str = "de") -> list[str]:
-    from . import i18n
+def mail_lines(items: list[dict], lang: str = "de", deals: Optional[list[dict]] = None) -> list[str]:
+    from . import contracts, i18n
     t = lambda s, **kw: i18n.t(lang, s, **kw)                                                   # noqa: E731
-    lines = [t("Wartungs- und Prüffristen – diese Prüfungen sind fällig:")]
-    for key in ATTENTION:
-        n = sum(1 for x in items if x["status"] == key)
-        if n:
-            lines.append(f"• {t(STATUS[key])}: {n}")
-    for x in items[:40]:
-        when = x["next_due"] or t("kein Termin")
-        lines.append(t("  – {site} {host}: {title} ({kind}), fällig {when}", site=x["site_code"] or "–", host=x["hostname"], title=x["title"],
-                       kind=t(KINDS[x["kind"]]), when=when) + (t(" – Mängel offen") if x["defects_open"] else ""))
-    if len(items) > 40:
-        lines.append(t("  … und {n} weitere", n=len(items) - 40))
-    lines.append(t("Details unter „Prüffristen“ in Strippenwerk."))
+    lines = []
+    if items:
+        lines.append(t("Wartungs- und Prüffristen – diese Prüfungen sind fällig:"))
+        for key in ATTENTION:
+            n = sum(1 for x in items if x["status"] == key)
+            if n:
+                lines.append(f"• {t(STATUS[key])}: {n}")
+        for x in items[:40]:
+            when = x["next_due"] or t("kein Termin")
+            lines.append(t("  – {site} {host}: {title} ({kind}), fällig {when}", site=x["site_code"] or "–", host=x["hostname"], title=x["title"],
+                           kind=t(KINDS[x["kind"]]), when=when) + (t(" – Mängel offen") if x["defects_open"] else ""))
+        if len(items) > 40:
+            lines.append(t("  … und {n} weitere", n=len(items) - 40))
+    if deals:
+        lines.append(t("Wartungsverträge mit Handlungsbedarf:"))
+        for c in deals[:40]:
+            name = " ".join(x for x in (c["number"], c["title"]) if x)
+            if c["status"] == "notice":
+                what = t("kündbar bis {d}, sonst Verlängerung bis {e}", d=c["notice_by"], e=add_months(date.fromisoformat(c["term_end"]), c["renew_months"]).isoformat())
+            elif c["status"] == "ending":
+                what = t("läuft aus am {d}", d=c["term_end"])
+            else:
+                what = t("abgelaufen seit {d}", d=c["term_end"])
+            lines.append(t("  – {site} {name} ({company}): {what}", site=c["site_code"] or t("alle Standorte"), name=name, company=c["company"] or "–", what=what))
+    lines.append(t("Details unter „Prüffristen“ und „Wartungsverträge“ in Strippenwerk.") if deals else t("Details unter „Prüffristen“ in Strippenwerk."))
     return lines
 
 
 def weekly_mail(today: Optional[date] = None, force: bool = False) -> int:
-    """Montags einmal je Kalenderwoche (``force``: sofort). Jeder Empfänger bekommt nur die Standorte, die er sieht. Liefert die Zahl der Mails."""
-    from . import cleanup, i18n, mailer, notifications
+    """Montags einmal je Kalenderwoche (``force``: sofort). Jeder Empfänger bekommt nur die Standorte, die er sieht
+    (standortübergreifende Verträge nur globale Benutzer). Liefert die Zahl der Mails."""
+    from . import cleanup, contracts, i18n, mailer, notifications
     today = today or date.today()
     key = cleanup.week_key(today)
     if not force and (today.weekday() != 0 or db.get_setting("inspection_report_week") == key):
         return 0
     db.put_settings({"inspection_report_week": key})
     items = overview(cleanup.SYSTEM, status="attention", today=today)
-    if not items:
+    deals = contracts.overview(cleanup.SYSTEM, status="attention", today=today)
+    if not items and not deals:
         return 0
     link = notifications._link(mailer.settings(), "/inspections")
     sent = 0
-    for u in _recipients({x["site_id"] for x in items if x["site_id"]}):
+    for u in _recipients({x["site_id"] for x in [*items, *deals] if x["site_id"]}):
         sites = _user_sites(u)
         mine = [x for x in items if sites is None or x["site_id"] in sites]
-        if not mine:
+        my_deals = [c for c in deals if sites is None or (c["site_id"] is not None and c["site_id"] in sites)]
+        if not mine and not my_deals:
             continue
 
-        def compose(lang: str, mine=mine):
-            return (i18n.t(lang, "[Strippenwerk] Prüffristen: {n} Prüfungen fällig", n=len(mine)), mail_lines(mine, lang))
+        def compose(lang: str, mine=mine, my_deals=my_deals):
+            if my_deals:
+                subject = i18n.t(lang, "[Strippenwerk] Prüffristen und Verträge: {n} Punkte", n=len(mine) + len(my_deals))
+            else:
+                subject = i18n.t(lang, "[Strippenwerk] Prüffristen: {n} Prüfungen fällig", n=len(mine))
+            return subject, mail_lines(mine, lang, my_deals)
+        sites_of = {x["site_id"] for x in [*mine, *my_deals]}
         sent += notifications._deliver([u], "inspection_due", compose, link, "inspection_due", "report", "inspections",
-                                       eligible=lambda d, mine=mine: all(notifications.can_see(d, x["site_id"]) for x in mine), wait=True) > 0
+                                       eligible=lambda d, sites_of=sites_of: all(notifications.can_see(d, s) for s in sites_of), wait=True) > 0
     return sent

@@ -492,6 +492,18 @@ export const enApi = [
   ["Ergebnis '%s' ist ungültig (erlaubt: %s)", "Result '{1}' is invalid (allowed: {2})"],
   ["Status '%s' ist ungültig", "Status '{1}' is invalid"],
   ["Objektart '%s' ist ungültig (erlaubt: %s)", "Object type '{1}' is invalid (allowed: {2})"],
+  // Wartungsverträge
+  ["Vertrag nicht gefunden", "Contract not found"],
+  ["Kontakt nicht gefunden", "Contact not found"],
+  ["Wartungsverträge pflegen nur Administratoren des Standorts", "Only site administrators maintain maintenance contracts"],
+  ["Standortübergreifende Verträge pflegen nur globale Administratoren", "Only global administrators maintain contracts for all sites"],
+  ["Das Vertragsende liegt vor dem Beginn", "The contract end is before its start"],
+  ["Eine automatische Verlängerung braucht ein Laufzeitende", "An automatic renewal needs an end of term"],
+  ["%s zugeordnete Geräte stehen an einem anderen Standort", "{1} assigned devices are at a different site"],
+  ["Dieses Gerät erfordert die Freigabe für den Bereich %s", "This device requires the permission for the area {1}"],
+  ["Das Gerät steht an einem anderen Standort als der Vertrag", "The device is at a different site than the contract"],
+  ["Das Gerät ist dem Vertrag schon zugeordnet", "The device is already assigned to the contract"],
+  ["Das Gerät ist diesem Vertrag nicht zugeordnet", "The device is not assigned to this contract"],
   // zuletzt: allgemeine Muster (spezifischere stehen oben)
   ['%s nicht gefunden', '{1} not found'],
 ]
