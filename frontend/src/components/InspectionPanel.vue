@@ -75,8 +75,26 @@
         <div class="flex gap-3 flex-wrap">
           <button v-if="canRecord" :class="btnLink" @click="openRecord(p)">{{ $t('Prüfung eintragen') }}</button>
           <button v-if="p.records.length" :class="btnLink" @click="toggle(p.id)">{{ open.has(p.id) ? $t('Protokolle ausblenden') : $t('Protokolle ({n})', { n: p.records.length }) }}</button>
+          <button v-if="downtimeOk && p.active" :class="btnLink" @click="openDowntime(p)">{{ $t('Downtime in Checkmk') }}</button>
           <button v-if="canPlan" :class="btnLink" @click="openEdit(p)">{{ $t('Bearbeiten') }}</button>
           <button v-if="canPlan" :class="btnDanger" @click="removePlan(p)">{{ $t('Löschen') }}</button>
+        </div>
+
+        <!-- Wartungstermin als Downtime -->
+        <div v-if="down && down.plan_id === p.id" class="rounded-lg bg-slate-50 dark:bg-slate-700/40 p-3 space-y-2">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <div><label :class="lbl">{{ $t('Beginn') }}</label><input v-model="down.start" type="datetime-local" :class="inp" /></div>
+            <div><label :class="lbl">{{ $t('Dauer (Stunden)') }}</label><input v-model.number="down.hours" type="number" min="0.25" max="168" step="0.25" :class="inp" /></div>
+            <div><label :class="lbl">{{ $t('Kommentar') }}</label><input v-model="down.comment" :class="inp" maxlength="500" :placeholder="p.title" /></div>
+          </div>
+          <div class="flex flex-wrap gap-3 text-xs">
+            <label v-for="d in down.devices" :key="d.device_id" class="flex items-center gap-1"><input v-model="down.picked" type="checkbox" :value="d.device_id" /> {{ d.hostname }}</label>
+          </div>
+          <p v-if="down.message" class="text-sm" :class="down.failed ? 'text-red-500 dark:text-red-400' : 'text-green-700 dark:text-green-400'">{{ down.message }}</p>
+          <div class="flex gap-2 justify-end">
+            <button :class="btnGhost" @click="down = null">{{ $t('Schließen') }}</button>
+            <button :class="btnPrimary" :disabled="!down.start || !down.hours || !down.picked.length || busy" @click="saveDowntime">{{ $t('Downtime setzen') }}</button>
+          </div>
         </div>
 
         <!-- Prüfung eintragen -->
@@ -132,6 +150,7 @@ import { inp, lbl, card, th, td, btnPrimary, btnGhost, btnLink, btnDanger, INSPE
 const props = defineProps({ objectType: { type: String, default: 'device' }, objectId: { type: Number, default: null } })
 const plans = ref([]), canPlan = ref(false), canRecord = ref(false), err = ref(''), busy = ref(false)
 const form = ref(null), rec = ref(null), open = ref(new Set()), deals = ref([]), choices = ref([]), dealPick = ref(null)
+const down = ref(null), downtimeOk = ref(false)
 const me = getUser()?.username || ''
 const today = new Date().toISOString().slice(0, 10)
 const fmtDate = s => new Date(s + 'T00:00:00').toLocaleDateString(locale())
@@ -140,7 +159,7 @@ async function load() {
   if (!props.objectId) { plans.value = []; return }
   try {
     const r = await api.inspections(props.objectType, props.objectId)
-    plans.value = r.plans; canPlan.value = r.can_plan; canRecord.value = r.can_record; err.value = ''
+    plans.value = r.plans; canPlan.value = r.can_plan; canRecord.value = r.can_record; downtimeOk.value = r.downtime_available; err.value = ''
   } catch (e) { err.value = errText(e) }
   try { const c = await api.contractsFor(props.objectType, props.objectId); deals.value = c.contracts; choices.value = c.choices } catch { deals.value = []; choices.value = [] }
 }
@@ -150,6 +169,21 @@ async function linkDeal() {
 async function unlinkDeal(c) {
   if (!confirm(t('Gerät aus dem Vertrag „{n}“ nehmen?', { n: c.title }))) return
   try { await api.removeContractObject(c.id, props.objectId, props.objectType); await load() } catch (e) { err.value = errText(e) }
+}
+async function openDowntime(p) {
+  try {
+    const r = await api.downtimeDevices(p.id)
+    down.value = { plan_id: p.id, start: '', hours: 2, comment: '', devices: r.devices, picked: r.devices.filter(d => d.own).map(d => d.device_id), message: '', failed: false }
+  } catch (e) { err.value = errText(e) }
+}
+async function saveDowntime() {
+  busy.value = true
+  const d = down.value
+  try {
+    const r = await api.setDowntime(d.plan_id, { start: new Date(d.start).toISOString(), hours: d.hours, comment: d.comment, device_ids: d.picked })
+    d.failed = !!r.failed.length
+    d.message = [r.set.length ? t('Downtime gesetzt für {h}', { h: r.set.join(', ') }) : '', ...r.failed.map(f => `${f.host_name}: ${f.error}`)].filter(Boolean).join(' · ')
+  } catch (e) { d.failed = true; d.message = errText(e) } finally { busy.value = false }
 }
 function openNew() {
   const only = deals.value.length === 1 ? deals.value[0] : null

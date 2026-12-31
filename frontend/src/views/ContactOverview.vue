@@ -18,6 +18,7 @@
       <div class="w-44"><label :class="lbl">{{ $t('Herkunft') }}</label>
         <select v-model="f.kind" :class="inp"><option value="">{{ $t('alle') }}</option><option value="user">{{ $t('Benutzer (Standort-Rolle)') }}</option><option value="contact">{{ $t('Kontaktverzeichnis') }}</option></select></div>
       <button v-if="filtered" :class="btnLink" class="pb-2" @click="reset">{{ $t('Filter zurücksetzen') }}</button>
+      <SavedFilters view="contacts" class="pb-1" :params="f" @apply="p => { f = { ...emptyF(), ...p } }" />
       <span class="text-xs text-slate-400 pb-2">{{ $t('{n} Einträge', { n: total }) }}</span>
     </div>
 
@@ -47,6 +48,7 @@
 </template>
 
 <script setup>
+import SavedFilters from '../components/SavedFilters.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { api, errText } from '../api.js'
 import { inp, lbl, card, th, td, btnGhost, btnLink } from '../ui.js'

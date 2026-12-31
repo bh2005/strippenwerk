@@ -8,7 +8,7 @@
     <p v-if="err" class="text-sm text-red-500 dark:text-red-400">{{ err }}</p>
 
     <div class="flex gap-1 border-b border-slate-200 dark:border-slate-700">
-      <button v-for="[k, l] in [['equipment', 'Einrichtungen'], ['capacity', 'Leistung (kVA)'], ['cables', 'Starkstromkabel']]" :key="k" @click="tab = k"
+      <button v-for="[k, l] in [['equipment', 'Einrichtungen'], ['capacity', 'Leistung (kVA)'], ['selectivity', 'Selektivität'], ['cables', 'Starkstromkabel']]" :key="k" @click="tab = k"
         class="px-4 py-2 text-sm font-medium -mb-px border-b-2 transition-colors"
         :class="tab === k ? 'border-ks-600 text-ks-700 dark:text-ks-400' : 'border-transparent text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'">{{ $t(l) }}</button>
     </div>
@@ -22,7 +22,7 @@
           <select v-model="type" :class="inp" @change="load"><option value="">{{ $t('alle') }}</option><option v-for="k in TYPES" :key="k" :value="k">{{ typeLabel(k) }}</option></select></div>
       </template>
       <SavedFilters :view="'energy'" :params="savedParams" @apply="applyFilter" />
-      <span class="text-xs text-slate-400 pb-2">{{ tab === 'equipment' ? $t('{n} Einrichtungen', { n: equipment.length }) : tab === 'capacity' ? $t('{n} Einrichtungen', { n: capacity.length }) : $t('{n} Kabel', { n: cables.length }) }}</span>
+      <span class="text-xs text-slate-400 pb-2">{{ tab === 'equipment' ? $t('{n} Einrichtungen', { n: equipment.length }) : tab === 'capacity' ? $t('{n} Einrichtungen', { n: capacity.length }) : tab === 'selectivity' ? $t('{n} Paare', { n: pairs.length }) : $t('{n} Kabel', { n: cables.length }) }}</span>
     </div>
 
     <div v-if="tab === 'equipment'" :class="card" class="overflow-x-auto">
@@ -46,7 +46,7 @@
     <div v-if="tab === 'capacity'" :class="card" class="overflow-x-auto">
       <p class="px-3 pt-3 text-xs text-slate-500 dark:text-slate-400">{{ $t('Nennleistung und geplante Last pflegst du am Gerät (Trafo, Verteiler, Sicherung). Die Last eines Abgangs wird dem speisenden Gerät angerechnet; die Speiserichtung folgt den Kabeln (Trafo → Verteiler → Sicherung).') }}</p>
       <table class="w-full text-sm">
-        <thead><tr><th :class="th">{{ $t('Name') }}</th><th :class="th">{{ $t('Typ') }}</th><th :class="th">{{ $t('Standort') }}</th><th :class="th">{{ $t('Nennleistung') }}</th><th :class="th">{{ $t('Geplant') }}</th><th :class="th">{{ $t('Frei') }}</th><th :class="th" style="min-width:10rem">{{ $t('Auslastung') }}</th><th :class="th">{{ $t('Speisung') }}</th><th :class="th">{{ $t('Abgänge') }}</th></tr></thead>
+        <thead><tr><th :class="th">{{ $t('Name') }}</th><th :class="th">{{ $t('Typ') }}</th><th :class="th">{{ $t('Standort') }}</th><th :class="th">{{ $t('Nennleistung') }}</th><th :class="th">{{ $t('Geplant') }}</th><th :class="th">{{ $t('Frei') }}</th><th :class="th" style="min-width:10rem">{{ $t('Auslastung') }}</th><th :class="th">{{ $t('Je Phase L1 / L2 / L3') }}</th><th :class="th">{{ $t('Speisung') }}</th><th :class="th">{{ $t('Abgänge') }}</th></tr></thead>
         <tbody>
           <tr v-for="d in capacity" :key="d.id" class="border-t border-slate-100 dark:border-slate-700">
             <td :class="td"><router-link :to="'/devices/' + d.id" class="font-medium hover:underline">{{ d.hostname }}</router-link></td>
@@ -59,6 +59,11 @@
               <div v-if="d.used_pct != null" class="h-2 rounded bg-slate-200 dark:bg-slate-700" :title="d.used_pct + ' %'"><div class="h-2 rounded" :style="{ width: Math.min(100, d.used_pct) + '%', background: stateColor(d.state) }"></div></div>
               <span v-if="d.used_pct != null" class="text-[10px] text-slate-400">{{ d.used_pct }} %</span><span v-else class="text-xs text-slate-400">{{ $t('Nennleistung fehlt') }}</span>
             </td>
+            <td :class="td" class="text-xs whitespace-nowrap">
+              <template v-if="d.phases_kva"><span :style="d.phase_state ? { color: stateColor(d.phase_state) } : {}" class="font-semibold">{{ d.phase_pct ? d.phase_pct.map(v => v + ' %').join(' / ') : d.phases_kva.join(' / ') + ' kVA' }}</span>
+                <span v-if="d.phases_estimated" class="text-slate-400" :title="$t('Abgänge ohne Phasenangabe sind gleichmäßig verteilt')"> ≈</span></template>
+              <template v-else>–</template>
+            </td>
             <td :class="td" class="text-xs">
               <span :class="d.supply === 'none' ? 'text-red-600 dark:text-red-400 font-semibold' : d.supply === 'single' ? 'text-amber-600 dark:text-amber-400' : ''">{{ supplyLabel(d.supply) }}</span>
               <div v-if="d.feeders.length" class="text-[10px] text-slate-400">{{ d.feeders.map(f => f.hostname).join(' + ') }}</div>
@@ -67,7 +72,24 @@
             </td>
             <td :class="td" class="text-xs">{{ d.children.map(k => k.hostname + ' (' + k.load_kva + ')').join(', ') || '–' }}</td>
           </tr>
-          <tr v-if="!capacity.length"><td colspan="9" :class="td" class="text-slate-400">{{ $t('Keine Einrichtungen.') }}</td></tr>
+          <tr v-if="!capacity.length"><td colspan="10" :class="td" class="text-slate-400">{{ $t('Keine Einrichtungen.') }}</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div v-if="tab === 'selectivity'" :class="card" class="overflow-x-auto">
+      <p class="px-3 pt-3 text-xs text-slate-500 dark:text-slate-400">{{ $t('Grobprüfung aus Bemessungsstrom und Charakteristik am Gerät. Sie ersetzt keinen Selektivitätsnachweis nach Herstellerangaben.') }}</p>
+      <table class="w-full text-sm">
+        <thead><tr><th :class="th">{{ $t('Ergebnis') }}</th><th :class="th">{{ $t('Standort') }}</th><th :class="th">{{ $t('Vorgeschaltet') }}</th><th :class="th">{{ $t('Nachgeschaltet') }}</th><th :class="th">{{ $t('Verhältnis') }}</th><th :class="th">{{ $t('Begründung') }}</th></tr></thead>
+        <tbody>
+          <tr v-for="r in pairs" :key="r.up.id + '-' + r.down.id" class="border-t border-slate-100 dark:border-slate-700">
+            <td :class="td" class="text-xs font-semibold" :style="{ color: stateColor(PAIR[r.state][1]) }">{{ $t(PAIR[r.state][0]) }}</td>
+            <td :class="td" class="text-xs">{{ r.site_code || '–' }}</td>
+            <td v-for="x in [r.up, r.down]" :key="x.id" :class="td"><router-link :to="'/devices/' + x.id" class="font-medium hover:underline">{{ x.hostname }}</router-link> <span class="text-xs text-slate-400">{{ x.rated_a }} A {{ x.trip_char }}</span></td>
+            <td :class="td" class="text-xs">{{ r.ratio }}</td>
+            <td :class="td" class="text-xs">{{ $t(r.reason) }}</td>
+          </tr>
+          <tr v-if="!pairs.length"><td colspan="6" :class="td" class="text-slate-400">{{ $t('Keine Paare. Dafür brauchen mindestens zwei verbundene Schutzorgane einen Bemessungsstrom.') }}</td></tr>
         </tbody>
       </table>
     </div>
@@ -119,7 +141,8 @@ async function setFeed(c, v) {
 }
 const SUPPLY = { source: 'Quelle', none: 'ohne Speisung', single: 'einfach', redundant: 'redundant' }
 const supplyLabel = k => t(SUPPLY[k] || k)
-const sites = ref([]), equipment = ref([]), cables = ref([]), capacity = ref([]), journal = ref(null)
+const sites = ref([]), equipment = ref([]), cables = ref([]), capacity = ref([]), pairs = ref([]), journal = ref(null)
+const PAIR = { ok: ['selektiv', 'ok'], check: ['prüfen', 'warn'], fail: ['nicht selektiv', 'over'] }
 const stateColor = s => ({ over: '#dc2626', warn: '#d97706', ok: '#16a34a' }[s] || '#94a3b8')
 let timer
 const debounced = () => { clearTimeout(timer); timer = setTimeout(load, 300) }
@@ -131,6 +154,7 @@ async function load() {
   try {
     if (tab.value === 'equipment') equipment.value = await api.energyEquipment({ site_id: siteId.value || undefined, type: type.value || undefined, q: q.value.trim() || undefined })
     else if (tab.value === 'capacity') capacity.value = await api.energyCapacity({ site_id: siteId.value || undefined })
+    else if (tab.value === 'selectivity') pairs.value = await api.energySelectivity({ site_id: siteId.value || undefined })
     else cables.value = await api.energyCables({ q: q.value.trim() || undefined, site_id: siteId.value || undefined })
     err.value = ''
   } catch (e) { err.value = errText(e) }
@@ -140,10 +164,12 @@ function exportCsv() {
     ? [['Name', 'Typ', 'Hersteller', 'Modell', 'Standort', 'Ort', 'Ports', 'Ports belegt'], ...equipment.value.map(d => [d.hostname, typeLabel(d.type), d.vendor, d.model, d.site_code, d.location, d.ports, d.ports_used])]
     : tab.value === 'capacity'
     ? [['Name', 'Typ', 'Standort', 'Nennleistung (kVA)', 'Geplant (kVA)', 'Frei (kVA)', 'Auslastung (%)', 'Speisung', 'Einspeisungen', 'N-1 (kVA)'], ...capacity.value.map(d => [d.hostname, typeLabel(d.type), d.site_code, d.rated_kva ?? '', d.planned_kva, d.free_kva ?? '', d.used_pct ?? '', supplyLabel(d.supply), d.feeders.map(f => f.hostname).join(' + '), d.n1_kva ?? ''])]
+    : tab.value === 'selectivity'
+    ? [['Ergebnis', 'Standort', 'Vorgeschaltet', 'A', 'Charakteristik', 'Nachgeschaltet', 'A', 'Charakteristik', 'Begründung'], ...pairs.value.map(r => [PAIR[r.state][0], r.site_code, r.up.hostname, r.up.rated_a, r.up.trip_char, r.down.hostname, r.down.rated_a, r.down.trip_char, r.reason])]
     : [['Standort', 'Kabel', 'Bündel', 'Typ', 'Aufbau', 'Länge (m)', 'Von', 'Nach'], ...cables.value.map(c => [c.site_a === c.site_b || !c.site_b ? c.site_a : c.site_a + ' / ' + c.site_b, c.cable_label, c.bundle_name || '', c.cable_type, c.spec, c.length_m ?? '', `${c.port_a.device_hostname}:${c.port_a.name}`, `${c.port_b.device_hostname}:${c.port_b.name}`])]
   const cell = x => { x = x == null ? '' : String(x); if (/^[=+\-@]/.test(x)) x = "'" + x; return /[;"\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x }
   const blob = new Blob(['\ufeff' + rows.map(r => r.map(cell).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' })
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = tab.value === 'equipment' ? 'energie-einrichtungen.csv' : tab.value === 'capacity' ? 'energie-leistung.csv' : 'energie-kabel.csv'; a.click(); URL.revokeObjectURL(a.href)
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = tab.value === 'equipment' ? 'energie-einrichtungen.csv' : tab.value === 'capacity' ? 'energie-leistung.csv' : tab.value === 'selectivity' ? 'energie-selektivitaet.csv' : 'energie-kabel.csv'; a.click(); URL.revokeObjectURL(a.href)
 }
 watch(tab, load)
 onMounted(async () => { try { sites.value = await api.sites() } catch {} ; load() })

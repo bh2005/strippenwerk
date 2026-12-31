@@ -20,6 +20,7 @@
       <select v-model="fSite" :class="inp" class="!w-56" :title="$t('Standort')"><option value="">{{ $t('alle Standorte') }}</option><option v-for="s in siteChoices" :key="s.id" :value="s.id">{{ s.code }} · {{ s.name }}</option></select>
       <select v-model="fKind" :class="inp" class="!w-48" :title="$t('Art')"><option value="">{{ $t('alle Arten') }}</option><option v-for="k in kindChoices" :key="k" :value="k">{{ kindLabel(k) }}</option></select>
       <input v-model="fText" :class="inp" class="!w-64" :placeholder="$t('Location suchen (Name, Pfad, Kennung) …')" />
+      <SavedFilters view="racks" :params="{ site_id: fSite, kind: fKind, q: fText.trim() }" @apply="p => { fSite = p.site_id ?? ''; fKind = p.kind ?? ''; fText = p.q ?? '' }" />
       <button v-if="fSite || fKind || fText" type="button" :class="btnLink" @click="fSite = ''; fKind = ''; fText = ''">{{ $t('Filter zurücksetzen') }}</button>
       <span class="text-xs text-slate-400">{{ $t('{a} von {b}', { a: shownRacks.length, b: racks.length }) }}</span>
     </div>
@@ -179,6 +180,7 @@
 </template>
 
 <script setup>
+import SavedFilters from '../components/SavedFilters.vue'
 import { t } from '../i18n.js'
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'

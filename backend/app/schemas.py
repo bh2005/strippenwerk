@@ -80,6 +80,11 @@ class DeviceIn(BaseModel):
     side_slot: str = ""                         # bei vertical: left | right
     rated_kva: Optional[float] = Field(default=None, ge=0, le=1000000)   # Energie: Nennleistung (Kapazität) in kVA – beim Update nur geändert, wenn mitgesendet
     load_kva: Optional[float] = Field(default=None, ge=0, le=1000000)    # Energie: geplante Last in kVA – beim Update nur geändert, wenn mitgesendet
+    load_l1_kva: Optional[float] = Field(default=None, ge=0, le=1000000)  # Energie: Last je Außenleiter in kVA
+    load_l2_kva: Optional[float] = Field(default=None, ge=0, le=1000000)
+    load_l3_kva: Optional[float] = Field(default=None, ge=0, le=1000000)
+    rated_a: Optional[float] = Field(default=None, gt=0, le=100000)       # Bemessungsstrom des Schutzorgans in A
+    trip_char: str = Field(default="", max_length=8)                      # '' | gG | aM | B | C | D | K | Z
     poe_budget_w: Optional[float] = Field(default=None, ge=0, le=100000)  # Switch: PoE-Budget in Watt – beim Update nur geändert, wenn mitgesendet
     power_w: Optional[float] = Field(default=None, ge=0, le=1000000)      # Leistungsaufnahme in Watt (Rack-Last) – beim Update nur geändert, wenn gesendet
     poe_draw_w: Optional[float] = Field(default=None, ge=0, le=1000)      # Verbraucher: PoE-Leistungsaufnahme in Watt – beim Update nur geändert, wenn mitgesendet

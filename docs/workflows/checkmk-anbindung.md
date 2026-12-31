@@ -155,3 +155,9 @@ curl -X POST -H "X-Auth-Token: $TOKEN" -H 'Content-Type: application/json' \
      https://opp.example.test/api/checkmk/hosts
 # → {"host_name": "ap-lager-01", "folder": "/strippenwerk", "ping_only": true, "pending_activation": true, "location_tag": "LOC026"}
 ```
+
+## Downtimes
+
+Für **Downtime in Checkmk** (siehe [Prüffristen](pruefristen.md)) braucht die Rolle des Automation-Users das Recht `action.downtimes`
+(in der Rolle `user` enthalten). Checkmk erlaubt Befehle unter Umständen nur an Hosts, für die der Benutzer Kontakt ist; dann den User
+in die passende Kontaktgruppe aufnehmen. Meldet Strippenwerk 401/403 für einen Host, fehlt eines von beidem.

@@ -17,7 +17,8 @@ const T = {
 <li><b>Mobile Maschine</b> (z. B. Lader) liegt am Standort und lässt sich mit „Verlegen“ samt Schaltkasten und Geräten an einen anderen Standort bringen. Die Änderung steht im Audit-Log.</li></ul>
 <ul><li>Wähle links einen Standort, rechts erscheint seine Struktur.</li>
 <li>Ein <b>Rack</b> braucht die Anzahl Höheneinheiten (HE), damit die Rack-Ansicht sie darstellen kann.</li>
-<li>Standorte oder Locations mit Geräten lassen sich nicht löschen.</li></ul>
+<li>Standorte oder Locations mit Geräten lassen sich nicht löschen.</li>
+<li>Locations ankreuzen → <b>Massenänderung</b> (Notiz, Tags, eigene Felder). Filter lassen sich speichern.</li></ul>
 <p><b>Assistent: Neuer Standort</b> führt in drei Schritten durch Standort, Struktur und Prüfung. „Mehrere …“ legt z. B. 10 Racks mit Namensmuster <code>Rack {n}</code> auf einmal an. Mit „Struktur-Assistent“ ergänzt du einen vorhandenen Standort.</p>
 <p class="help-tip">Beim Import genügt ein Pfad wie <code>SITE-A/Gebäude 1/Raum 2/Rack 3</code> – fehlende Ebenen werden angelegt.</p>`,
 
@@ -112,6 +113,7 @@ const T = {
 <h3>Auf der Geräteseite</h3>
 <ul><li><b>Wartung und Prüfung</b>: Prüfpläne, Protokolle, Mängel und Wartungsverträge.</li>
 <li><b>Bilder und Dokumente</b>: Fotos (am Handy direkt mit der Kamera) und Unterlagen.</li>
+<li>Ports ankreuzen → <b>Massenänderung</b> (Medium, Geschwindigkeit, PoE, Beschreibung).</li>
 <li><b>Module</b> (SFP, Linecards), <b>Tags und Felder</b>, <b>PoE-Budget</b> bei Switches und der Live-Status aus Checkmk.</li></ul>`,
 
   '/racks': `<h2>Racks</h2>
@@ -168,6 +170,8 @@ const T = {
 <h3>Mängel</h3>
 <ul><li>Bei einer Prüfung mit Mängeln wird <b>jede Zeile</b> der Beschreibung ein eigener Mangel, mit Frist und Verantwortlichem.</li>
 <li>„Mängel offen“ endet erst, wenn alle als <b>behoben</b> eingetragen sind. Eine spätere Prüfung ohne Mängel schließt nichts von selbst.</li></ul>
+<h3>Downtime</h3>
+<p><b>Downtime in Checkmk</b> am Prüfplan (Geräteseite) setzt für den Wartungstermin eine Host-Downtime.</p>
 <p class="help-tip">Montags geht eine Mail mit fälligen Prüfungen und offenen Mängeln an die Administratoren des Standorts.</p>`,
 
   '/contracts': `<h2>Wartungsverträge</h2>
@@ -188,7 +192,9 @@ const T = {
 <ul><li>Die Ansichten sind <b>lesend</b>: geändert wird über Geräte, Kabel und Patchaufträge.</li>
 <li>Nennleistung und geplante Last pflegst du am Gerät. Die Last eines Abgangs zählt beim speisenden Gerät.</li>
 <li>Die Speiserichtung folgt Gerätetyp und Kabeln oder wird je Kabel ausdrücklich festgelegt („Speist“).</li>
-<li>Bei Redundanz zeigt die N-1-Prüfung die Last, wenn eine Einspeisung ausfällt.</li></ul>
+<li>Bei Redundanz zeigt die N-1-Prüfung die Last, wenn eine Einspeisung ausfällt.</li>
+<li><b>Je Phase</b>: Lasten L1–L3 am Gerät ergeben die Auslastung je Außenleiter (≈ = teils gleichmäßig geschätzt).</li>
+<li><b>Selektivität</b>: Grobprüfung aus Bemessungsstrom und Charakteristik; bei gG/gG gilt das Verhältnis 1,6. Kein Nachweis.</li></ul>
 <p class="help-tip">Ändern darf nur, wer die Freigabe für den Bereich Energie hat.</p>`,
 
   '/ot': `<h2>OT / Anlagennetz</h2>

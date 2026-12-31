@@ -2,6 +2,15 @@
 
 Format: `## <Version> – <Datum>`, darunter je Änderung eine Zeile `- Titel: Beschreibung`. Neueste Version zuerst. Wird in der Verwaltung unter „Releases“ angezeigt.
 
+## 0.62.0 – 2026-12-31
+- Gespeicherte Filter auch für Locations (Standorte), Racks und Ansprechpartner. Massenänderung mit Vorschau und Rückgängig auch für Ports (Medium, Geschwindigkeit, PoE, Beschreibung; auf der Geräteseite) und Locations (Notiz, Tags, eigene Felder; auf der Standortseite).
+
+## 0.61.0 – 2026-12-31
+- Energie: Last je Außenleiter (L1–L3) an Trafo, Verteiler und Sicherung mit Auslastung je Phase in der Leistungsplanung, sowie Bemessungsstrom und Charakteristik je Schutzorgan mit neuem Reiter „Selektivität“ (Grobprüfung, kein Nachweis nach Herstellerangaben).
+
+## 0.60.0 – 2026-12-31
+- Downtime in Checkmk: Am Prüfplan lässt sich für einen Wartungstermin eine Host-Downtime setzen (Beginn, Dauer, Kommentar), für das Gerät und auf Wunsch für die weiteren Geräte des Wartungsvertrags. Nur Administratoren und Planer; der Automation-User braucht in Checkmk das Recht, Downtimes zu setzen.
+
 ## 0.59.0 – 2026-12-31
 - Mängelverfolgung: Mängel aus einer Prüfung sind eigene Punkte mit Frist, Verantwortlichem und „behoben am“ (eine Zeile der Beschreibung je Mangel). „Mängel offen“ endet erst, wenn alle behoben sind; eine spätere Prüfung ohne Mängel schließt nichts mehr von selbst. Bearbeiten auf der Geräteseite und im neuen Reiter „Mängel“ unter „Prüffristen“ (mit CSV-Export), offene Mängel stehen in der Wochenmail. Vorhandene Protokolle mit Mängeln werden übernommen.
 - Hilfe: Hilfetexte (F1) für alle bisher fehlenden Seiten und Verwaltungs-Reiter, neue Handbuch-Abschnitte zu Wartung und Verträgen, Dateiablage, Planung und Auswertung, deutsch und englisch.

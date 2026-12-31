@@ -1,5 +1,6 @@
-"""Massenänderung (Bulk-Edit) mit Vorschau für Geräte (Status, Typ, Hersteller, Modell, Location, Notiz, Tags, eigene Felder) und Kabel
-(Kabelart, Farbe, Notiz, vorläufig, Tags, eigene Felder). Jeder Lauf lässt sich rückgängig machen, solange die Objekte seither nicht erneut geändert wurden.
+"""Massenänderung (Bulk-Edit) mit Vorschau für Geräte (Status, Typ, Hersteller, Modell, Location, Notiz, Tags, eigene Felder), Kabel
+(Kabelart, Farbe, Notiz, vorläufig, Tags, eigene Felder), Ports (Medium, Geschwindigkeit, PoE, Beschreibung) und Locations
+(Notiz, Tags, eigene Felder). Jeder Lauf lässt sich rückgängig machen, solange die Objekte seither nicht erneut geändert wurden.
 
 Alles oder nichts: Die Änderung wird nur ausgeführt, wenn für alle gewählten Geräte jede Prüfung besteht (Berechtigung, Standort, Rack-Regeln,
 Schreibsperren der Sonderbereiche). Die Vorschau führt dieselben Schritte aus und verwirft sie am Ende wieder."""
@@ -15,7 +16,7 @@ from pydantic import BaseModel, Field
 
 from .. import access, audit, db
 from ..auth import Principal
-from ..schemas import DEVICE_STATUS, DEVICE_TYPES, DeviceIn
+from ..schemas import DEVICE_STATUS, DEVICE_TYPES, POE_CLASSES, PORT_MEDIA, DeviceIn
 from . import masterdata
 from .catalog import check_cable_type
 from .meta import _normalise
@@ -51,6 +52,24 @@ class BulkCablesIn(BaseModel):
     note: Optional[str] = Field(default=None, max_length=2000)
     note_mode: str = "replace"
     provisional: Optional[bool] = None
+    add_tags: list[int] = Field(default_factory=list)
+    remove_tags: list[int] = Field(default_factory=list)
+    fields: dict = Field(default_factory=dict)
+
+
+class BulkPortsIn(BaseModel):
+    ids: list[int] = Field(min_length=1, max_length=500)
+    medium: Optional[str] = None
+    speed_mbps: Optional[int] = Field(default=None, ge=0)     # nur wirksam, wenn mitgesendet; null = leeren
+    poe: Optional[str] = None
+    description: Optional[str] = Field(default=None, max_length=500)
+    description_mode: str = "replace"                         # replace | append
+
+
+class BulkLocationsIn(BaseModel):
+    ids: list[int] = Field(min_length=1, max_length=500)
+    note: Optional[str] = Field(default=None, max_length=2000)
+    note_mode: str = "replace"
     add_tags: list[int] = Field(default_factory=list)
     remove_tags: list[int] = Field(default_factory=list)
     fields: dict = Field(default_factory=dict)
@@ -127,6 +146,76 @@ def _plan_cables(body: BulkCablesIn) -> dict:
     if not (plan["cols"] or "note" in plan or body.add_tags or body.remove_tags or plan["fields"]):
         raise HTTPException(400, "Keine Änderung gewählt")
     return plan
+
+
+def _plan_ports(body: BulkPortsIn) -> dict:
+    plan: dict = {"cols": {}, "fields": {}, "tags": ([], [], {})}
+    for col, allowed, label in (("medium", PORT_MEDIA, "Medium"), ("poe", POE_CLASSES, "PoE")):
+        value = getattr(body, col)
+        if value is not None:
+            if value not in allowed:
+                raise HTTPException(400, f"{label}: '{value}' ist ungültig (erlaubt: {', '.join(allowed)})")
+            plan["cols"][col] = value
+    if "speed_mbps" in body.model_fields_set:
+        plan["cols"]["speed_mbps"] = body.speed_mbps
+    if body.description is not None:
+        if body.description_mode not in ("replace", "append"):
+            raise HTTPException(400, "Beschreibung: Modus muss replace oder append sein")
+        plan["description"] = (body.description.strip(), body.description_mode)
+    if not (plan["cols"] or "description" in plan):
+        raise HTTPException(400, "Keine Änderung gewählt")
+    return plan
+
+
+def _plan_locations(body: BulkLocationsIn) -> dict:
+    plan: dict = {"cols": {}, "fields": {}}
+    if body.note is not None:
+        if body.note_mode not in ("replace", "append"):
+            raise HTTPException(400, "Notiz: Modus muss replace oder append sein")
+        plan["note"] = (body.note.strip(), body.note_mode)
+    _meta_plan(body, plan, "location", "Locations")
+    if not ("note" in plan or body.add_tags or body.remove_tags or plan["fields"]):
+        raise HTTPException(400, "Keine Änderung gewählt")
+    return plan
+
+
+def _text_change(cur: dict, col: str, label: str, plan_value: tuple, changes: list, write: dict) -> None:
+    text, mode = plan_value
+    val = (cur[col] + ("\n" if cur[col] and text else "") + text) if mode == "append" else text
+    if val != cur[col]:
+        write["cols"][col] = val
+        changes.append({"field": col, "label": label, "old": cur[col], "new": val})
+
+
+def _evaluate_port(me: Principal, cur: dict, plan: dict) -> tuple[list[dict], dict, Optional[str]]:
+    site = access.site_of_device(cur["device_id"])
+    if not access.can_read_site(me, site):
+        return [], {}, "Port nicht gefunden"
+    if not access.can_write_site(me, site):
+        return [], {}, "Keine Berechtigung für diesen Standort"
+    changes: list[dict] = []
+    write: dict = {"cols": {}, "tags_add": [], "tags_del": [], "cf": []}
+    labels = {"medium": "Medium", "speed_mbps": "Geschwindigkeit (Mbit/s)", "poe": "PoE"}
+    for col, val in plan["cols"].items():
+        if val != cur[col]:
+            write["cols"][col] = val
+            changes.append({"field": col, "label": labels[col], "old": _short(cur[col]), "new": _short(val)})
+    if "description" in plan:
+        _text_change(cur, "description", "Beschreibung", plan["description"], changes, write)
+    return changes, write, None
+
+
+def _evaluate_location(me: Principal, cur: dict, plan: dict) -> tuple[list[dict], dict, Optional[str]]:
+    if not access.can_read_site(me, cur["site_id"]):
+        return [], {}, "Location nicht gefunden"
+    if not access.can_write_site(me, cur["site_id"]):
+        return [], {}, "Keine Berechtigung für diesen Standort"
+    changes: list[dict] = []
+    write: dict = {"cols": {}, "tags_add": [], "tags_del": [], "cf": []}
+    if "note" in plan:
+        _text_change(cur, "note", "Notiz", plan["note"], changes, write)
+    _meta_eval("location", cur["id"], plan, changes, write)
+    return changes, write, None
 
 
 def _evaluate(me: Principal, cur: dict, plan: dict) -> tuple[list[dict], dict, Optional[str]]:
@@ -215,7 +304,10 @@ def _evaluate_cable(me: Principal, cur: dict, plan: dict) -> tuple[list[dict], d
 KINDS = {                                                        # Objektart -> Tabelle, Anzeigename, Spalte mit der Bezeichnung
     "device": {"table": "devices", "label": "hostname", "stamp": True},
     "cable": {"table": "cables", "label": "cable_label", "stamp": False},
+    "port": {"table": "ports", "label": "name", "stamp": False},
+    "location": {"table": "locations", "label": "name", "stamp": False},
 }
+WHAT = {"device": ("Gerät", "Geräte"), "cable": ("Kabel", "Kabel"), "port": ("Port", "Ports"), "location": ("Location", "Locations")}
 
 
 def _write(c: sqlite3.Connection, otype: str, oid: int, w: dict) -> None:
@@ -260,10 +352,12 @@ def _run(otype: str, ids_in: list[int], plan: dict, evaluate, me: Principal, app
     for oid in ids:
         cur = rows.get(oid)
         if not cur:
-            items.append({"id": oid, "hostname": f"#{oid}", "ok": False, "error": "Gerät nicht gefunden" if otype == "device" else "Kabel nicht gefunden", "changes": []})
+            items.append({"id": oid, "hostname": f"#{oid}", "ok": False, "error": f"{WHAT[otype][0]} nicht gefunden", "changes": []})
             continue
         changes, write, err = evaluate(me, cur, plan)
         name = cur[k["label"]] or f"#{oid}"
+        if otype == "port":                                        # Portnamen sind nur je Gerät eindeutig
+            name = f"{db.row('SELECT hostname FROM devices WHERE id = ?', (cur['device_id'],))['hostname']}:{name}"
         item = {"id": oid, "hostname": name, "ok": err is None, "error": err or "", "changes": changes}
         items.append(item)
         if err is None and changes:
@@ -298,7 +392,7 @@ def _run(otype: str, ids_in: list[int], plan: dict, evaluate, me: Principal, app
         for item in items:
             if item["changes"]:
                 audit.log_changes(me.name, f"{otype}.bulk_update", otype, item["id"], ", ".join(ch["label"] for ch in item["changes"]), item["changes"])
-        audit.log(me.name, f"bulk.{otype}s", otype, run_id or "", f"{result['changed']} {'Geräte' if otype == 'device' else 'Kabel'} geändert")
+        audit.log(me.name, f"bulk.{otype}s", otype, run_id or "", f"{result['changed']} {WHAT[otype][1]} geändert")
     return result
 
 
@@ -328,6 +422,26 @@ def apply_cables(body: BulkCablesIn, me: Principal = Depends(access.require_writ
     return _guard(_run("cable", body.ids, _plan_cables(body), _evaluate_cable, me, apply=True), "Kabeln")
 
 
+@router.post("/ports/preview")
+def preview_ports(body: BulkPortsIn, me: Principal = Depends(access.require_writer)):
+    return _run("port", body.ids, _plan_ports(body), _evaluate_port, me, apply=False)
+
+
+@router.post("/ports/apply")
+def apply_ports(body: BulkPortsIn, me: Principal = Depends(access.require_writer)):
+    return _guard(_run("port", body.ids, _plan_ports(body), _evaluate_port, me, apply=True), "Ports")
+
+
+@router.post("/locations/preview")
+def preview_locations(body: BulkLocationsIn, me: Principal = Depends(access.require_writer)):
+    return _run("location", body.ids, _plan_locations(body), _evaluate_location, me, apply=False)
+
+
+@router.post("/locations/apply")
+def apply_locations(body: BulkLocationsIn, me: Principal = Depends(access.require_writer)):
+    return _guard(_run("location", body.ids, _plan_locations(body), _evaluate_location, me, apply=True), "Locations")
+
+
 # ── Rückgängig ─────────────────────────────────────────────
 
 UNDO_DAYS = 14
@@ -355,6 +469,10 @@ def _undo_item(me: Principal, otype: str, oid: int, data: dict) -> tuple[list[di
     if otype == "device":
         site_ok = access.can_write_site(me, access.site_of_location(cur["location_id"])) and \
                   all(access.can_write_site(me, access.site_of_location(v)) for c, v in data["before"].items() if c == "location_id")
+    elif otype == "port":
+        site_ok = access.can_write_site(me, access.site_of_device(cur["device_id"]))
+    elif otype == "location":
+        site_ok = access.can_write_site(me, cur["site_id"])
     else:
         site_ok = access.can_write_site(me, access.site_of_port(cur["port_a_id"])) or access.can_write_site(me, access.site_of_port(cur["port_b_id"]))
     if not site_ok:

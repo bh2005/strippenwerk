@@ -108,6 +108,7 @@ export const T_EN = {
 <h3>On the device page</h3>
 <ul><li><b>Maintenance and inspection</b>: inspection plans, records, defects and maintenance contracts.</li>
 <li><b>Pictures and documents</b>: photos (directly from the phone camera) and files.</li>
+<li>Tick ports → <b>bulk change</b> (medium, speed, PoE, description).</li>
 <li><b>Modules</b> (SFP, line cards), <b>tags and fields</b>, <b>PoE budget</b> on switches and the live status from Checkmk.</li></ul>`,
 
   '/racks': `<h2>Racks</h2>
@@ -164,6 +165,8 @@ export const T_EN = {
 <h3>Defects</h3>
 <ul><li>For an inspection with defects, <b>each line</b> of the description becomes its own defect with a due date and a responsible person.</li>
 <li>“Defects open” only ends once all of them are recorded as <b>resolved</b>. A later clean inspection closes nothing by itself.</li></ul>
+<h3>Downtime</h3>
+<p><b>Downtime in Checkmk</b> at the plan (device page) sets a host downtime for the maintenance date.</p>
 <p class="help-tip">On Mondays the site administrators get a mail with due inspections and open defects.</p>`,
 
   '/contracts': `<h2>Maintenance contracts</h2>
@@ -184,7 +187,9 @@ export const T_EN = {
 <ul><li>The views are <b>read-only</b>: changes are made via devices, cables and patch orders.</li>
 <li>Maintain rated power and planned load on the device. The load of an outlet counts towards the feeding device.</li>
 <li>The feed direction follows device type and cables, or is set explicitly per cable.</li>
-<li>With redundancy, the N-1 check shows the load if one feed fails.</li></ul>
+<li>With redundancy, the N-1 check shows the load if one feed fails.</li>
+<li><b>Per phase</b>: loads L1–L3 on the device give the utilisation per conductor (≈ = partly estimated evenly).</li>
+<li><b>Selectivity</b>: rough check from rated current and characteristic; gG/gG needs a ratio of 1.6. Not a proof.</li></ul>
 <p class="help-tip">Changes require the permission for the power area.</p>`,
 
   '/ot': `<h2>OT / plant network</h2>
