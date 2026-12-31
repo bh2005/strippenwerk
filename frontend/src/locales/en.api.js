@@ -485,6 +485,9 @@ export const enApi = [
   // Prüffristen
   ["Prüfplan nicht gefunden", "Inspection plan not found"],
   ["Mangel nicht gefunden", "Defect not found"],
+  ["Beginn bitte mit Zeitzone angeben", "Please state the start with a time zone"],
+  ["Der Termin liegt in der Vergangenheit", "The date is in the past"],
+  ["Ein Gerät gehört nicht zu diesem Prüfplan", "A device does not belong to this inspection plan"],
   ["Bitte den Mangel beschreiben", "Please describe the defect"],
   ["Der Mangel ist schon als behoben eingetragen", "The defect is already recorded as resolved"],
   ["Das Datum der Behebung liegt in der Zukunft", "The resolution date is in the future"],

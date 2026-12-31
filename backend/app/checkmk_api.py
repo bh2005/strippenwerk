@@ -294,3 +294,22 @@ def activate() -> dict:
         if st2 not in (200, 204):
             raise _fail(st2, js2)
     return {"activated": True, "message": f"{p['count']} Änderung(en) aktiviert.", "count": p["count"], "site": p["site"]}
+
+
+# ── Downtimes ────────────────────────────────────────────────────────────────
+
+def set_downtime(host_names: list[str], start, end, comment: str) -> dict:
+    """Host-Downtime je Host setzen (wirkt sofort, ohne Aktivierung). Liefert ``{"set": [...], "failed": [{host_name, error}]}``."""
+    cfg = configured()
+    done, failed = [], []
+    for name in host_names:
+        if not _HOST.match(name):
+            failed.append({"host_name": name, "error": "Hostname ungültig"})
+            continue
+        st, js = request(cfg, "POST", "/domain-types/downtime/collections/host",
+                         {"downtime_type": "host", "host_name": name, "start_time": start.isoformat(), "end_time": end.isoformat(), "comment": comment})
+        if st in (200, 201, 204):
+            done.append(name)
+        else:
+            failed.append({"host_name": name, "error": f"{st}: {_detail(js)}"})
+    return {"set": done, "failed": failed}

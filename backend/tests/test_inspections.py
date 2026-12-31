@@ -1,6 +1,6 @@
 """Wartungs- und Prüffristen: Prüfpläne an Geräten, Fälligkeit, Protokolle, Rechte (Standort und Sonderbereich), Übersicht, Wochenmail."""
 import os
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 
 import pytest
 
@@ -230,3 +230,33 @@ def test_weekly_mail_lists_open_defects(client, admin, lab, fake_smtp, monkeypat
     mail = fake_smtp.sent[-1]
     assert mail["Subject"] == "[Strippenwerk] Prüffristen und Mängel: 1 Punkte"
     assert "W1 usv-1: Tür klemmt (ohne Frist, Schlosser)" in mail.get_body(preferencelist=("plain",)).get_content()
+
+
+def test_downtime_in_checkmk(client, admin, lab, monkeypatch):
+    from app import checkmk_api
+    calls = []
+
+    def fake(cfg, method, path, body=None, headers=None, timeout=15):
+        calls.append(body)
+        return (404, {"detail": "unknown host"}) if body["host_name"] == "srv-1" else (204, None)
+    monkeypatch.setattr(checkmk_api, "request", fake)
+    pid = _plan(client, admin, lab["ups"], title="USV-Wartung").json()["id"]
+    listing = lambda: client.get("/api/inspections", headers=admin, params={"object_type": "device", "object_id": lab["ups"]}).json()  # noqa: E731
+    assert not listing()["downtime_available"]
+    body = {"start": (datetime.now(timezone.utc) + timedelta(days=1)).isoformat(), "hours": 2, "device_ids": [lab["ups"]]}
+    assert client.post(f"/api/inspections/{pid}/downtime", headers=admin, json=body).status_code == 409      # nicht eingerichtet
+    client.put("/api/admin/checkmk-api", headers=admin, json={"enabled": True, "api_url": "http://cmk.example.test/s", "user": "u", "secret": "s"})
+    assert listing()["downtime_available"]
+    r = client.post(f"/api/inspections/{pid}/downtime", headers=admin, json=body)
+    assert r.status_code == 200 and r.json() == {"set": ["usv-1"], "failed": []}
+    assert calls[0]["downtime_type"] == "host" and calls[0]["comment"] == "USV-Wartung (Strippenwerk, admin)"
+    post = lambda **kw: client.post(f"/api/inspections/{pid}/downtime", headers=admin, json={**body, **kw}).status_code  # noqa: E731
+    assert post(device_ids=[lab["srv"]]) == 400 and post(start="2020-01-01T10:00:00Z") == 400 and post(start="2030-01-01T10:00:00") == 400
+    deal = client.post("/api/contracts", headers=admin, json={"title": "USV", "site_id": lab["s1"]}).json()["id"]
+    for d in ("ups", "srv"):
+        assert client.post(f"/api/contracts/{deal}/objects", headers=admin, json={"object_type": "device", "object_id": lab[d]}).status_code < 300
+    client.put(f"/api/inspections/{pid}", headers=admin, json={"contract_id": deal})
+    devs = client.get(f"/api/inspections/{pid}/downtime", headers=admin).json()["devices"]
+    assert [(d["hostname"], d["own"]) for d in devs] == [("usv-1", True), ("srv-1", False)]
+    r = client.post(f"/api/inspections/{pid}/downtime", headers=admin, json={**body, "device_ids": [lab["ups"], lab["srv"]]}).json()
+    assert r["set"] == ["usv-1"] and r["failed"][0]["host_name"] == "srv-1"

@@ -2450,4 +2450,10 @@ export const en = {
   'Mangel, Gerät, Verantwortliche …': 'Defect, device, responsible …',
   'Keine Mängel für diese Auswahl.': 'No defects for this selection.',
   'Festgestellt': 'Found',
+  // Downtime
+  'Downtime in Checkmk': 'Downtime in Checkmk',
+  'Dauer (Stunden)': 'Duration (hours)',
+  'Kommentar': 'Comment',
+  'Downtime setzen': 'Set downtime',
+  'Downtime gesetzt für {h}': 'Downtime set for {h}',
 }

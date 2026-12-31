@@ -164,6 +164,8 @@ export const T_EN = {
 <h3>Defects</h3>
 <ul><li>For an inspection with defects, <b>each line</b> of the description becomes its own defect with a due date and a responsible person.</li>
 <li>“Defects open” only ends once all of them are recorded as <b>resolved</b>. A later clean inspection closes nothing by itself.</li></ul>
+<h3>Downtime</h3>
+<p><b>Downtime in Checkmk</b> at the plan (device page) sets a host downtime for the maintenance date.</p>
 <p class="help-tip">On Mondays the site administrators get a mail with due inspections and open defects.</p>`,
 
   '/contracts': `<h2>Maintenance contracts</h2>

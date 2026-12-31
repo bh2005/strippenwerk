@@ -6,13 +6,13 @@ LAN) ist für jede Änderung zusätzlich die Freigabe für diesen Bereich nötig
 from __future__ import annotations
 
 import time
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
-from .. import access, audit, db, inspections
+from .. import access, audit, checkmk_api, db, inspections
 from ..auth import Principal, current_principal
 
 router = APIRouter(prefix="/api/inspections", tags=["inspections"])
@@ -71,6 +71,13 @@ class DefectDone(BaseModel):
     done_on: date
     done_by: str = Field("", max_length=200)
     note: str = Field("", max_length=4000)
+
+
+class DowntimeIn(BaseModel):
+    start: datetime
+    hours: float = Field(ge=0.25, le=168)
+    device_ids: list[int] = Field(min_length=1, max_length=200)
+    comment: str = Field("", max_length=500)
 
 
 def _object(object_type: str, object_id: int) -> dict:
@@ -148,7 +155,9 @@ def list_plans(object_type: str, object_id: int, me: Principal = Depends(current
     obj = _object(object_type, object_id)
     access.require_read(me, obj["site_id"], "Objekt")
     plans = [{**p, "records": _records(p["id"]), "defects": inspections.defects_of(p["id"])} for p in inspections.plans_of(object_type, object_id)]
-    return {"can_plan": _may_plan(me, obj), "can_record": _may_record(me, obj), "plans": plans}
+    cmk = checkmk_api.settings()
+    return {"can_plan": _may_plan(me, obj), "can_record": _may_record(me, obj), "plans": plans,
+            "downtime_available": bool(cmk["enabled"] and cmk["api_url"]) and _may_plan(me, obj)}
 
 
 @router.get("/overview")
@@ -163,6 +172,52 @@ def overview(site_id: Optional[int] = None, status: str = "", kind: str = "", q:
     for r in inspections.overview(me, site_id, "", kind, q) if status else rows:
         counts[r["status"]] += 1
     return {"items": rows, "counts": counts}
+
+
+def _downtime_devices(me: Principal, p: dict) -> list[dict]:
+    """Das Gerät des Plans und die weiteren Geräte seines Wartungsvertrags, jeweils nur mit Schreibrecht."""
+    ids = [p["object_id"]]
+    if p["contract_id"]:
+        ids += [r["object_id"] for r in db.rows("SELECT object_id FROM maintenance_contract_objects WHERE contract_id = ? AND object_type = 'device'",
+                                                (p["contract_id"],)) if r["object_id"] != p["object_id"]]
+    out = []
+    for i in ids:
+        obj = _object("device", i)
+        if _may_plan(me, obj):
+            out.append({"device_id": i, "hostname": obj["name"], "own": i == p["object_id"]})
+    return out
+
+
+@router.get("/{pid}/downtime")
+def downtime_devices(pid: int, me: Principal = Depends(current_principal)):
+    """Geräte, für die zu diesem Plan eine Downtime gesetzt werden kann."""
+    p, obj = _load(pid, me)
+    if not _may_plan(me, obj):
+        _deny(me, obj)
+    return {"devices": _downtime_devices(me, p)}
+
+
+@router.post("/{pid}/downtime")
+def set_downtime(pid: int, body: DowntimeIn, me: Principal = Depends(current_principal)):
+    """Wartungstermin als Host-Downtime in Checkmk eintragen."""
+    p, obj = _load(pid, me)
+    if not _may_plan(me, obj):
+        _deny(me, obj)
+    if body.start.tzinfo is None:
+        raise HTTPException(400, "Beginn bitte mit Zeitzone angeben")
+    end = body.start + timedelta(hours=body.hours)
+    if end <= datetime.now(timezone.utc):
+        raise HTTPException(400, "Der Termin liegt in der Vergangenheit")
+    allowed = {d["device_id"]: d["hostname"] for d in _downtime_devices(me, p)}
+    if any(i not in allowed for i in body.device_ids):
+        raise HTTPException(400, "Ein Gerät gehört nicht zu diesem Prüfplan")
+    comment = f"{body.comment.strip() or p['title']} (Strippenwerk, {me.name})"
+    result = checkmk_api.set_downtime([allowed[i] for i in dict.fromkeys(body.device_ids)], body.start.replace(microsecond=0),
+                                      end.replace(microsecond=0), comment)
+    if result["set"]:
+        audit.log(me.name, "inspection.downtime", p["object_type"], p["object_id"],
+                  f"{p['title']}: Downtime {body.start:%Y-%m-%d %H:%M} für {body.hours:g} h – {', '.join(result['set'])}")
+    return result
 
 
 @router.get("/defects")

@@ -77,3 +77,9 @@ Wird ein Gerät gelöscht, verschwinden seine Prüfpläne und Protokolle mit. An
 ## Später
 
 Prüfpläne an Türen und Zutrittspunkten sowie an Meldergruppen kommen mit diesen Objekten dazu.
+
+## Wartung als Downtime in Checkmk
+
+**Downtime in Checkmk** am Prüfplan: Beginn, Dauer (0,25 bis 168 Stunden), Kommentar. Vorgewählt ist das Gerät; läuft der Plan unter einem Vertrag,
+lassen sich dessen weitere Geräte dazunehmen. Die Downtime wirkt sofort, eine Aktivierung ist nicht nötig. Ändern oder löschen lässt sie sich in Checkmk.
+Voraussetzung: [Checkmk-Anbindung](checkmk-anbindung.md), Hostname wie in Checkmk, Administrator oder Planer des Standorts.

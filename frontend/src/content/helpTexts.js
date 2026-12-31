@@ -168,6 +168,8 @@ const T = {
 <h3>Mängel</h3>
 <ul><li>Bei einer Prüfung mit Mängeln wird <b>jede Zeile</b> der Beschreibung ein eigener Mangel, mit Frist und Verantwortlichem.</li>
 <li>„Mängel offen“ endet erst, wenn alle als <b>behoben</b> eingetragen sind. Eine spätere Prüfung ohne Mängel schließt nichts von selbst.</li></ul>
+<h3>Downtime</h3>
+<p><b>Downtime in Checkmk</b> am Prüfplan (Geräteseite) setzt für den Wartungstermin eine Host-Downtime.</p>
 <p class="help-tip">Montags geht eine Mail mit fälligen Prüfungen und offenen Mängeln an die Administratoren des Standorts.</p>`,
 
   '/contracts': `<h2>Wartungsverträge</h2>
