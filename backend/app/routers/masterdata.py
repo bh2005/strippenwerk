@@ -63,7 +63,7 @@ SITE_LABELS = {"code": "Code", "name": "Name", "address": "Adresse", "note": "No
 LOCATION_LABELS = {"site_id": "Standort-ID", "parent_id": "Übergeordnet (ID)", "kind": "Art", "name": "Name", "rack_units": "Höheneinheiten", "note": "Notiz", "ident": "Kennung", "model": "Modell"}
 DEVICE_LABELS = {"hostname": "Hostname", "type": "Typ", "vendor": "Hersteller", "model": "Modell", "serial": "Seriennummer", "mgmt_ip": "Management-IP", "location_id": "Location (ID)",
                  "rack_position": "Position im Rack", "height_u": "Höhe (HE)", "status": "Status", "note": "Notiz", "model_id": "Katalogmodell (ID)", "mount_side": "Einbauseite",
-                 "orientation": "Ausrichtung", "side_slot": "Seitenplatz", "rated_kva": "Nennleistung (kVA)", "load_kva": "Last (kVA)", "poe_budget_w": "PoE-Budget (W)", "poe_draw_w": "PoE-Aufnahme (W)", "power_w": "Leistungsaufnahme (W)"}
+                 "orientation": "Ausrichtung", "side_slot": "Seitenplatz", "rated_kva": "Nennleistung (kVA)", "load_kva": "Last (kVA)", "load_l1_kva": "Last L1 (kVA)", "load_l2_kva": "Last L2 (kVA)", "load_l3_kva": "Last L3 (kVA)", "rated_a": "Bemessungsstrom (A)", "trip_char": "Charakteristik", "poe_budget_w": "PoE-Budget (W)", "poe_draw_w": "PoE-Aufnahme (W)", "power_w": "Leistungsaufnahme (W)"}
 PORT_LABELS = {"name": "Name", "idx": "Index", "medium": "Medium", "speed_mbps": "Geschwindigkeit (Mbit/s)", "description": "Beschreibung", "admin_status": "Admin-Status", "oper_status": "Betriebsstatus", "poe": "PoE"}
 CABLE_LABELS = {"cable_label": "Kabelnummer", "cable_type": "Kabelart", "fiber_count": "Fasern", "length_m": "Länge (m)", "color": "Farbe", "installed_at": "Installiert am",
                 "measurement_ref": "Messprotokoll", "measurement_ok": "Messung in Ordnung", "note": "Notiz", "parallel_count": "Parallele Leitungen", "core_count": "Adern",
@@ -235,6 +235,16 @@ def _location_and_children(location_id: int) -> list[int]:
     return ids
 
 
+PROTECTION_FIELDS = ("load_l1_kva", "load_l2_kva", "load_l3_kva", "rated_a", "trip_char")
+TRIP_CHARS = ("", "gG", "aM", "B", "C", "D", "K", "Z")
+
+
+def _save_protection(did: int, body: DeviceIn) -> None:
+    """Phasenlasten und Schutzorgan (Energie)."""
+    db.execute(f"UPDATE devices SET {', '.join(f + ' = ?' for f in PROTECTION_FIELDS)} WHERE id = ?",
+               (*[getattr(body, f) for f in PROTECTION_FIELDS], did))
+
+
 def _device_out(d: dict) -> dict:
     d["location_path"] = location_path(d["location_id"])
     d["port_count"] = db.row("SELECT COUNT(*) AS n FROM ports WHERE device_id = ?", (d["id"],))["n"]
@@ -285,6 +295,7 @@ def _model_or_400(model_id: Optional[int]) -> Optional[dict]:
 def _check_device(body: DeviceIn, own_id: Optional[int] = None, ignore_ids: tuple = (), by: str = "", skip_rack_reservations: bool = False) -> None:
     _one_of(body.type, DEVICE_TYPES, "Typ")
     _one_of(body.status, DEVICE_STATUS, "Status")
+    _one_of(body.trip_char, TRIP_CHARS, "Charakteristik")
     body.side_slot = check_mount(body.orientation, body.mount_side, body.side_slot)
     loc = db.row("SELECT * FROM locations WHERE id = ?", (body.location_id,)) if body.location_id else None
     if body.location_id and not loc:
@@ -344,6 +355,7 @@ def create_device(body: DeviceIn, me: Principal = Depends(require_writer)):
              body.model_id, body.mount_side, body.orientation, body.side_slot, body.rated_kva, body.load_kva, body.poe_budget_w, body.poe_draw_w, body.power_w, now, now))
     except sqlite3.IntegrityError:
         raise HTTPException(409, f"Ein Gerät mit dem Hostnamen '{body.hostname}' existiert bereits")
+    _save_protection(did, body)
     audit.log(me.name, "device.create", "device", did, body.hostname)
     if model and body.apply_model_ports:
         created, _skipped = _apply_model_ports(did, model)
@@ -358,7 +370,7 @@ def update_device(did: int, body: DeviceIn, me: Principal = Depends(require_writ
         raise HTTPException(404, "Gerät nicht gefunden")
     access.require_write(me, access.site_of_location(cur["location_id"]))           # bisheriger Standort
     access.require_write(me, access.site_of_location(body.location_id))              # Ziel-Standort (Verschieben)
-    for f in ("mount_side", "orientation", "side_slot", "rated_kva", "load_kva", "poe_budget_w", "poe_draw_w", "power_w"):                      # nicht mitgesendete Felder bleiben unverändert
+    for f in ("mount_side", "orientation", "side_slot", "rated_kva", "load_kva", "poe_budget_w", "poe_draw_w", "power_w", *PROTECTION_FIELDS):   # nicht mitgesendete Felder bleiben unverändert
         if f not in body.model_fields_set:
             setattr(body, f, cur[f])
     _check_device(body, own_id=did, by=me.name)
@@ -375,6 +387,7 @@ def update_device(did: int, body: DeviceIn, me: Principal = Depends(require_writ
              body.location_id, body.rack_position, body.height_u, body.status, body.note.strip(), model_id, body.mount_side, body.orientation, body.side_slot, body.rated_kva, body.load_kva, body.poe_budget_w, body.poe_draw_w, body.power_w, time.time(), did))
     except sqlite3.IntegrityError:
         raise HTTPException(409, f"Ein Gerät mit dem Hostnamen '{body.hostname}' existiert bereits")
+    _save_protection(did, body)
     new = db.row("SELECT * FROM devices WHERE id = ?", (did,))
     audit.log_changes(me.name, "device.update", "device", did, body.hostname, audit.diff(cur, new, DEVICE_LABELS, list(DEVICE_LABELS)))
     return _device_out(new)

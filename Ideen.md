@@ -33,7 +33,7 @@ Stand: 2026-12-29 (Version 0.58.0). Ursprünglich ein Abgleich von [docs/konzept
   Industrie-Switches im Schaltschrank gibt es seit 0.37.0 als eigenen Typ „Industrie-Switch (OT)“; vorhandene SCALANCE-Switches und Gateways zählen aber noch als normale Switches/Gateways und sind nicht gesperrt (bei Bedarf auf den OT-Typ umstellen, Gateways bräuchten einen eigenen Typ).
   Dazu Feldbus-Topologie (Linie/Ring), Zuordnung Steuerung ↔ Anlage/Maschine.
 - **Energie erweitern**
-  Leistungsplanung nur nach kVA; Einspeisung/Redundanz mit N-1-Prüfung gibt es seit 0.33.0; offen sind Auslastung je Phase und Sicherungs-Selektivität (die Warnung bei Last über Nennleistung zeigt die Geräteansicht von Trafo/Verteiler/Sicherung seit 0.32.2). Das ausdrückliche „gespeist von“ je Kabel gibt es seit 0.34.0.
+  Leistungsplanung nur nach kVA; Einspeisung/Redundanz mit N-1-Prüfung gibt es seit 0.33.0; Auslastung je Phase und eine Selektivitäts-Grobprüfung gibt es seit 0.61.0; offen ist ein Nachweis mit Herstellerkennlinien (die Warnung bei Last über Nennleistung zeigt die Geräteansicht von Trafo/Verteiler/Sicherung seit 0.32.2). Das ausdrückliche „gespeist von“ je Kabel gibt es seit 0.34.0.
 - **Gespeicherte Filter ausweiten, Export-Vorlagen** (aus dem NetBox-Vergleich)
   Gespeicherte Filter gibt es für Geräte, Kabel, Aufträge und WAN-Leitungen; Berichtsvorlagen (CSV/PDF mit festen Spalten, auch Tags und Felder) seit 0.44.0. Seit 0.48.0 auch für Energie, OT, Gebäude- und Sicherheitstechnik. Offen: Standorte sowie weitere Datenarten (Ports, Racks, Kontakte).
 - **Tags und Felder ausweiten**

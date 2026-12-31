@@ -71,19 +71,15 @@ def set_feed(cid: int, body: FeedIn, me: Principal = Depends(access.require_writ
 _RANK = {"transformer": 0, "distribution": 1, "fuse": 2}          # Speiserichtung: Trafo → Verteiler → Sicherung
 
 
-@router.get("/capacity")
-def capacity(site_id: Optional[int] = None, warn: float = 10.0, me: Principal = Depends(current_principal)):
-    """Leistungsplanung: Nennleistung (kVA) je Trafo/Verteiler/Sicherung, geplante Last der nachgelagerten Einrichtungen und Rest.
-
-    Die Speiserichtung ergibt sich aus den Kabeln zwischen Energie-Einrichtungen (Trafo vor Verteiler vor Sicherung; bei gleicher Stufe
-    speist die Seite A die Seite B). Last eines Geräts = sein eigener Wert „geplante Last“, sonst die Summe seiner Abgänge."""
+def _graph(me: Principal) -> tuple[dict, dict, dict]:
+    """Sichtbare Trafos, Verteiler und Sicherungen mit ihren Abgängen und Einspeisungen."""
     types = tuple(_RANK)
     where, args = [f"d.type IN ({','.join('?' * len(types))})"], list(types)
     cl, a2 = access.device_clause(me, "d")
     if cl:
         where.append(cl); args += a2
     devs = {r["id"]: r for r in db.rows(
-        f"""SELECT d.id, d.hostname, d.type, d.rated_kva, d.load_kva, l.site_id, s.code AS site_code
+        f"""SELECT d.id, d.hostname, d.type, d.rated_kva, d.load_kva, d.load_l1_kva, d.load_l2_kva, d.load_l3_kva, d.rated_a, d.trip_char, l.site_id, s.code AS site_code
             FROM devices d LEFT JOIN locations l ON l.id = d.location_id LEFT JOIN sites s ON s.id = l.site_id
             WHERE {' AND '.join(where)}""", tuple(args))}
     children: dict[int, list[int]] = {i: [] for i in devs}
@@ -103,6 +99,16 @@ def capacity(site_id: Optional[int] = None, warn: float = 10.0, me: Principal = 
         if dst not in children[src]:
             children[src].append(dst)
             parents[dst].append(src)
+    return devs, children, parents
+
+
+@router.get("/capacity")
+def capacity(site_id: Optional[int] = None, warn: float = 10.0, me: Principal = Depends(current_principal)):
+    """Leistungsplanung: Nennleistung (kVA) je Trafo/Verteiler/Sicherung, geplante Last der nachgelagerten Einrichtungen und Rest.
+
+    Die Speiserichtung ergibt sich aus den Kabeln zwischen Energie-Einrichtungen (Trafo vor Verteiler vor Sicherung; bei gleicher Stufe
+    speist die Seite A die Seite B). Last eines Geräts = sein eigener Wert „geplante Last“, sonst die Summe seiner Abgänge."""
+    devs, children, parents = _graph(me)
 
     memo: dict[int, float] = {}
 
@@ -112,6 +118,8 @@ def capacity(site_id: Optional[int] = None, warn: float = 10.0, me: Principal = 
         d = devs[i]
         if d["load_kva"] is not None:
             v = float(d["load_kva"])
+        elif _own_phases(d):
+            v = sum(_own_phases(d))
         else:
             v = sum(share(k, seen + (i,)) for k in children[i] if k not in seen and k != i)
         memo[i] = v
@@ -121,12 +129,28 @@ def capacity(site_id: Optional[int] = None, warn: float = 10.0, me: Principal = 
         """Anteil eines Abgangs an der Last eines speisenden Geräts: bei mehreren Einspeisungen (Redundanz) im Normalbetrieb gleichmäßig verteilt."""
         return eff(k, seen) / max(1, len(parents[k]))
 
+    def phases(i: int, seen=()) -> Optional[tuple[list[float], bool]]:
+        """(Last L1…L3, geschätzt?) oder ``None``, wenn nirgends darunter Phasenlasten erfasst sind. Abgänge ohne Angabe
+        werden gleichmäßig auf die Außenleiter verteilt (dann ``geschätzt``)."""
+        own = _own_phases(devs[i])
+        if own:
+            return own, False
+        kids = [(k, phases(k, seen + (i,))) for k in children[i] if k not in seen and k != i]
+        if all(p is None for _, p in kids):
+            return None
+        total, estimated = [0.0, 0.0, 0.0], False
+        for k, p in kids:
+            values = p[0] if p else [eff(k) / 3] * 3
+            estimated = estimated or p is None or p[1]
+            total = [t + v / max(1, len(parents[k])) for t, v in zip(total, values)]
+        return total, estimated
+
     out = []
     for i, d in devs.items():
         if site_id and d["site_id"] != site_id:
             continue
         kids = [{"id": k, "hostname": devs[k]["hostname"], "type": devs[k]["type"], "load_kva": round(share(k), 3), "feeders": len(parents[k])} for k in children[i]]
-        planned = sum(k["load_kva"] for k in kids) if kids else float(d["load_kva"] or 0)
+        planned = sum(k["load_kva"] for k in kids) if kids else eff(i)
         rated = d["rated_kva"]
         free = None if rated is None else round(rated - planned, 3)
         pct = None if not rated else round(planned / rated * 100, 1)
@@ -137,8 +161,58 @@ def capacity(site_id: Optional[int] = None, warn: float = 10.0, me: Principal = 
         n1_state = None if n1 is None or rated is None else ("fail" if n1 > rated else "ok")
         feeders = [{"id": p, "hostname": devs[p]["hostname"]} for p in parents[i]]
         supply = "source" if d["type"] == "transformer" and not feeders else "none" if not feeders else "single" if len(feeders) == 1 else "redundant"
-        out.append({"supply": supply, "feeders": feeders, "n1_kva": n1, "n1_state": n1_state, "id": i, "hostname": d["hostname"], "type": d["type"], "site_id": d["site_id"], "site_code": d["site_code"],
+        ph = phases(i)
+        ph_pct = None if not ph or not rated else [round(v / (rated / 3) * 100, 1) for v in ph[0]]
+        ph_state = None if ph_pct is None else "over" if max(ph_pct) > 100 else "warn" if max(ph_pct) > 100 - warn else "ok"
+        out.append({"phases_kva": [round(v, 3) for v in ph[0]] if ph else None, "phase_pct": ph_pct, "phase_state": ph_state,
+                    "phases_estimated": bool(ph and ph[1]), "supply": supply, "feeders": feeders, "n1_kva": n1, "n1_state": n1_state, "id": i, "hostname": d["hostname"], "type": d["type"], "site_id": d["site_id"], "site_code": d["site_code"],
                     "rated_kva": rated, "load_kva": d["load_kva"], "planned_kva": round(planned, 3), "free_kva": free,
                     "used_pct": pct, "state": state, "children": kids})
     out.sort(key=lambda r: (r["site_code"] or "", _RANK[r["type"]], r["hostname"].lower()))
+    return out
+
+
+def _own_phases(d: dict) -> Optional[list[float]]:
+    values = [d["load_l1_kva"], d["load_l2_kva"], d["load_l3_kva"]]
+    return None if all(v is None for v in values) else [float(v or 0) for v in values]
+
+
+def judge(up: dict, down: dict) -> tuple[str, str]:
+    """Grobprüfung zweier Schutzorgane: ``(ok|fail|check, Begründung)``. Ersetzt keinen Nachweis nach Herstellerangaben."""
+    if up["rated_a"] <= down["rated_a"]:
+        return "fail", "Das vorgeschaltete Organ hat keinen größeren Bemessungsstrom"
+    if up["trip_char"] == "gG" and down["trip_char"] == "gG":
+        if down["rated_a"] < 16:
+            return "check", "Unter 16 A gilt die 1,6er-Regel nicht – Herstellertabelle prüfen"
+        if up["rated_a"] / down["rated_a"] >= 1.6:
+            return "ok", "Schmelzsicherungen gG im Verhältnis von mindestens 1,6"
+        return "fail", "Schmelzsicherungen gG: Verhältnis unter 1,6"
+    return "check", "Kombination anhand der Herstellertabelle prüfen"
+
+
+@router.get("/selectivity")
+def selectivity(site_id: Optional[int] = None, me: Principal = Depends(current_principal)):
+    """Jedes Schutzorgan gegen das nächste vorgeschaltete mit Bemessungsstrom (Verteiler ohne Angabe werden übersprungen)."""
+    devs, _children, parents = _graph(me)
+
+    def upstream(i: int, seen: set) -> set:
+        found: set = set()
+        for p in parents[i]:
+            if p in seen:
+                continue
+            seen.add(p)
+            found |= {p} if devs[p]["rated_a"] else upstream(p, seen)
+        return found
+
+    view = lambda d: {"id": d["id"], "hostname": d["hostname"], "rated_a": d["rated_a"], "trip_char": d["trip_char"]}   # noqa: E731
+    out = []
+    for i, d in devs.items():
+        if not d["rated_a"] or (site_id and d["site_id"] != site_id):
+            continue
+        for u in upstream(i, {i}):
+            state, reason = judge(devs[u], d)
+            out.append({"site_code": d["site_code"], "up": view(devs[u]), "down": view(d), "state": state, "reason": reason,
+                        "ratio": round(devs[u]["rated_a"] / d["rated_a"], 2)})
+    rank = {"fail": 0, "check": 1, "ok": 2}
+    out.sort(key=lambda r: (rank[r["state"]], r["site_code"] or "", r["down"]["hostname"].lower()))
     return out

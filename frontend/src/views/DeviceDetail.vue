@@ -52,6 +52,13 @@
             <div><label :class="lbl">{{ $t('Nennleistung (kVA)') }}</label><input v-model.number="form.rated_kva" type="number" min="0" step="any" :class="inp" :disabled="!canWrite" /></div>
             <div><label :class="lbl">{{ $t('Geplante Last (kVA)') }}</label><input v-model.number="form.load_kva" type="number" min="0" step="any" :class="inp" :disabled="!canWrite" /></div>
           </div>
+          <div v-if="['transformer', 'distribution', 'fuse'].includes(form.type)" class="grid grid-cols-3 gap-2">
+            <div v-for="n in [1, 2, 3]" :key="n"><label :class="lbl">{{ $t('Last L{n} (kVA)', { n }) }}</label><input v-model.number="form[`load_l${n}_kva`]" type="number" min="0" step="any" :class="inp" :disabled="!canWrite" /></div>
+          </div>
+          <div v-if="['transformer', 'distribution', 'fuse'].includes(form.type)" class="grid grid-cols-2 gap-2">
+            <div><label :class="lbl">{{ $t('Bemessungsstrom (A)') }}</label><input v-model.number="form.rated_a" type="number" min="0" step="any" :class="inp" :disabled="!canWrite" /></div>
+            <div><label :class="lbl">{{ $t('Charakteristik') }}</label><select v-model="form.trip_char" :class="inp" :disabled="!canWrite"><option value="">–</option><option v-for="k in ['gG', 'aM', 'B', 'C', 'D', 'K', 'Z']" :key="k" :value="k">{{ k }}</option></select></div>
+          </div>
           <div v-if="['switch', 'ot_switch', 'router'].includes(form.type)" class="grid grid-cols-2 gap-2">
             <div><label :class="lbl">{{ $t('PoE-Budget (W)') }}</label><input v-model.number="form.poe_budget_w" type="number" min="0" step="any" :class="inp" :disabled="!canWrite" :placeholder="$t('leer = aus Checkmk')" /></div>
           </div>
@@ -439,7 +446,7 @@ function startCable(p) { cableWiz.value = { deviceId: d.value.id, portId: p ? p.
 async function cableDone(r) { cableWiz.value = null; msgErr.value = false; msg.value = r.workorder ? t('Kabel als Position in {n} angelegt.', { n: r.workorder.number }) : t('Kabel angelegt.'); await load() }
 
 const POE_CONSUMERS = ['ap', 'phone', 'camera', 'dect_base', 'card_reader', 'access_control', 'building_sensor', 'media_converter', 'endpoint', 'fire_detector', 'alarm_panel', 'bms', 'lighting', 'other']   // Geräte, die typischerweise per PoE versorgt werden
-const FIELDS = ['hostname', 'type', 'vendor', 'model', 'serial', 'mgmt_ip', 'location_id', 'rack_position', 'height_u', 'status', 'note', 'mount_side', 'orientation', 'side_slot', 'rated_kva', 'load_kva', 'poe_budget_w', 'poe_draw_w', 'power_w']
+const FIELDS = ['hostname', 'type', 'vendor', 'model', 'serial', 'mgmt_ip', 'location_id', 'rack_position', 'height_u', 'status', 'note', 'mount_side', 'orientation', 'side_slot', 'rated_kva', 'load_kva', 'poe_budget_w', 'poe_draw_w', 'power_w', 'load_l1_kva', 'load_l2_kva', 'load_l3_kva', 'rated_a', 'trip_char']
 
 const TRUNK_TYPES = ['pbx', 'sbc', 'voice_gateway', 'gateway', 'router', 'firewall']       // Geräte, an denen SIP-Trunks hängen können
 const trunks = ref([]), numbers = ref([]), phone = ref(null)
@@ -463,6 +470,8 @@ async function save() {
   msg.value = ''
   try {
     const body = { ...form, rack_position: form.rack_position || null, height_u: form.height_u || 1, rated_kva: form.rated_kva === '' ? null : form.rated_kva, load_kva: form.load_kva === '' ? null : form.load_kva, poe_budget_w: form.poe_budget_w === '' ? null : form.poe_budget_w, poe_draw_w: form.poe_draw_w === '' ? null : form.poe_draw_w, power_w: form.power_w === '' ? null : form.power_w }
+    for (const k of ['load_l1_kva', 'load_l2_kva', 'load_l3_kva', 'rated_a']) if (body[k] === '') body[k] = null
+    body.trip_char = body.trip_char || ''
     await api.updateDevice(d.value.id, body)
     poeReload.value++
     msgErr.value = false; msg.value = 'Gespeichert'

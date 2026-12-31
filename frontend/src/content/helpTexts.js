@@ -190,7 +190,9 @@ const T = {
 <ul><li>Die Ansichten sind <b>lesend</b>: geändert wird über Geräte, Kabel und Patchaufträge.</li>
 <li>Nennleistung und geplante Last pflegst du am Gerät. Die Last eines Abgangs zählt beim speisenden Gerät.</li>
 <li>Die Speiserichtung folgt Gerätetyp und Kabeln oder wird je Kabel ausdrücklich festgelegt („Speist“).</li>
-<li>Bei Redundanz zeigt die N-1-Prüfung die Last, wenn eine Einspeisung ausfällt.</li></ul>
+<li>Bei Redundanz zeigt die N-1-Prüfung die Last, wenn eine Einspeisung ausfällt.</li>
+<li><b>Je Phase</b>: Lasten L1–L3 am Gerät ergeben die Auslastung je Außenleiter (≈ = teils gleichmäßig geschätzt).</li>
+<li><b>Selektivität</b>: Grobprüfung aus Bemessungsstrom und Charakteristik; bei gG/gG gilt das Verhältnis 1,6. Kein Nachweis.</li></ul>
 <p class="help-tip">Ändern darf nur, wer die Freigabe für den Bereich Energie hat.</p>`,
 
   '/ot': `<h2>OT / Anlagennetz</h2>

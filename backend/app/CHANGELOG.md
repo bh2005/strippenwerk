@@ -2,6 +2,9 @@
 
 Format: `## <Version> – <Datum>`, darunter je Änderung eine Zeile `- Titel: Beschreibung`. Neueste Version zuerst. Wird in der Verwaltung unter „Releases“ angezeigt.
 
+## 0.61.0 – 2026-12-31
+- Energie: Last je Außenleiter (L1–L3) an Trafo, Verteiler und Sicherung mit Auslastung je Phase in der Leistungsplanung, sowie Bemessungsstrom und Charakteristik je Schutzorgan mit neuem Reiter „Selektivität“ (Grobprüfung, kein Nachweis nach Herstellerangaben).
+
 ## 0.60.0 – 2026-12-31
 - Downtime in Checkmk: Am Prüfplan lässt sich für einen Wartungstermin eine Host-Downtime setzen (Beginn, Dauer, Kommentar), für das Gerät und auf Wunsch für die weiteren Geräte des Wartungsvertrags. Nur Administratoren und Planer; der Automation-User braucht in Checkmk das Recht, Downtimes zu setzen.
 

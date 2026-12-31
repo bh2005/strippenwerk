@@ -197,6 +197,7 @@ export const api = {
   areaCables:       (area, params) => get(`/api/${area}/cables`, params),
   setCableFeed:     (id, feed_dir) => put(`/api/energy/cables/${id}/feed`, { feed_dir }),
   energyCapacity:   params => get('/api/energy/capacity', params),
+  energySelectivity: params => get('/api/energy/selectivity', params),
   journal:          (object_type, object_id) => get('/api/journal', { object_type, object_id }),
   addJournal:       b => post('/api/journal', b),
   deleteJournal:    id => del(`/api/journal/${id}`),
