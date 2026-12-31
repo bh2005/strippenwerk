@@ -2,6 +2,9 @@
 
 Format: `## <Version> – <Datum>`, darunter je Änderung eine Zeile `- Titel: Beschreibung`. Neueste Version zuerst. Wird in der Verwaltung unter „Releases“ angezeigt.
 
+## 0.62.1 – 2026-12-31
+- Behoben: Die Dialoge der Massenänderung sprechen bei Ports, Locations und Kabeln nicht mehr von „Geräten“; über abgedunkelten Dialogen bleibt kein heller Streifen mehr stehen.
+
 ## 0.62.0 – 2026-12-31
 - Gespeicherte Filter auch für Locations (Standorte), Racks und Ansprechpartner. Massenänderung mit Vorschau und Rückgängig auch für Ports (Medium, Geschwindigkeit, PoE, Beschreibung; auf der Geräteseite) und Locations (Notiz, Tags, eigene Felder; auf der Standortseite).
 

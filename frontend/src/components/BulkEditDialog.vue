@@ -2,7 +2,7 @@
   <ModalDialog huge :title="title" :error="err" @close="done ? $emit('done', done) : $emit('close')">
     <!-- Schritt 1: was soll geändert werden? -->
     <div v-if="!result && !done" class="space-y-3">
-      <p class="text-sm text-slate-500 dark:text-slate-400">{{ $t('Haken setzen bei den Angaben, die für alle {n} Geräte gesetzt werden sollen. Nicht angehakte Angaben bleiben unverändert. Vor dem Ändern gibt es eine Vorschau.', { n: idList.length }) }}</p>
+      <p class="text-sm text-slate-500 dark:text-slate-400">{{ $t('Haken setzen bei den Angaben, die für alle {n} Einträge gesetzt werden sollen. Nicht angehakte Angaben bleiben unverändert. Vor dem Ändern gibt es eine Vorschau.', { n: idList.length }) }}</p>
       <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-3">
         <template v-if="kind === 'cable'">
           <div>
@@ -105,7 +105,7 @@
         <span v-if="result.unchanged" class="text-slate-400"> · {{ $t('{n} unverändert', { n: result.unchanged }) }}</span>
         <span v-if="result.errors" class="text-red-500 dark:text-red-400"> · {{ $t('{n} mit Fehler', { n: result.errors }) }}</span>
       </p>
-      <p v-if="result.errors" class="text-xs text-amber-600 dark:text-amber-400">{{ $t('Es wird nur ausgeführt, wenn alle Geräte fehlerfrei sind. Fehlerhafte Geräte lassen sich ausschließen.') }}</p>
+      <p v-if="result.errors" class="text-xs text-amber-600 dark:text-amber-400">{{ $t('Es wird nur ausgeführt, wenn alle Einträge fehlerfrei sind. Fehlerhafte Einträge lassen sich ausschließen.') }}</p>
       <div class="overflow-x-auto border border-slate-100 dark:border-slate-700 rounded-lg">
         <table class="w-full text-sm">
           <thead><tr class="bg-slate-50 dark:bg-slate-700/40"><th :class="th">{{ $t(KIND[kind].one) }}</th><th :class="th">{{ $t('Änderung') }}</th></tr></thead>
