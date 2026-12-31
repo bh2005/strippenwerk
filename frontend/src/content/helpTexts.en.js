@@ -108,6 +108,7 @@ export const T_EN = {
 <h3>On the device page</h3>
 <ul><li><b>Maintenance and inspection</b>: inspection plans, records, defects and maintenance contracts.</li>
 <li><b>Pictures and documents</b>: photos (directly from the phone camera) and files.</li>
+<li>Tick ports → <b>bulk change</b> (medium, speed, PoE, description).</li>
 <li><b>Modules</b> (SFP, line cards), <b>tags and fields</b>, <b>PoE budget</b> on switches and the live status from Checkmk.</li></ul>`,
 
   '/racks': `<h2>Racks</h2>

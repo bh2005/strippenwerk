@@ -2,6 +2,9 @@
 
 Format: `## <Version> – <Datum>`, darunter je Änderung eine Zeile `- Titel: Beschreibung`. Neueste Version zuerst. Wird in der Verwaltung unter „Releases“ angezeigt.
 
+## 0.62.0 – 2026-12-31
+- Gespeicherte Filter auch für Locations (Standorte), Racks und Ansprechpartner. Massenänderung mit Vorschau und Rückgängig auch für Ports (Medium, Geschwindigkeit, PoE, Beschreibung; auf der Geräteseite) und Locations (Notiz, Tags, eigene Felder; auf der Standortseite).
+
 ## 0.61.0 – 2026-12-31
 - Energie: Last je Außenleiter (L1–L3) an Trafo, Verteiler und Sicherung mit Auslastung je Phase in der Leistungsplanung, sowie Bemessungsstrom und Charakteristik je Schutzorgan mit neuem Reiter „Selektivität“ (Grobprüfung, kein Nachweis nach Herstellerangaben).
 

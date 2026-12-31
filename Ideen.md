@@ -35,13 +35,13 @@ Stand: 2026-12-29 (Version 0.58.0). Ursprünglich ein Abgleich von [docs/konzept
 - **Energie erweitern**
   Leistungsplanung nur nach kVA; Einspeisung/Redundanz mit N-1-Prüfung gibt es seit 0.33.0; Auslastung je Phase und eine Selektivitäts-Grobprüfung gibt es seit 0.61.0; offen ist ein Nachweis mit Herstellerkennlinien (die Warnung bei Last über Nennleistung zeigt die Geräteansicht von Trafo/Verteiler/Sicherung seit 0.32.2). Das ausdrückliche „gespeist von“ je Kabel gibt es seit 0.34.0.
 - **Gespeicherte Filter ausweiten, Export-Vorlagen** (aus dem NetBox-Vergleich)
-  Gespeicherte Filter gibt es für Geräte, Kabel, Aufträge und WAN-Leitungen; Berichtsvorlagen (CSV/PDF mit festen Spalten, auch Tags und Felder) seit 0.44.0. Seit 0.48.0 auch für Energie, OT, Gebäude- und Sicherheitstechnik. Offen: Standorte sowie weitere Datenarten (Ports, Racks, Kontakte).
+  Gespeicherte Filter gibt es für Geräte, Kabel, Aufträge und WAN-Leitungen; Berichtsvorlagen (CSV/PDF mit festen Spalten, auch Tags und Felder) seit 0.44.0. Seit 0.48.0 auch für Energie, OT, Gebäude- und Sicherheitstechnik. Seit 0.62.0 auch für Locations, Racks und Ansprechpartner. Offen: Berichtsvorlagen für diese Datenarten; Filter für Ports (dafür fehlt eine Portliste).
 - **Tags und Felder ausweiten**
   Tags und eigene Felder gibt es an Geräten, Locations/Racks, Kabeln, Standorten, WAN-Leitungen und Aufträgen (0.43.0), mit Pflichtfeld, Standardwert, „Objekte mit diesem Tag“, Suche, CSV-Export von Kabelliste/WAN und NetBox-Import (0.45.0). Offen: Ports als Objektart, Tags/Felder in weiteren Exporten, Pflichtfelder für schon vorhandene Objekte nachträglich erzwingen.
 - **Weitere NetBox-Kandidaten** (siehe [docs/netbox-vergleich.md](docs/netbox-vergleich.md))
   Kontakte an weiteren Objekten (Gerät, Kabel, Telefonie) und Kontakt-Import, Schacht-Definitionen am Gerätemodell (Module gibt es seit 0.41.0, Stacks über Cluster), halbe HE, Change-Log auch für Kataloge, Kabel-Löschungen und Änderungen über Import/Sync.
 - **Bulk-Edit ausweiten**
-  Die Massenänderung mit Vorschau gibt es für Geräte (Status, Typ, Hersteller, Modell, Location, Notiz, Tags, eigene Felder) und Kabel (Kabelart, Farbe, Notiz, vorläufig, Tags, eigene Felder), jeweils mit „Rückgängig“ (0.46.0). Offen: Ports und Locations, Geräte ins Rack/auf HE verschieben, Rückgängig über die Zeitreise statt über das Änderungsprotokoll.
+  Die Massenänderung mit Vorschau gibt es für Geräte (Status, Typ, Hersteller, Modell, Location, Notiz, Tags, eigene Felder) und Kabel (Kabelart, Farbe, Notiz, vorläufig, Tags, eigene Felder), jeweils mit „Rückgängig“ (0.46.0). Seit 0.62.0 auch für Ports und Locations. Offen: Geräte ins Rack/auf HE verschieben, Rückgängig über die Zeitreise statt über das Änderungsprotokoll.
 - **Daten gegen Datenblätter prüfen**
   Maße der Rittal-Gehäuse und Port-Vorlagen der Siemens-Geräte (SIMATIC, SCALANCE, ET 200SP) wurden aus dem Kopf angelegt; vor dem produktiven Einsatz gegen die Datenblätter abgleichen.
 

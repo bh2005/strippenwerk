@@ -8,7 +8,7 @@
         <tr v-for="r in runs" :key="r.id" class="border-t border-slate-100 dark:border-slate-700">
           <td :class="td" class="whitespace-nowrap text-xs">{{ time(r.created_at) }}</td>
           <td :class="td" class="text-xs">{{ r.actor }}</td>
-          <td :class="td" class="text-xs">{{ r.object_type === 'cable' ? $t('Kabel') : $t('Geräte') }}: {{ r.summary }}</td>
+          <td :class="td" class="text-xs">{{ $t({ cable: 'Kabel', port: 'Ports', location: 'Locations' }[r.object_type] || 'Geräte') }}: {{ r.summary }}</td>
           <td :class="td">{{ r.changed }}</td>
           <td :class="td" class="text-right whitespace-nowrap">
             <span v-if="r.undone" class="text-xs text-slate-400">{{ $t('zurückgesetzt von {u}', { u: r.undone_by }) }}</span>

@@ -44,10 +44,17 @@
           <select v-model="locKind" :class="inp" class="!py-1 !w-44"><option value="">{{ $t('alle Arten') }}</option><option v-for="k in locKinds" :key="k" :value="k">{{ kindLabel(k) }}</option></select>
           <button v-if="locQ || locKind" type="button" :class="btnLink" @click="locQ = ''; locKind = ''">{{ $t('Filter zurücksetzen') }}</button>
           <span v-if="locQ || locKind" class="text-xs text-slate-400">{{ $t('{a} von {b}', { a: treeShown.length, b: tree.length }) }}</span>
+          <SavedFilters view="sites" :params="{ q: locQ.trim(), kind: locKind }" @apply="p => { locQ = p.q ?? ''; locKind = p.kind ?? '' }" />
         </div>
         <p v-if="tree.length && !treeShown.length" class="text-sm text-slate-400">{{ $t('Keine Location für diesen Filter.') }}</p>
+        <div v-if="pickedLocs.size" class="flex items-center gap-3 mb-2 text-sm">
+          <span class="text-slate-500 dark:text-slate-400">{{ $t('{n} ausgewählt', { n: pickedLocs.size }) }}</span>
+          <button type="button" :class="btnPrimary" @click="bulkLocs = [...pickedLocs]">{{ $t('Massenänderung …') }}</button>
+          <button type="button" :class="btnLink" @click="pickedLocs = new Set()">{{ $t('Auswahl aufheben') }}</button>
+        </div>
         <ul class="text-sm">
           <li v-for="n in treeShown" :key="n.id" class="flex items-center gap-2 py-1 border-b border-slate-50 dark:border-slate-700/50" :style="{ paddingLeft: n.depth * 18 + 'px' }">
+            <input v-if="canWrite" type="checkbox" :checked="pickedLocs.has(n.id)" :title="$t('Für Massenänderung wählen')" @change="pickLoc(n.id)" />
             <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-300">{{ kindLabel(n.kind) }}</span>
             <span class="text-slate-800 dark:text-slate-100">{{ n.name }}</span>
             <span v-if="n.ident" class="text-xs font-mono text-slate-500">{{ n.ident }}</span>
@@ -64,6 +71,8 @@
         </ul>
       </div>
     </div>
+
+    <BulkEditDialog v-if="bulkLocs" kind="location" :ids="bulkLocs" @close="bulkLocs = null; select(sel)" @done="bulkLocs = null; pickedLocs = new Set(); select(sel)" />
 
     <SiteWizard v-if="wizard" :site-id="wizard.siteId" :site-label="wizard.siteLabel || ''" @close="wizard = null" @done="wizardDone" />
 
@@ -134,10 +143,14 @@ import AttachmentsPanel from '../components/AttachmentsPanel.vue'
 import MetaPanel from '../components/MetaPanel.vue'
 import ChangeLogPanel from '../components/ChangeLogPanel.vue'
 import ContactsPanel from '../components/ContactsPanel.vue'
+import SavedFilters from '../components/SavedFilters.vue'
+import BulkEditDialog from '../components/BulkEditDialog.vue'
 import { api, errText, canWriteMaster } from '../api.js'
 import { inp, lbl, card, btnPrimary, btnGhost, btnDanger, btnLink, LOCATION_KINDS, CONTAINER_KINDS, MOVABLE_KINDS, kindLabel } from '../ui.js'
 
 const canWrite = canWriteMaster()
+const pickedLocs = ref(new Set()), bulkLocs = ref(null)
+function pickLoc(id) { const s = new Set(pickedLocs.value); s.has(id) ? s.delete(id) : s.add(id); pickedLocs.value = s }
 const sites = ref([]), sel = ref(null), locations = ref([])
 const error = ref(''), formError = ref('')
 const siteForm = ref(null), locForm = ref(null), wizard = ref(null), moveForm = ref(null)
@@ -197,7 +210,9 @@ async function load(keepId) {
   } catch (e) { error.value = errText(e) }
 }
 async function loadLocations() { locations.value = sel.value ? await api.locations(sel.value.id) : [] }
-async function select(s) { sel.value = s; await loadLocations() }
+async function select(s) {
+  pickedLocs.value = new Set()
+  sel.value = s; await loadLocations() }
 
 function openSite(s) { formError.value = ''; siteForm.value = s ? { ...s } : { code: '', name: '', address: '', note: '' } }
 async function saveSite() {

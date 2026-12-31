@@ -51,11 +51,11 @@ def test_saved_filter_lifecycle(client, admin):
 
 def test_saved_filter_validation(client, admin):
     ok = {"view": "devices", "name": "x", "params": {}}
-    assert client.post("/api/saved-filters", headers=admin, json={**ok, "view": "racks"}).status_code == 400
+    assert client.post("/api/saved-filters", headers=admin, json={**ok, "view": "gibtsnicht"}).status_code == 400
     assert client.post("/api/saved-filters", headers=admin, json={**ok, "name": "  "}).status_code == 400
     assert client.post("/api/saved-filters", headers=admin, json={**ok, "params": {"a": [1]}}).status_code == 400
     assert client.post("/api/saved-filters", headers=admin, json={**ok, "params": {"a": "x" * 3000}}).status_code == 400
-    assert client.get("/api/saved-filters", headers=admin, params={"view": "racks"}).status_code == 400
+    assert client.get("/api/saved-filters", headers=admin, params={"view": "gibtsnicht"}).status_code == 400
 
 
 def test_saved_filter_sharing_and_privacy(client, admin):

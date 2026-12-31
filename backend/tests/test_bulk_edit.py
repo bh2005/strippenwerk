@@ -217,3 +217,35 @@ def test_import_result_carries_device_ids_for_bulk_edit(client, admin):
     assert [i["device_id"] for i in again["items"]] == ids
     bad = client.post("/api/import/json", headers=admin, json={"devices": [{"hostname": "imp-c", "type": "gibts-nicht"}, {"hostname": "imp-d", "type": "switch"}], "dry_run": False}).json()
     assert bad["applied"] is False and all("device_id" not in i for i in bad["items"])                  # atomar zurückgerollt: keine IDs
+
+
+def test_bulk_ports_and_locations_with_undo(client, admin):
+    room, room2, dev = _lab(client, admin)
+    did = dev("sw-bulk")
+    ids = []
+    for name in ("p1", "p2"):
+        r = client.post(f"/api/devices/{did}/ports", headers=admin, json={"name": name, "medium": "RJ45", "description": "alt"})
+        ids.append(r.json()["id"])
+    body = {"ids": ids, "medium": "SFP", "speed_mbps": 1000, "description": "neu", "description_mode": "append"}
+    pv = client.post("/api/bulk/ports/preview", headers=admin, json=body).json()
+    assert pv["changed"] == 2 and not pv["applied"] and pv["items"][0]["hostname"] == "sw-bulk:p1"
+    r = client.post("/api/bulk/ports/apply", headers=admin, json=body).json()
+    assert r["applied"]
+    ports = lambda: {p["name"]: p for p in client.get(f"/api/devices/{did}/ports", headers=admin).json()}  # noqa: E731
+    assert ports()["p1"]["medium"] == "SFP" and ports()["p2"]["description"] == "alt\nneu"
+    assert client.post(f"/api/bulk/runs/{r['run_id']}/undo", headers=admin, json={}).status_code == 200
+    assert ports()["p1"]["medium"] == "RJ45" and ports()["p1"]["speed_mbps"] is None
+    assert client.post("/api/bulk/ports/preview", headers=admin, json={"ids": ids, "medium": "Rauch"}).status_code == 400
+    assert client.post("/api/bulk/ports/preview", headers=admin, json={"ids": ids}).status_code == 400
+
+    r = client.post("/api/bulk/locations/apply", headers=admin, json={"ids": [room, room2], "note": "geprüft"}).json()
+    assert r["applied"] and r["changed"] == 2
+    assert client.post(f"/api/bulk/runs/{r['run_id']}/undo", headers=admin, json={}).status_code == 200
+    assert client.post("/api/bulk/locations/preview", headers=admin, json={"ids": [999999], "note": "x"}).json()["errors"] == 1
+
+
+def test_saved_filters_for_more_views(client, admin):
+    for view in ("sites", "racks", "contacts"):
+        r = client.post("/api/saved-filters", headers=admin, json={"view": view, "name": "mein", "params": {"q": "x"}})
+        assert r.status_code == 201, r.text
+        assert [f["name"] for f in client.get("/api/saved-filters", headers=admin, params={"view": view}).json()] == ["mein"]

@@ -27,3 +27,10 @@ Nur ausgefüllte Felder werden geändert. Beispiel: 12 neu importierte Geräte �
    nicht erneut geändert wurde – sonst bleibt es unverändert und die Rücknahme bricht ab (auch hier: alles oder nichts).
 
 Jedes Objekt bekommt einen Eintrag im [Änderungsverlauf](change-log.md); alle Einträge der Massenänderung tragen dieselbe **Aktion-ID**.
+
+## Ports und Locations
+
+- **Ports:** auf der Geräteseite Ports ankreuzen → **Massenänderung …** (Medium, Geschwindigkeit, PoE, Beschreibung).
+- **Locations:** auf der Standortseite ankreuzen → **Massenänderung …** (Notiz, Tags, eigene Felder).
+
+Vorschau, „alles oder nichts“ und Rückgängig gelten wie bei Geräten und Kabeln.

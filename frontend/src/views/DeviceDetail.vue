@@ -109,6 +109,7 @@
         <div class="flex items-center justify-between mb-3">
           <h2 class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{{ $t('Ports ({n})', { n: d.ports.length }) }}</h2>
           <div class="flex gap-2">
+            <button v-if="canWrite && picked.size" :class="btnGhost" @click="bulkPorts = [...picked]">{{ $t('Massenänderung …') }}</button>
             <button v-if="canReserve && picked.size" :class="btnGhost" @click="openReserve">{{ $t('Reservieren ({n})', { n: picked.size }) }}</button>
             <router-link v-if="d.ports.some(p => p.cable)" :to="{ path: '/labels', query: { device: String(d.id) } }" :class="btnGhost">{{ $t('Etiketten') }}</router-link>
             <template v-if="canWrite">
@@ -121,12 +122,12 @@
         <p v-if="!d.ports.length" class="text-sm text-slate-400">{{ $t('Noch keine Ports.') }}</p>
         <div v-else class="overflow-x-auto">
           <table class="w-full text-sm">
-            <thead><tr class="bg-slate-50 dark:bg-slate-700/40"><th v-if="canReserve" :class="th" class="w-6"><input type="checkbox" :title="$t('alle freien Ports wählen')" :checked="picked.size > 0 && picked.size === freePorts.length" @change="toggleAll($event.target.checked)" /></th><th :class="th">{{ $t('Name') }}</th><th :class="th">{{ $t('Medium') }}</th><th :class="th">{{ $t('Geschw.') }}</th><th :class="th">{{ $t('Beschreibung') }}</th>
+            <thead><tr class="bg-slate-50 dark:bg-slate-700/40"><th v-if="canReserve || canWrite" :class="th" class="w-6"><input type="checkbox" :title="$t('alle Ports wählen')" :checked="picked.size > 0 && picked.size === pickable.length" @change="toggleAll($event.target.checked)" /></th><th :class="th">{{ $t('Name') }}</th><th :class="th">{{ $t('Medium') }}</th><th :class="th">{{ $t('Geschw.') }}</th><th :class="th">{{ $t('Beschreibung') }}</th>
               <th :class="th">{{ $t('Status') }}</th><th v-if="d.type === 'patchpanel'" :class="th">{{ $t('Gegenseite') }}</th>
               <th :class="th">{{ $t('Verbunden mit') }}</th><th v-if="canWrite" :class="th"></th></tr></thead>
             <tbody>
               <tr v-for="p in d.ports" :key="p.id" class="border-t border-slate-100 dark:border-slate-700">
-                <td v-if="canReserve" :class="td"><input v-if="!p.reservation" type="checkbox" :checked="picked.has(p.id)" @change="togglePick(p.id)" /></td>
+                <td v-if="canReserve || canWrite" :class="td"><input v-if="canWrite || !p.reservation" type="checkbox" :checked="picked.has(p.id)" @change="togglePick(p.id)" /></td>
                 <td :class="td" class="font-mono text-xs">{{ p.name }}
                   <span v-if="p.module_bay" class="block font-sans text-[11px] text-slate-400" :title="$t('Gehört zu einem Modul')">{{ $t('Modul') }} {{ p.module_bay }}</span>
                   <span v-if="p.config" class="block font-sans text-[11px] text-indigo-600 dark:text-indigo-400 whitespace-nowrap" :title="p.config.text">{{ shortCfg(p.config) }}</span></td>
@@ -311,10 +312,12 @@
       </template>
     </ModalDialog>
     <CableWizard v-if="cableWiz" :preset-device-id="cableWiz.deviceId" :preset-port-id="cableWiz.portId" @close="cableWiz = null" @done="cableDone" />
+    <BulkEditDialog v-if="bulkPorts" kind="port" :ids="bulkPorts" @close="bulkPorts = null; load()" @done="bulkDone" />
   </div>
 </template>
 
 <script setup>
+import BulkEditDialog from '../components/BulkEditDialog.vue'
 import JournalPanel from '../components/JournalPanel.vue'
 import InspectionPanel from '../components/InspectionPanel.vue'
 import AttachmentsPanel from '../components/AttachmentsPanel.vue'
@@ -416,8 +419,11 @@ async function loadPath() {
 }
 const freePorts = computed(() => (d.value?.ports || []).filter(p => !p.reservation))
 const fmtDate = s => s ? s.split('-').reverse().join('.') : ''
+const bulkPorts = ref(null)
+const pickable = computed(() => canWrite.value ? d.value?.ports || [] : freePorts.value)
+async function bulkDone() { bulkPorts.value = null; picked.value = new Set(); await load() }
 function togglePick(id) { const s = new Set(picked.value); s.has(id) ? s.delete(id) : s.add(id); picked.value = s }
-function toggleAll(on) { picked.value = new Set(on ? freePorts.value.map(p => p.id) : []) }
+function toggleAll(on) { picked.value = new Set(on ? pickable.value.map(p => p.id) : []) }
 function openReserve() {
   formError.value = ''
   const names = d.value.ports.filter(p => picked.value.has(p.id)).map(p => p.name)
@@ -425,7 +431,7 @@ function openReserve() {
 }
 async function saveReserve() {
   try {
-    await api.reservePorts({ port_ids: [...picked.value], purpose: resForm.value.purpose.trim(), until: resForm.value.until || null })
+    await api.reservePorts({ port_ids: freePorts.value.filter(p => picked.value.has(p.id)).map(p => p.id), purpose: resForm.value.purpose.trim(), until: resForm.value.until || null })
     resForm.value = null; picked.value = new Set(); msgErr.value = false; msg.value = t('Ports reserviert.'); await load()
   } catch (e) { formError.value = errText(e) }
 }

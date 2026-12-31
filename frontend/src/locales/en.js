@@ -2478,4 +2478,9 @@ export const en = {
   'Schmelzsicherungen gG im Verhältnis von mindestens 1,6': 'gG fuses with a ratio of at least 1.6',
   'Schmelzsicherungen gG: Verhältnis unter 1,6': 'gG fuses: ratio below 1.6',
   'Kombination anhand der Herstellertabelle prüfen': 'Check this combination in the manufacturer table',
+  // Massenänderung Ports/Locations
+  'Für Massenänderung wählen': 'Select for bulk change',
+  'alle Ports wählen': 'select all ports',
+  'Massenänderung: {n} Ports': 'Bulk change: {n} ports',
+  'Massenänderung: {n} Locations': 'Bulk change: {n} locations',
 }

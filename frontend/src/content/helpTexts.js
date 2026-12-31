@@ -17,7 +17,8 @@ const T = {
 <li><b>Mobile Maschine</b> (z. B. Lader) liegt am Standort und lässt sich mit „Verlegen“ samt Schaltkasten und Geräten an einen anderen Standort bringen. Die Änderung steht im Audit-Log.</li></ul>
 <ul><li>Wähle links einen Standort, rechts erscheint seine Struktur.</li>
 <li>Ein <b>Rack</b> braucht die Anzahl Höheneinheiten (HE), damit die Rack-Ansicht sie darstellen kann.</li>
-<li>Standorte oder Locations mit Geräten lassen sich nicht löschen.</li></ul>
+<li>Standorte oder Locations mit Geräten lassen sich nicht löschen.</li>
+<li>Locations ankreuzen → <b>Massenänderung</b> (Notiz, Tags, eigene Felder). Filter lassen sich speichern.</li></ul>
 <p><b>Assistent: Neuer Standort</b> führt in drei Schritten durch Standort, Struktur und Prüfung. „Mehrere …“ legt z. B. 10 Racks mit Namensmuster <code>Rack {n}</code> auf einmal an. Mit „Struktur-Assistent“ ergänzt du einen vorhandenen Standort.</p>
 <p class="help-tip">Beim Import genügt ein Pfad wie <code>SITE-A/Gebäude 1/Raum 2/Rack 3</code> – fehlende Ebenen werden angelegt.</p>`,
 
@@ -112,6 +113,7 @@ const T = {
 <h3>Auf der Geräteseite</h3>
 <ul><li><b>Wartung und Prüfung</b>: Prüfpläne, Protokolle, Mängel und Wartungsverträge.</li>
 <li><b>Bilder und Dokumente</b>: Fotos (am Handy direkt mit der Kamera) und Unterlagen.</li>
+<li>Ports ankreuzen → <b>Massenänderung</b> (Medium, Geschwindigkeit, PoE, Beschreibung).</li>
 <li><b>Module</b> (SFP, Linecards), <b>Tags und Felder</b>, <b>PoE-Budget</b> bei Switches und der Live-Status aus Checkmk.</li></ul>`,
 
   '/racks': `<h2>Racks</h2>

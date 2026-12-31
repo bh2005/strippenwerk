@@ -12,7 +12,7 @@ from ..auth import Principal, current_principal
 
 router = APIRouter(prefix="/api/saved-filters", tags=["saved-filters"])
 
-VIEWS = ("devices", "cables", "workorders", "wan", "energy", "ot", "building", "security")
+VIEWS = ("devices", "cables", "workorders", "wan", "energy", "ot", "building", "security", "sites", "racks", "contacts")
 MAX_PARAMS_CHARS = 2000
 
 
