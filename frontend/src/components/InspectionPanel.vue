@@ -86,7 +86,11 @@
             <div><label :class="lbl">{{ $t('Prüfer / Firma') }}</label><input v-model="rec.done_by" :class="inp" maxlength="200" /></div>
             <div><label :class="lbl">{{ $t('Ergebnis') }}</label>
               <select v-model="rec.result" :class="inp"><option v-for="[k, l] in INSPECTION_RESULTS" :key="k" :value="k">{{ $t(l) }}</option></select></div>
-            <div v-if="rec.result !== 'ok'" class="sm:col-span-3"><label :class="lbl">{{ $t('Mängel') }}</label><textarea v-model="rec.defects" rows="2" :class="inp" maxlength="4000" /></div>
+            <div v-if="rec.result !== 'ok'" class="sm:col-span-3"><label :class="lbl">{{ $t('Mängel') }}</label><textarea v-model="rec.defects" rows="3" :class="inp" maxlength="4000" :placeholder="$t('eine Zeile je Mangel')" /></div>
+            <template v-if="rec.result !== 'ok'">
+              <div><label :class="lbl">{{ $t('Frist zur Behebung') }}</label><input v-model="rec.defects_due" type="date" :class="inp" /></div>
+              <div class="sm:col-span-2"><label :class="lbl">{{ $t('Verantwortlich') }}</label><input v-model="rec.defects_assignee" :class="inp" maxlength="200" /></div>
+            </template>
             <div class="sm:col-span-3"><label :class="lbl">{{ $t('Notiz') }}</label><input v-model="rec.note" :class="inp" maxlength="4000" /></div>
           </div>
           <div class="flex gap-2 justify-end">
@@ -94,6 +98,9 @@
             <button :class="btnPrimary" :disabled="!rec.done_on || (rec.result !== 'ok' && !rec.defects.trim()) || busy" @click="saveRecord">{{ $t('Eintragen') }}</button>
           </div>
         </div>
+
+        <!-- Mängel: offene immer, behobene zusammen mit den Protokollen -->
+        <DefectList v-if="shownDefects(p).length" :items="shownDefects(p)" :can-edit="canRecord" @changed="load" />
 
         <table v-if="open.has(p.id)" class="w-full text-xs">
           <thead><tr><th :class="th">{{ $t('Datum') }}</th><th :class="th">{{ $t('Ergebnis') }}</th><th :class="th">{{ $t('Prüfer / Firma') }}</th><th :class="th">{{ $t('Mängel / Notiz') }}</th><th :class="th"></th></tr></thead>
@@ -117,6 +124,7 @@
 import { onMounted, ref, watch } from 'vue'
 import { t, locale } from '../i18n.js'
 import { api, errText, getUser } from '../api.js'
+import DefectList from './DefectList.vue'
 import { inp, lbl, card, th, td, btnPrimary, btnGhost, btnLink, btnDanger, INSPECTION_KINDS, INSPECTION_RESULTS,
   inspectionKindLabel, inspectionResultLabel, inspectionStatusLabel, inspectionStatusClass, contractStatusLabel, contractStatusClass } from '../ui.js'
 
@@ -170,11 +178,12 @@ async function removePlan(p) {
 }
 function openRecord(p) {
   const deal = deals.value.find(c => c.id === p.contract_id)
-  rec.value = { plan_id: p.id, done_on: today, done_by: p.contractor || deal?.company || '', result: 'ok', defects: '', note: '' }
+  rec.value = { plan_id: p.id, done_on: today, done_by: p.contractor || deal?.company || '', result: 'ok', defects: '', note: '', defects_due: '', defects_assignee: '' }
 }
 async function saveRecord() {
   busy.value = true
   const { plan_id, ...body } = rec.value
+  body.defects_due = body.defects_due || null
   try { await api.addInspectionRecord(plan_id, body); rec.value = null; open.value = new Set([...open.value, plan_id]); await load() }
   catch (e) { err.value = errText(e) } finally { busy.value = false }
 }
@@ -182,6 +191,7 @@ async function removeRecord(r) {
   if (!confirm(t('Protokoll vom {d} löschen?', { d: fmtDate(r.done_on) }))) return
   try { await api.deleteInspectionRecord(r.id); await load() } catch (e) { err.value = errText(e) }
 }
+const shownDefects = p => p.defects.filter(d => !d.done_on || open.value.has(p.id))
 function toggle(id) { const s = new Set(open.value); s.has(id) ? s.delete(id) : s.add(id); open.value = s }
 onMounted(load)
 watch(() => [props.objectType, props.objectId], load)

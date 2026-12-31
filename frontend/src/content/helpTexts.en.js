@@ -104,7 +104,11 @@ export const T_EN = {
 <ul><li>Filters for search text, type, status, source and site can be combined.</li>
 <li><b>Source</b> shows where the device comes from (manual, CSV, Checkmk, OpenPlan …).</li>
 <li>Clicking a hostname opens details and ports.</li>
-<li><b>From OpenPlan …</b> imports devices from a device rollout in OpenPlan as “planned” (if the integration is active).</li></ul>`,
+<li><b>From OpenPlan …</b> imports devices from a device rollout in OpenPlan as “planned” (if the integration is active).</li></ul>
+<h3>On the device page</h3>
+<ul><li><b>Maintenance and inspection</b>: inspection plans, records, defects and maintenance contracts.</li>
+<li><b>Pictures and documents</b>: photos (directly from the phone camera) and files.</li>
+<li><b>Modules</b> (SFP, line cards), <b>tags and fields</b>, <b>PoE budget</b> on switches and the live status from Checkmk.</li></ul>`,
 
   '/racks': `<h2>Racks</h2>
 <p>Cabinet view with rack units (U). U 1 is at the bottom.</p>
@@ -146,6 +150,140 @@ export const T_EN = {
 <ul><li><b>read</b>: read only. <b>write</b>: read and write (import).</li></ul>`,
   '/admin#audit': `<h2>Audit log</h2>
 <p>Who changed what and when: logins, master data, imports, user and token management.</p>`,
+
+  '/inspections': `<h2>Inspections</h2>
+<p>All maintenance and inspection work for the devices you can see. Two views: <b>Deadlines</b> (inspection plans) and <b>Defects</b>.</p>
+<h3>Deadlines</h3>
+<table><tr><th>Status</th><th>Meaning</th></tr>
+<tr><td>overdue</td><td>the due date is before today</td></tr>
+<tr><td>never inspected</td><td>no inspection and no first date</td></tr>
+<tr><td>due soon</td><td>within the reminder period</td></tr>
+<tr><td>OK</td><td>due later</td></tr>
+<tr><td>switched off</td><td>plan inactive, no reminder</td></tr></table>
+<p>Create inspection plans and record inspections on the <b>device page</b> in the block <b>Maintenance and inspection</b>.</p>
+<h3>Defects</h3>
+<ul><li>For an inspection with defects, <b>each line</b> of the description becomes its own defect with a due date and a responsible person.</li>
+<li>“Defects open” only ends once all of them are recorded as <b>resolved</b>. A later clean inspection closes nothing by itself.</li></ul>
+<p class="help-tip">On Mondays the site administrators get a mail with due inspections and open defects.</p>`,
+
+  '/contracts': `<h2>Maintenance contracts</h2>
+<p>Which company maintains what, how long does the contract run, and by when does it have to be cancelled?</p>
+<ul><li><b>+ Contract</b>: site or cross-site, company, term, renewal and notice period in months. No end date = open-ended.</li>
+<li>The <b>notice date</b> is carried forward over all renewals; the next one is shown.</li>
+<li>Click a row to assign <b>covered devices</b> and to store files under <b>Pictures and documents</b>.</li>
+<li><b>Devices without a valid contract</b> (bottom): only listed in contracts that are no longer running.</li></ul>
+<table><tr><th>Status</th><th>Meaning</th></tr>
+<tr><td>notice date approaching</td><td>within the reminder period (default 90 days)</td></tr>
+<tr><td>ending</td><td>ends soon and does not renew</td></tr>
+<tr><td>expired</td><td>the term is over</td></tr></table>
+<p>Site administrators maintain contracts; only administrators see the costs.</p>
+<p class="help-tip">An inspection plan can run under a contract (field on the device page).</p>`,
+
+  '/energy': `<h2>Power</h2>
+<p>Feeds, transformers, distribution boards, UPS, fuses and power cables.</p>
+<ul><li>The views are <b>read-only</b>: changes are made via devices, cables and patch orders.</li>
+<li>Maintain rated power and planned load on the device. The load of an outlet counts towards the feeding device.</li>
+<li>The feed direction follows device type and cables, or is set explicitly per cable.</li>
+<li>With redundancy, the N-1 check shows the load if one feed fails.</li></ul>
+<p class="help-tip">Changes require the permission for the power area.</p>`,
+
+  '/ot': `<h2>OT / plant network</h2>
+<p>Controllers, operator panels, I/O modules, drives and industrial cabling (PROFINET, PROFIBUS).</p>
+<ul><li>The views are <b>read-only</b>; changes are made via devices, cables and patch orders.</li></ul>
+<p class="help-tip">Changes require the permission for the OT area.</p>`,
+
+  '/building': `<h2>Building technology</h2>
+<p>Devices and cabling of the building technology with search, filters and CSV export.</p>
+<p class="help-tip">The view is read-only. Changes require the permission for this area.</p>`,
+
+  '/security': `<h2>Security systems</h2>
+<p>Fire and intrusion alarm systems, access control and video with search, filters and CSV export.</p>
+<p>Keep recurring inspections as inspection plans on the device page; the overview is under <b>Inspections</b>.</p>
+<p class="help-tip">Changes require the permission for this area.</p>`,
+
+  '/labels': `<h2>Cable labels</h2>
+<p>Labels with QR code for the cables of an order or a selection.</p>
+<ul><li><b>Start position</b>: reuse partly used label sheets.</li>
+<li>In the print dialog choose <b>“actual size” / 100 %</b> and no margins.</li>
+<li>Positions without a cable number get no QR code; the number is assigned in the order.</li></ul>
+<p class="help-tip">Scanning the QR code opens the cable.</p>`,
+
+  '/reservations': `<h2>Reservations</h2>
+<h3>Ports</h3>
+<p>Wizards do not treat reserved ports as free; using one requires confirmation. To reserve, tick ports on the device page.</p>
+<h3>Rack units</h3>
+<p>Keep rack units free for a project; installing a device there requires confirmation.</p>
+<p class="help-tip">Expired reservations block nothing; remove them under “Clean-up”.</p>`,
+
+  '/bundles': `<h2>Cable bundles</h2>
+<p>Groups cables under one name, e.g. a trunk with 24 cables or a conduit.</p>
+<ul><li>Assign cables here, in bulk cabling or in the cable list.</li></ul>`,
+
+  '/cablelist': `<h2>Cable list</h2>
+<p>Shows bundles and fixed cables (both ends on a patch panel or outlet). Patch cords only with “all cables”.</p>
+<ul><li>Filter, save the filter, <b>export CSV</b>.</li>
+<li>Tick rows → <b>bulk change</b> (with preview and undo).</li>
+<li>A cable’s <b>journal</b> holds entries, pictures and documents.</li></ul>`,
+
+  '/capacity': `<h2>Capacity</h2>
+<p>Free ports and rack units per site and rack, bottlenecks first.</p>
+<ul><li>For patch panels and outlets only the front counts.</li>
+<li>U: “used” = at least one side, “free” = front and rear; “block” = largest contiguous free range.</li>
+<li><b>PoE budget per switch</b>: budget, planned total, current consumption from Checkmk and warning level.</li>
+<li><b>Power (kVA)</b>: load against rated power.</li></ul>`,
+
+  '/cleanup': `<h2>Clean-up</h2>
+<p>Places in the inventory that need completing or removing:</p>
+<ul><li>provisional cables from the target/actual comparison</li>
+<li>connections LLDP does not see (often a dead patch)</li>
+<li>expired reservations</li>
+<li>stale patch orders</li>
+<li>planned devices without an order</li></ul>
+<p class="help-tip">Global administrators get a weekly summary by mail (can be switched off in the profile).</p>`,
+
+  '/timetravel': `<h2>Time travel</h2>
+<p>Which cables were plugged between which ports, and when? Compare two points in time (added, removed, replugged).</p>
+<p>Based on the connection history with the names of that time. Locations and patch panel counterparts show today’s state.</p>`,
+
+  '/vlans': `<h2>VLANs &amp; port profiles</h2>
+<p><b>Documentation only</b> – Strippenwerk does not configure switches.</p>
+<ul><li><b>VLAN catalogue</b> and <b>port profiles</b>.</li>
+<li>Set VLAN or profile per port on the device page.</li>
+<li>Changing a profile changes no ports; reconfiguration goes through an order.</li></ul>`,
+
+  '/reports': `<h2>Reports</h2>
+<p>A <b>report template</b> stores data type, filter, columns in fixed order and format (CSV or PDF).</p>
+<ul><li><b>Test run</b> creates the file without saving.</li>
+<li>The file is created with the permissions of the person running it.</li>
+<li><b>Mail delivery</b>: daily, weekly or monthly, up to 20 recipients; runs with the owner’s permissions.</li></ul>
+<p class="help-tip">A new schedule does not catch up on missed dates.</p>`,
+
+  '/ansprechpartner': `<h2>Contact overview</h2>
+<p>Everyone responsible for sites, rooms/racks and WAN lines in one table.</p>
+<ul><li>● marks users with a site role, the others come from the contact directory.</li>
+<li>Filter by text, site, role, object type and origin; <b>export CSV</b>.</li></ul>
+<p class="help-tip">Maintain contacts under Administration → Contacts and attach them in the “Contacts” block of an object.</p>`,
+
+  '/admin#backup': `<h2>Backup</h2>
+<p>Daily and manual backups including the file storage, and restore.</p>
+<ul><li><b>External targets</b>: directory (NAS), S3 or WebDAV, optionally encrypted with AES-256. <b>Test</b> checks access.</li>
+<li>Retention per target only deletes old automatic backups.</li></ul>
+<p class="help-tip">Keep the passphrase outside Strippenwerk – without it an encrypted backup cannot be read.</p>`,
+
+  '/admin#checkmk': `<h2>Checkmk</h2>
+<p>Connection to Checkmk for live status, PoE consumption, environment sensors and creating hosts.</p>
+<p class="help-tip">Strippenwerk never activates changes in Checkmk: new hosts stay pending.</p>`,
+
+  '/admin#meta': `<h2>Tags &amp; fields</h2>
+<p>Coloured tags and custom fields (text, number, yes/no, date, choice) for devices, locations, cables, sites, WAN and orders.</p>
+<ul><li>Fields can be <b>required</b> and have a <b>default</b>.</li>
+<li>The tag row shows where a tag is used.</li></ul>`,
+
+  '/admin#contacts': `<h2>Contacts</h2>
+<p>Directory of companies and people. A contact is created once and can be attached to many objects with a role.</p>
+<p>Inactive contacts are kept but no longer offered.</p>`,
+
+  '/admin#releases': `<h2>Releases</h2><p>Changes per version, newest first.</p>`,
 
   '/handbuch': `<h2>Manual</h2><p>The manual describes all functions in detail. Use the table of contents to jump to the sections.</p>`,
 }

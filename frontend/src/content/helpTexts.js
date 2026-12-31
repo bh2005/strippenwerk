@@ -108,7 +108,11 @@ const T = {
 <ul><li>Filter nach Suchtext, Typ, Status, Quelle und Standort sind kombinierbar.</li>
 <li><b>Quelle</b> zeigt, woher das Gerät kommt (manuell, CSV, Checkmk, OpenPlan …).</li>
 <li>Klick auf einen Hostnamen öffnet Details und Ports.</li>
-<li><b>Aus OpenPlan …</b> übernimmt Geräte aus einem Geräte-Rollout in OpenPlan als „geplant“ (wenn die Anbindung aktiv ist).</li></ul>`,
+<li><b>Aus OpenPlan …</b> übernimmt Geräte aus einem Geräte-Rollout in OpenPlan als „geplant“ (wenn die Anbindung aktiv ist).</li></ul>
+<h3>Auf der Geräteseite</h3>
+<ul><li><b>Wartung und Prüfung</b>: Prüfpläne, Protokolle, Mängel und Wartungsverträge.</li>
+<li><b>Bilder und Dokumente</b>: Fotos (am Handy direkt mit der Kamera) und Unterlagen.</li>
+<li><b>Module</b> (SFP, Linecards), <b>Tags und Felder</b>, <b>PoE-Budget</b> bei Switches und der Live-Status aus Checkmk.</li></ul>`,
 
   '/racks': `<h2>Racks</h2>
 <p>Schrankansicht mit Höheneinheiten (HE). Die HE 1 ist unten.</p>
@@ -150,6 +154,140 @@ const T = {
 <ul><li><b>read</b>: nur lesen. <b>write</b>: lesen und schreiben (Import).</li></ul>`,
   '/admin#audit': `<h2>Audit-Log</h2>
 <p>Wer hat wann was geändert: Anmeldungen, Stammdaten, Importe, Benutzer- und Token-Verwaltung.</p>`,
+
+  '/inspections': `<h2>Prüffristen</h2>
+<p>Alle Wartungen und Prüfungen der Geräte, die du siehst. Zwei Ansichten: <b>Fristen</b> (Prüfpläne) und <b>Mängel</b>.</p>
+<h3>Fristen</h3>
+<table><tr><th>Status</th><th>Bedeutung</th></tr>
+<tr><td>überfällig</td><td>Fälligkeit liegt vor heute</td></tr>
+<tr><td>noch nie geprüft</td><td>keine Prüfung und kein erster Termin</td></tr>
+<tr><td>bald fällig</td><td>innerhalb der Erinnerungsfrist</td></tr>
+<tr><td>in Ordnung</td><td>später fällig</td></tr>
+<tr><td>abgeschaltet</td><td>Plan inaktiv, keine Erinnerung</td></tr></table>
+<p>Prüfpläne legst du auf der <b>Geräteseite</b> im Block <b>Wartung und Prüfung</b> an und trägst dort die Prüfungen ein.</p>
+<h3>Mängel</h3>
+<ul><li>Bei einer Prüfung mit Mängeln wird <b>jede Zeile</b> der Beschreibung ein eigener Mangel, mit Frist und Verantwortlichem.</li>
+<li>„Mängel offen“ endet erst, wenn alle als <b>behoben</b> eingetragen sind. Eine spätere Prüfung ohne Mängel schließt nichts von selbst.</li></ul>
+<p class="help-tip">Montags geht eine Mail mit fälligen Prüfungen und offenen Mängeln an die Administratoren des Standorts.</p>`,
+
+  '/contracts': `<h2>Wartungsverträge</h2>
+<p>Welche Firma wartet was, bis wann läuft der Vertrag, und bis wann muss gekündigt werden?</p>
+<ul><li><b>+ Vertrag</b>: Standort oder standortübergreifend, Firma, Laufzeit, Verlängerung und Kündigungsfrist in Monaten. Leeres Ende = unbefristet.</li>
+<li>Der <b>Kündigungstermin</b> wird über alle Verlängerungen weitergerechnet; angezeigt ist immer der nächste.</li>
+<li>Zeile anklicken: <b>abgedeckte Geräte</b> zuordnen und Unterlagen unter <b>Bilder und Dokumente</b> ablegen.</li>
+<li><b>Geräte ohne gültigen Vertrag</b> (unten): stehen nur in Verträgen, die nicht mehr laufen.</li></ul>
+<table><tr><th>Status</th><th>Bedeutung</th></tr>
+<tr><td>Kündigungstermin naht</td><td>innerhalb der Erinnerungsfrist (Standard 90 Tage)</td></tr>
+<tr><td>läuft aus</td><td>endet bald und verlängert sich nicht</td></tr>
+<tr><td>abgelaufen</td><td>Laufzeit ist vorbei</td></tr></table>
+<p>Pflegen dürfen Administratoren des Standorts; nur Administratoren sehen die Kosten.</p>
+<p class="help-tip">Ein Prüfplan kann unter einem Vertrag laufen (Feld „Läuft unter Vertrag“ auf der Geräteseite).</p>`,
+
+  '/energy': `<h2>Energie</h2>
+<p>Einspeisungen, Transformatoren, Verteiler, USV, Sicherungen und Starkstromkabel.</p>
+<ul><li>Die Ansichten sind <b>lesend</b>: geändert wird über Geräte, Kabel und Patchaufträge.</li>
+<li>Nennleistung und geplante Last pflegst du am Gerät. Die Last eines Abgangs zählt beim speisenden Gerät.</li>
+<li>Die Speiserichtung folgt Gerätetyp und Kabeln oder wird je Kabel ausdrücklich festgelegt („Speist“).</li>
+<li>Bei Redundanz zeigt die N-1-Prüfung die Last, wenn eine Einspeisung ausfällt.</li></ul>
+<p class="help-tip">Ändern darf nur, wer die Freigabe für den Bereich Energie hat.</p>`,
+
+  '/ot': `<h2>OT / Anlagennetz</h2>
+<p>Steuerungen, Bedienpanels, I/O-Module, Antriebe und Industrie-Verkabelung (PROFINET, PROFIBUS).</p>
+<ul><li>Die Ansichten sind <b>lesend</b>; geändert wird über Geräte, Kabel und Patchaufträge.</li></ul>
+<p class="help-tip">Ändern darf nur, wer die Freigabe für den Bereich OT hat.</p>`,
+
+  '/building': `<h2>Gebäudetechnik</h2>
+<p>Geräte und Verkabelung der Gebäudetechnik mit Suche, Filtern und CSV-Export.</p>
+<p class="help-tip">Die Ansicht ist lesend. Ändern darf nur, wer die Freigabe für diesen Bereich hat.</p>`,
+
+  '/security': `<h2>Sicherheitstechnik</h2>
+<p>Brandmelde- und Einbruchmeldeanlagen, Zutritt und Video mit Suche, Filtern und CSV-Export.</p>
+<p>Wiederkehrende Prüfungen (z. B. der BMA) führst du als Prüfplan auf der Geräteseite; die Übersicht steht unter <b>Prüffristen</b>.</p>
+<p class="help-tip">Ändern darf nur, wer die Freigabe für diesen Bereich hat.</p>`,
+
+  '/labels': `<h2>Kabeletiketten</h2>
+<p>Etiketten für die Kabel eines Auftrags oder einer Auswahl, mit QR-Code.</p>
+<ul><li><b>Startposition</b>: angebrochene Etikettenbögen weiterverwenden.</li>
+<li>Im Druckdialog <b>„Tatsächliche Größe“ bzw. 100 %</b> und keine Ränder wählen.</li>
+<li>Positionen ohne Kabelnummer bekommen keinen QR-Code; die Nummer wird im Auftrag vergeben.</li></ul>
+<p class="help-tip">Der QR-Code führt beim Scannen direkt zum Kabel.</p>`,
+
+  '/reservations': `<h2>Reservierungen</h2>
+<h3>Ports</h3>
+<p>Reservierte Ports gelten in den Assistenten nicht als frei; wer sie verwenden will, bekommt eine Rückfrage. Reservieren: auf der Geräteseite Ports ankreuzen → „Reservieren“.</p>
+<h3>Höheneinheiten</h3>
+<p>HE für ein Projekt freihalten; beim Einbau eines Geräts kommt eine Rückfrage.</p>
+<p class="help-tip">Abgelaufene Reservierungen blockieren nichts mehr; entfernen kannst du sie unter „Aufräumen“.</p>`,
+
+  '/bundles': `<h2>Kabelbündel</h2>
+<p>Fasst zusammengehörige Kabel unter einem Namen zusammen, z. B. einen Trunk mit 24 Kabeln oder ein Leerrohr.</p>
+<ul><li>Kabel ordnest du hier, in der Massenverkabelung oder in der Kabelliste zu (Filter „Bündel“).</li></ul>`,
+
+  '/cablelist': `<h2>Kabelliste</h2>
+<p>Zeigt Bündel und fest verlegte Kabel (beide Enden an Patchfeld oder Dose). Patchkabel zu aktiven Geräten nur mit „alle Kabel“.</p>
+<ul><li>Filtern, als gespeicherten Filter sichern, <b>CSV exportieren</b>.</li>
+<li>Zeilen ankreuzen → <b>Massenänderung</b> (mit Vorschau und Rückgängig).</li>
+<li>Das <b>Journal</b> eines Kabels enthält Einträge, Bilder und Dokumente.</li></ul>`,
+
+  '/capacity': `<h2>Kapazität</h2>
+<p>Freie Ports und Höheneinheiten je Standort und Rack, Engpässe zuerst.</p>
+<ul><li>Bei Patchfeldern und Dosen zählt nur die Vorderseite.</li>
+<li>HE: „belegt“ = mindestens eine Seite, „frei“ = vorne und hinten; „Block“ = größter zusammenhängender freier Bereich.</li>
+<li><b>PoE-Budget je Switch</b>: Budget, geplante Summe, aktueller Verbrauch aus Checkmk und Warnstufe.</li>
+<li><b>Energie (kVA)</b>: Last gegen Nennleistung.</li></ul>`,
+
+  '/cleanup': `<h2>Aufräumen</h2>
+<p>Stellen im Bestand, die nachgepflegt oder bereinigt werden sollten:</p>
+<ul><li>vorläufige Kabel aus dem Soll/Ist-Abgleich</li>
+<li>Verbindungen, die LLDP nicht sieht (oft eine tote Patchung)</li>
+<li>abgelaufene Reservierungen</li>
+<li>liegengebliebene Patchaufträge</li>
+<li>geplante Geräte ohne Auftrag</li></ul>
+<p class="help-tip">Globale Administratoren bekommen montags eine Zusammenfassung per E-Mail (abbestellbar im Profil).</p>`,
+
+  '/timetravel': `<h2>Zeitreise</h2>
+<p>Welche Kabel steckten wann zwischen welchen Ports? Zwei Zeitpunkte lassen sich vergleichen (neu, entfernt, umgesteckt).</p>
+<p>Grundlage ist die Verbindungs-Historie mit den Namen von damals. Orte und Patchfeld-Gegenseiten zeigen den heutigen Stand.</p>`,
+
+  '/vlans': `<h2>VLANs &amp; Portprofile</h2>
+<p><b>Nur Dokumentation</b> – Strippenwerk konfiguriert keine Switches.</p>
+<ul><li><b>VLAN-Katalog</b> und <b>Portprofile</b> (z. B. „Büro-PC“: Access 10 + Voice 30).</li>
+<li>Am Port legst du VLAN oder Profil auf der Geräteseite fest.</li>
+<li>Ein geändertes Profil ändert keine Ports; umkonfiguriert wird über einen Auftrag.</li></ul>`,
+
+  '/reports': `<h2>Berichte</h2>
+<p>Eine <b>Berichtsvorlage</b> speichert Datenart, Filter, Spalten in fester Reihenfolge und Format (CSV oder PDF).</p>
+<ul><li><b>Testlauf</b> erzeugt die Datei, ohne zu speichern.</li>
+<li>Die Datei entsteht mit den Rechten des Aufrufenden.</li>
+<li><b>Versand per E-Mail</b>: täglich, wöchentlich oder monatlich, bis zu 20 Empfänger; er läuft mit den Rechten des Eigentümers.</li></ul>
+<p class="help-tip">Ein neu gesetzter Zeitplan holt keinen verpassten Termin nach.</p>`,
+
+  '/ansprechpartner': `<h2>Ansprechpartner</h2>
+<p>Alle Zuständigen für Standorte, Räume/Racks und WAN-Leitungen in einer Tabelle.</p>
+<ul><li>● markiert Benutzer mit Standort-Rolle, die übrigen stammen aus dem Kontaktverzeichnis.</li>
+<li>Filter nach Freitext, Standort, Rolle, Objektart und Herkunft; <b>CSV exportieren</b>.</li></ul>
+<p class="help-tip">Kontakte pflegst du unter Verwaltung → Kontakte und hängst sie am Objekt im Block „Kontakte“ an.</p>`,
+
+  '/admin#backup': `<h2>Sicherung</h2>
+<p>Tägliche und manuelle Sicherungen inklusive Dateiablage, Wiederherstellung.</p>
+<ul><li><b>Externe Ziele</b>: Verzeichnis (NAS), S3 oder WebDAV, optional mit AES-256 verschlüsselt. <b>Testen</b> prüft den Zugriff.</li>
+<li>Die Aufbewahrung je Ziel löscht nur alte automatische Sicherungen.</li></ul>
+<p class="help-tip">Die Passphrase außerhalb von Strippenwerk aufbewahren – ohne sie ist eine verschlüsselte Sicherung nicht lesbar.</p>`,
+
+  '/admin#checkmk': `<h2>Checkmk</h2>
+<p>Verbindung zu Checkmk für Live-Status, PoE-Verbrauch, Umgebungssensoren und das Anlegen von Hosts.</p>
+<p class="help-tip">Strippenwerk aktiviert nie in Checkmk: Neue Hosts bleiben als ausstehende Änderung stehen.</p>`,
+
+  '/admin#meta': `<h2>Tags &amp; Felder</h2>
+<p>Farbige Tags und eigene Felder (Text, Zahl, Ja/Nein, Datum, Auswahl) für Geräte, Locations, Kabel, Standorte, WAN und Aufträge.</p>
+<ul><li><b>Pflichtfeld</b> und <b>Standardwert</b> sind möglich.</li>
+<li>Die Tag-Zeile zeigt, an welchen Objekten ein Tag verwendet wird.</li></ul>`,
+
+  '/admin#contacts': `<h2>Kontakte</h2>
+<p>Verzeichnis für Firmen und Personen. Ein Kontakt wird einmal angelegt und kann mit einer Rolle an vielen Objekten hängen.</p>
+<p>Inaktive Kontakte bleiben erhalten, erscheinen aber in keiner Auswahl.</p>`,
+
+  '/admin#releases': `<h2>Releases</h2><p>Die Änderungen je Version, neueste zuerst.</p>`,
 
   '/handbuch': `<h2>Handbuch</h2><p>Das Handbuch beschreibt alle Funktionen ausführlich. Über das Inhaltsverzeichnis springst du zu den Abschnitten.</p>`,
 }

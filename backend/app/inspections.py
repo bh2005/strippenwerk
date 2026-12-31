@@ -11,14 +11,17 @@ Status eines Plans:
 * ``never``    noch nie geprüft und kein erster Termin
 * ``inactive`` abgeschaltet (wird nicht erinnert)
 
-``defects_open``: die letzte Prüfung hat Mängel festgestellt oder ist nicht bestanden.
+``defects_open``: mindestens ein Mangel aus den Prüfungen des Plans ist noch nicht als behoben eingetragen. Jede Zeile der
+Mängelbeschreibung eines Protokolls wird ein eigener Punkt mit Frist und Verantwortlichem; eine spätere Prüfung ohne Mängel schließt
+ihn nicht von selbst.
 
-Die Wochenmail geht montags an die Bereichs-Administratoren der betroffenen Standorte und die globalen Administratoren (abbestellbar im
+Die Wochenmail (mit allen offenen Mängeln) geht montags an die Bereichs-Administratoren der betroffenen Standorte und die globalen Administratoren (abbestellbar im
 Profil), jeweils nur mit den Standorten, die der Empfänger sieht, und nur, wenn etwas überfällig, bald fällig oder nie geprüft ist.
 """
 from __future__ import annotations
 
 import calendar
+import re
 from datetime import date
 from typing import Optional
 
@@ -30,6 +33,7 @@ RESULTS = {"ok": "ohne Mängel", "defects": "mit Mängeln", "failed": "nicht bes
 STATUS = {"overdue": "überfällig", "due": "bald fällig", "never": "noch nie geprüft", "ok": "in Ordnung", "inactive": "abgeschaltet"}
 OBJECT_TYPES = ("device",)
 ATTENTION = ("overdue", "due", "never")
+DEFECT_STATES = ("open", "overdue", "done")
 
 
 def add_months(day: date, months: int) -> date:
@@ -53,7 +57,7 @@ def area_of_type(dtype: str) -> Optional[str]:
 
 
 def evaluate(plan: dict, today: Optional[date] = None) -> dict:
-    """Fälligkeit und Status eines Plans; ``plan`` braucht ``last_done`` und ``last_result`` (aus ``_PLAN_SQL``)."""
+    """Fälligkeit und Status eines Plans; ``plan`` braucht ``last_done`` und ``open_defects`` (aus ``_PLAN_SQL``)."""
     today = today or date.today()
     last = date.fromisoformat(plan["last_done"]) if plan.get("last_done") else None
     if last:
@@ -73,13 +77,14 @@ def evaluate(plan: dict, today: Optional[date] = None) -> dict:
     else:
         status = "ok"
     return {"next_due": due.isoformat() if due else None, "days_left": (due - today).days if due else None, "status": status,
-            "defects_open": plan.get("last_result") in ("defects", "failed")}
+            "defects_open": bool(plan.get("open_defects"))}
 
 
 _PLAN_SQL = """SELECT p.*,
        (SELECT r.done_on FROM inspection_records r WHERE r.plan_id = p.id ORDER BY r.done_on DESC, r.id DESC LIMIT 1) AS last_done,
        (SELECT r.result  FROM inspection_records r WHERE r.plan_id = p.id ORDER BY r.done_on DESC, r.id DESC LIMIT 1) AS last_result,
        (SELECT COUNT(*)  FROM inspection_records r WHERE r.plan_id = p.id) AS record_count,
+       (SELECT COUNT(*)  FROM inspection_defects f WHERE f.plan_id = p.id AND f.done_on IS NULL) AS open_defects,
        (SELECT c.title  FROM maintenance_contracts c WHERE c.id = p.contract_id) AS contract_title,
        (SELECT c.number FROM maintenance_contracts c WHERE c.id = p.contract_id) AS contract_number
 FROM inspection_plans p"""
@@ -125,6 +130,50 @@ def overview(me: Principal, site_id: Optional[int] = None, status: str = "", kin
     return out
 
 
+# ── Mängel ────────────────────────────────────────────────────────────────────
+
+def split_defects(text: str) -> list[str]:
+    """Mängelbeschreibung in einzelne Punkte: eine Zeile je Mangel, Aufzählungszeichen entfallen."""
+    out = (re.sub(r"^\s*(?:[-*•]|\d{1,2}[.)](?=\s))\s*", "", line).strip() for line in text.splitlines())
+    return [x for x in out if x]
+
+
+def defect_view(row: dict, today: Optional[date] = None) -> dict:
+    today = today or date.today()
+    return {**row, "overdue": bool(not row["done_on"] and row["due_on"] and date.fromisoformat(row["due_on"]) < today)}
+
+
+def defects_of(plan_id: int, today: Optional[date] = None) -> list[dict]:
+    """Mängel eines Plans: offene zuerst (nach Frist), dann die behobenen."""
+    rows = db.rows("""SELECT f.*, r.done_on AS found_on FROM inspection_defects f JOIN inspection_records r ON r.id = f.record_id
+                      WHERE f.plan_id = ? ORDER BY f.done_on IS NOT NULL, f.due_on IS NULL, f.due_on, f.id""", (plan_id,))
+    return [defect_view(r, today) for r in rows]
+
+
+def defects(me: Principal, site_id: Optional[int] = None, state: str = "open", q: str = "", today: Optional[date] = None) -> list[dict]:
+    """Mängel an allen Geräten, die ``me`` sieht. ``state``: open | overdue | done | "" (alle)."""
+    where, args = ["p.object_type = 'device'"], []
+    cl, a2 = access.device_clause(me, "d")
+    if cl:
+        where.append(cl); args += a2
+    if site_id:
+        where.append("l.site_id = ?"); args.append(site_id)
+    if state in ("open", "overdue"):
+        where.append("f.done_on IS NULL")
+    elif state == "done":
+        where.append("f.done_on IS NOT NULL")
+    if q.strip():
+        where.append("(f.title LIKE ? OR f.assignee LIKE ? OR p.title LIKE ? OR d.hostname LIKE ?)"); args += [f"%{q.strip()}%"] * 4
+    rows = db.rows(f"""SELECT f.*, r.done_on AS found_on, p.title AS plan_title, p.object_id, d.hostname, d.type AS device_type, l.site_id, s.code AS site_code
+                       FROM inspection_defects f JOIN inspection_records r ON r.id = f.record_id JOIN inspection_plans p ON p.id = f.plan_id
+                       JOIN devices d ON d.id = p.object_id
+                       LEFT JOIN locations l ON l.id = d.location_id LEFT JOIN sites s ON s.id = l.site_id
+                       WHERE {' AND '.join(where)}
+                       ORDER BY f.done_on IS NOT NULL, f.due_on IS NULL, f.due_on, f.done_on DESC, s.code, d.hostname COLLATE NOCASE, f.id""", tuple(args))
+    out = [defect_view(r, today) for r in rows]
+    return [r for r in out if r["overdue"]] if state == "overdue" else out
+
+
 # ── Wochenmail ────────────────────────────────────────────────────────────────
 
 def _recipients(site_ids: set) -> list[dict]:
@@ -147,7 +196,7 @@ def _user_sites(u: dict) -> Optional[set]:
     return {r["site_id"] for r in db.rows("SELECT site_id FROM user_scopes WHERE user_id = ?", (u["id"],))}
 
 
-def mail_lines(items: list[dict], lang: str = "de", deals: Optional[list[dict]] = None) -> list[str]:
+def mail_lines(items: list[dict], lang: str = "de", deals: Optional[list[dict]] = None, open_defects: Optional[list[dict]] = None) -> list[str]:
     from . import contracts, i18n
     t = lambda s, **kw: i18n.t(lang, s, **kw)                                                   # noqa: E731
     lines = []
@@ -163,6 +212,16 @@ def mail_lines(items: list[dict], lang: str = "de", deals: Optional[list[dict]] 
                            kind=t(KINDS[x["kind"]]), when=when) + (t(" – Mängel offen") if x["defects_open"] else ""))
         if len(items) > 40:
             lines.append(t("  … und {n} weitere", n=len(items) - 40))
+    if open_defects:
+        lines.append(t("Offene Mängel:"))
+        for x in open_defects[:40]:
+            due = t("Frist {d}", d=x["due_on"]) if x["due_on"] else t("ohne Frist")
+            if x["overdue"]:
+                due += t(" – überfällig")
+            who = f", {x['assignee']}" if x["assignee"] else ""
+            lines.append(t("  – {site} {host}: {title} ({due}{who})", site=x["site_code"] or "–", host=x["hostname"], title=x["title"], due=due, who=who))
+        if len(open_defects) > 40:
+            lines.append(t("  … und {n} weitere", n=len(open_defects) - 40))
     if deals:
         lines.append(t("Wartungsverträge mit Handlungsbedarf:"))
         for c in deals[:40]:
@@ -189,24 +248,28 @@ def weekly_mail(today: Optional[date] = None, force: bool = False) -> int:
     db.put_settings({"inspection_report_week": key})
     items = overview(cleanup.SYSTEM, status="attention", today=today)
     deals = contracts.overview(cleanup.SYSTEM, status="attention", today=today)
-    if not items and not deals:
+    faults = defects(cleanup.SYSTEM, today=today)
+    if not items and not deals and not faults:
         return 0
     link = notifications._link(mailer.settings(), "/inspections")
     sent = 0
-    for u in _recipients({x["site_id"] for x in [*items, *deals] if x["site_id"]}):
+    for u in _recipients({x["site_id"] for x in [*items, *deals, *faults] if x["site_id"]}):
         sites = _user_sites(u)
         mine = [x for x in items if sites is None or x["site_id"] in sites]
         my_deals = [c for c in deals if sites is None or (c["site_id"] is not None and c["site_id"] in sites)]
-        if not mine and not my_deals:
+        my_faults = [x for x in faults if sites is None or x["site_id"] in sites]
+        if not mine and not my_deals and not my_faults:
             continue
 
-        def compose(lang: str, mine=mine, my_deals=my_deals):
-            if my_deals:
+        def compose(lang: str, mine=mine, my_deals=my_deals, my_faults=my_faults):
+            if my_faults:
+                subject = i18n.t(lang, "[Strippenwerk] Prüffristen und Mängel: {n} Punkte", n=len(mine) + len(my_deals) + len(my_faults))
+            elif my_deals:
                 subject = i18n.t(lang, "[Strippenwerk] Prüffristen und Verträge: {n} Punkte", n=len(mine) + len(my_deals))
             else:
                 subject = i18n.t(lang, "[Strippenwerk] Prüffristen: {n} Prüfungen fällig", n=len(mine))
-            return subject, mail_lines(mine, lang, my_deals)
-        sites_of = {x["site_id"] for x in [*mine, *my_deals]}
+            return subject, mail_lines(mine, lang, my_deals, my_faults)
+        sites_of = {x["site_id"] for x in [*mine, *my_deals, *my_faults]}
         sent += notifications._deliver([u], "inspection_due", compose, link, "inspection_due", "report", "inspections",
                                        eligible=lambda d, sites_of=sites_of: all(notifications.can_see(d, s) for s in sites_of), wait=True) > 0
     return sent

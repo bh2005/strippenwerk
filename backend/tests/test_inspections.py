@@ -1,4 +1,5 @@
 """Wartungs- und Prüffristen: Prüfpläne an Geräten, Fälligkeit, Protokolle, Rechte (Standort und Sonderbereich), Übersicht, Wochenmail."""
+import os
 from datetime import date, timedelta
 
 import pytest
@@ -34,12 +35,12 @@ def test_add_months_clamps_to_month_end():
 def test_evaluate_status():
     from app.inspections import evaluate
     today = date(2026, 12, 29)
-    base = {"interval_months": 12, "remind_days": 30, "active": 1, "first_due": None, "last_done": None, "last_result": None}
+    base = {"interval_months": 12, "remind_days": 30, "active": 1, "first_due": None, "last_done": None, "open_defects": 0}
     assert evaluate(base, today)["status"] == "never"
     assert evaluate({**base, "first_due": "2027-06-01"}, today)["status"] == "ok"
     assert evaluate({**base, "last_done": "2025-12-01"}, today) | {} == {"next_due": "2026-12-01", "days_left": -28, "status": "overdue", "defects_open": False}
     assert evaluate({**base, "last_done": "2026-01-15"}, today)["status"] == "due"
-    assert evaluate({**base, "last_done": "2026-12-01", "last_result": "defects"}, today) == {"next_due": "2027-12-01", "days_left": 337, "status": "ok",
+    assert evaluate({**base, "last_done": "2026-12-01", "open_defects": 2}, today) == {"next_due": "2027-12-01", "days_left": 337, "status": "ok",
                                                                                               "defects_open": True}
     assert evaluate({**base, "active": 0}, today)["status"] == "inactive"
 
@@ -157,3 +158,75 @@ def test_weekly_mail_per_site(client, admin, lab, fake_smtp, monkeypatch):  # no
     assert inspections.weekly_mail(monday) == 0                                                # einmal je Woche
     client.put("/auth/me/notifications", headers=login(client, "lager", "Passwort-123"), json={"inspection_due": False})
     assert inspections.weekly_mail(monday, force=True) == 1                                    # abbestellt
+
+
+def test_defects_tracking(client, admin, lab):
+    today = date.today()
+    found = (today - timedelta(days=20)).isoformat()
+    pid = _plan(client, admin, lab["ups"]).json()["id"]
+    r = client.post(f"/api/inspections/{pid}/records", headers=admin, json={
+        "done_on": found, "result": "defects", "defects": "- Batterie 3 schwach\n\n2) Lüfter laut",
+        "defects_due": (today - timedelta(days=1)).isoformat(), "defects_assignee": "USV-Service"})
+    a, b = r.json()["defects"]
+    assert [a["title"], b["title"]] == ["Batterie 3 schwach", "Lüfter laut"] and a["overdue"] and a["assignee"] == "USV-Service"
+    # eine spätere Prüfung ohne Mängel schließt nichts von selbst
+    r = client.post(f"/api/inspections/{pid}/records", headers=admin, json={"done_on": today.isoformat()})
+    assert r.json()["defects_open"]
+    url = f"/api/inspections/defects/{a['id']}"
+    assert client.post(url + "/resolve", headers=admin, json={"done_on": (today - timedelta(days=30)).isoformat()}).status_code == 400
+    assert client.post(url + "/resolve", headers=admin, json={"done_on": (today + timedelta(days=1)).isoformat()}).status_code == 400
+    r = client.post(url + "/resolve", headers=admin, json={"done_on": today.isoformat(), "done_by": "Hr. Meier", "note": "getauscht"})
+    assert r.json()["defects_open"] and r.json()["defects"][-1]["done_by"] == "Hr. Meier"
+    assert client.post(url + "/resolve", headers=admin, json={"done_on": today.isoformat()}).status_code == 409
+    r = client.put(f"/api/inspections/defects/{b['id']}", headers=admin, json={"clear_due": True, "assignee": "Haustechnik"})
+    assert r.json()["defects"][0]["due_on"] is None and not r.json()["defects"][0]["overdue"]
+    ov = client.get("/api/inspections/defects", headers=admin).json()
+    assert [x["title"] for x in ov["items"]] == ["Lüfter laut"] and ov["counts"] == {"open": 1, "overdue": 0, "done": 1}
+    assert client.get("/api/inspections/defects", headers=admin, params={"state": "done"}).json()["items"][0]["hostname"] == "usv-1"
+    assert client.get("/api/inspections/defects", headers=admin, params={"state": "x"}).status_code == 400
+    r = client.post(f"/api/inspections/defects/{b['id']}/resolve", headers=admin, json={"done_on": today.isoformat()})
+    assert not r.json()["defects_open"]
+    assert client.post(url + "/reopen", headers=admin).json()["defects_open"]
+
+
+def test_defect_rights_and_cascade(client, admin, lab):
+    from app import db
+    pid = _plan(client, admin, lab["bmz"]).json()["id"]
+    r = client.post(f"/api/inspections/{pid}/records", headers=admin,
+                    json={"done_on": date.today().isoformat(), "result": "failed", "defects": "Melder 4 defekt"}).json()
+    did, rid = r["defects"][0]["id"], r["records"][0]["id"]
+    client.post("/api/users", headers=admin, json={"username": "planer", "password": "Passwort-123", "roles": [],
+                                                   "scopes": [{"role": "planer", "site_id": lab["s1"]}]})
+    h = login(client, "planer", "Passwort-123")
+    assert client.put(f"/api/inspections/defects/{did}", headers=h, json={"assignee": "x"}).status_code == 403
+    assert [x["can_edit"] for x in client.get("/api/inspections/defects", headers=h).json()["items"]] == [False]
+    assert client.delete(f"/api/inspections/records/{rid}", headers=admin).status_code == 200
+    assert db.row("SELECT COUNT(*) AS n FROM inspection_defects")["n"] == 0
+
+
+def test_migration_takes_over_old_records(client, admin, lab):
+    from app import db
+    pid = _plan(client, admin, lab["ups"]).json()["id"]
+    pid2 = _plan(client, admin, lab["srv"]).json()["id"]
+    for plan_id, done_on, result, text in ((pid, "2025-01-10", "defects", "alt, erledigt"), (pid, "2026-01-10", "ok", ""),
+                                           (pid2, "2026-02-01", "failed", "noch offen")):
+        db.execute("INSERT INTO inspection_records(plan_id, done_on, result, defects, created_at) VALUES (?,?,?,?,0)", (plan_id, done_on, result, text))
+    path = os.path.join(os.path.dirname(os.path.dirname(__file__)), "migrations", "0070_inspection_defects.sql")
+    sql = open(path, encoding="utf-8").read()
+    db.execute(sql[sql.index("INSERT INTO inspection_defects"):].rstrip().rstrip(";"))
+    rows = {r["title"]: r["done_on"] for r in db.rows("SELECT title, done_on FROM inspection_defects")}
+    assert rows == {"alt, erledigt": "2026-01-10", "noch offen": None}
+
+
+def test_weekly_mail_lists_open_defects(client, admin, lab, fake_smtp, monkeypatch):  # noqa: F811
+    from app import db, inspections, notifications
+    monkeypatch.setattr(notifications, "SEND_IN_BACKGROUND", False)
+    client.put("/api/admin/mail", headers=admin, json={"enabled": True, "host": "mail.example.test", "port": 25, "from_addr": "opp@example.test"})
+    db.execute("UPDATE users SET email = 'admin@example.test' WHERE username = 'admin'")
+    pid = _plan(client, admin, lab["ups"]).json()["id"]
+    client.post(f"/api/inspections/{pid}/records", headers=admin,
+                json={"done_on": date.today().isoformat(), "result": "defects", "defects": "Tür klemmt", "defects_assignee": "Schlosser"})
+    assert inspections.weekly_mail(force=True) == 1
+    mail = fake_smtp.sent[-1]
+    assert mail["Subject"] == "[Strippenwerk] Prüffristen und Mängel: 1 Punkte"
+    assert "W1 usv-1: Tür klemmt (ohne Frist, Schlosser)" in mail.get_body(preferencelist=("plain",)).get_content()

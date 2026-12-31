@@ -1,7 +1,7 @@
-"""Wartungs- und Prüffristen: Prüfpläne an Geräten mit Intervall, Prüfprotokolle und die Übersicht „fällig/überfällig“.
+"""Wartungs- und Prüffristen: Prüfpläne an Geräten mit Intervall, Prüfprotokolle, Mängelverfolgung und die Übersicht „fällig/überfällig“.
 
 Lesen darf, wer den Standort des Geräts sieht. Pläne anlegen, ändern und löschen dürfen Administratoren und Planer des Standorts,
-Prüfungen eintragen zusätzlich Freigeber und Techniker. Bei Geräten eines Sonderbereichs (Energie, OT, Gebäude-, Sicherheitstechnik,
+Prüfungen eintragen und Mängel bearbeiten zusätzlich Freigeber und Techniker. Bei Geräten eines Sonderbereichs (Energie, OT, Gebäude-, Sicherheitstechnik,
 LAN) ist für jede Änderung zusätzlich die Freigabe für diesen Bereich nötig."""
 from __future__ import annotations
 
@@ -55,6 +55,21 @@ class RecordIn(BaseModel):
     done_by: str = Field("", max_length=200)
     result: str = "ok"
     defects: str = Field("", max_length=4000)
+    note: str = Field("", max_length=4000)
+    defects_due: Optional[date] = None
+    defects_assignee: str = Field("", max_length=200)
+
+
+class DefectUpdate(BaseModel):
+    title: Optional[str] = Field(None, min_length=1, max_length=4000)
+    assignee: Optional[str] = Field(None, max_length=200)
+    due_on: Optional[date] = None
+    clear_due: bool = False
+
+
+class DefectDone(BaseModel):
+    done_on: date
+    done_by: str = Field("", max_length=200)
     note: str = Field("", max_length=4000)
 
 
@@ -112,12 +127,27 @@ def _records(pid: int) -> list[dict]:
     return db.rows("SELECT * FROM inspection_records WHERE plan_id = ? ORDER BY done_on DESC, id DESC", (pid,))
 
 
+def _detail(pid: int) -> dict:
+    return {**inspections.plan(pid), "records": _records(pid), "defects": inspections.defects_of(pid)}
+
+
+def _defect(did: int, me: Principal) -> tuple[dict, dict]:
+    """Mangel und sein Plan; 404/403 wie beim Plan, Schreibrecht wie beim Eintragen einer Prüfung."""
+    f = db.row("SELECT f.*, r.done_on AS found_on FROM inspection_defects f JOIN inspection_records r ON r.id = f.record_id WHERE f.id = ?", (did,))
+    if not f:
+        raise HTTPException(404, "Mangel nicht gefunden")
+    p, obj = _load(f["plan_id"], me)
+    if not _may_record(me, obj):
+        _deny(me, obj)
+    return f, p
+
+
 @router.get("")
 def list_plans(object_type: str, object_id: int, me: Principal = Depends(current_principal)):
     """Prüfpläne eines Objekts mit Fälligkeit und Protokollen."""
     obj = _object(object_type, object_id)
     access.require_read(me, obj["site_id"], "Objekt")
-    plans = [{**p, "records": _records(p["id"])} for p in inspections.plans_of(object_type, object_id)]
+    plans = [{**p, "records": _records(p["id"]), "defects": inspections.defects_of(p["id"])} for p in inspections.plans_of(object_type, object_id)]
     return {"can_plan": _may_plan(me, obj), "can_record": _may_record(me, obj), "plans": plans}
 
 
@@ -135,6 +165,60 @@ def overview(site_id: Optional[int] = None, status: str = "", kind: str = "", q:
     return {"items": rows, "counts": counts}
 
 
+@router.get("/defects")
+def list_defects(site_id: Optional[int] = None, state: str = "open", q: str = "", me: Principal = Depends(current_principal)):
+    """Alle sichtbaren Mängel; ``state`` = open | overdue | done | leer (alle)."""
+    if state and state not in inspections.DEFECT_STATES:
+        raise HTTPException(400, f"Status '{state}' ist ungültig")
+    everything = inspections.defects(me, site_id, "", q)
+    counts = {"open": sum(1 for x in everything if not x["done_on"]), "overdue": sum(1 for x in everything if x["overdue"]),
+              "done": sum(1 for x in everything if x["done_on"])}
+    for x in everything:
+        x["can_edit"] = _may_record(me, {"site_id": x["site_id"], "area": inspections.area_of_type(x["device_type"])})
+    keep = {"open": lambda x: not x["done_on"], "overdue": lambda x: x["overdue"], "done": lambda x: x["done_on"], "": lambda x: True}[state]
+    return {"items": [x for x in everything if keep(x)], "counts": counts}
+
+
+@router.put("/defects/{did}")
+def update_defect(did: int, body: DefectUpdate, me: Principal = Depends(current_principal)):
+    f, p = _defect(did, me)
+    new = {"title": f["title"] if body.title is None else body.title.strip(),
+           "assignee": f["assignee"] if body.assignee is None else body.assignee.strip(),
+           "due_on": None if body.clear_due else (body.due_on.isoformat() if body.due_on else f["due_on"])}
+    if not new["title"]:
+        raise HTTPException(400, "Bitte den Mangel beschreiben")
+    changed = [k for k, v in new.items() if v != f[k]]
+    if changed:
+        db.execute("UPDATE inspection_defects SET title = ?, assignee = ?, due_on = ?, updated_at = ? WHERE id = ?",
+                   (new["title"], new["assignee"], new["due_on"], time.time(), did))
+        audit.log(me.name, "inspection.defect_update", p["object_type"], p["object_id"], f"{p['title']}: {new['title'][:80]} ({', '.join(changed)})")
+    return _detail(p["id"])
+
+
+@router.post("/defects/{did}/resolve")
+def resolve_defect(did: int, body: DefectDone, me: Principal = Depends(current_principal)):
+    f, p = _defect(did, me)
+    if f["done_on"]:
+        raise HTTPException(409, "Der Mangel ist schon als behoben eingetragen")
+    if body.done_on > date.today():
+        raise HTTPException(400, "Das Datum der Behebung liegt in der Zukunft")
+    if body.done_on.isoformat() < f["found_on"]:
+        raise HTTPException(400, "Die Behebung liegt vor der Prüfung, die den Mangel festgestellt hat")
+    db.execute("UPDATE inspection_defects SET done_on = ?, done_by = ?, done_note = ?, updated_at = ? WHERE id = ?",
+               (body.done_on.isoformat(), body.done_by.strip(), body.note.strip(), time.time(), did))
+    audit.log(me.name, "inspection.defect_resolve", p["object_type"], p["object_id"], f"{p['title']}: {f['title'][:80]} behoben am {body.done_on.isoformat()}")
+    return _detail(p["id"])
+
+
+@router.post("/defects/{did}/reopen")
+def reopen_defect(did: int, me: Principal = Depends(current_principal)):
+    f, p = _defect(did, me)
+    if f["done_on"]:
+        db.execute("UPDATE inspection_defects SET done_on = NULL, done_by = '', done_note = '', updated_at = ? WHERE id = ?", (time.time(), did))
+        audit.log(me.name, "inspection.defect_reopen", p["object_type"], p["object_id"], f"{p['title']}: {f['title'][:80]} wieder offen")
+    return _detail(p["id"])
+
+
 @router.post("", status_code=201)
 def create_plan(body: PlanIn, me: Principal = Depends(current_principal)):
     _check_kind(body.kind)
@@ -149,7 +233,7 @@ def create_plan(body: PlanIn, me: Principal = Depends(current_principal)):
                      (body.object_type, body.object_id, body.kind, body.title.strip(), body.interval_months, body.standard.strip(), body.contractor.strip(),
                       body.first_due.isoformat() if body.first_due else None, body.remind_days, int(body.active), body.note.strip(), body.contract_id, me.name, now, now))
     audit.log(me.name, "inspection.create", body.object_type, body.object_id, f"{body.title.strip()} ({body.interval_months} Monate)")
-    return {**inspections.plan(pid), "records": []}
+    return _detail(pid)
 
 
 @router.put("/{pid}")
@@ -179,7 +263,7 @@ def update_plan(pid: int, body: PlanUpdate, me: Principal = Depends(current_prin
     if sets:
         db.execute(f"UPDATE inspection_plans SET {', '.join(sets)}, updated_at = ? WHERE id = ?", (*args, time.time(), pid))
         audit.log(me.name, "inspection.update", p["object_type"], p["object_id"], f"{p['title']}: {', '.join(changed)}")
-    return {**inspections.plan(pid), "records": _records(pid)}
+    return _detail(pid)
 
 
 @router.delete("/{pid}")
@@ -203,10 +287,16 @@ def add_record(pid: int, body: RecordIn, me: Principal = Depends(current_princip
         raise HTTPException(400, "Das Prüfdatum liegt in der Zukunft")
     if body.result != "ok" and not body.defects.strip():
         raise HTTPException(400, "Bei Mängeln oder nicht bestandener Prüfung bitte die Mängel beschreiben")
-    db.execute("INSERT INTO inspection_records(plan_id, done_on, done_by, result, defects, note, created_by, created_at) VALUES (?,?,?,?,?,?,?,?)",
-               (pid, body.done_on.isoformat(), body.done_by.strip(), body.result, body.defects.strip(), body.note.strip(), me.name, time.time()))
+    now = time.time()
+    rid = db.execute("INSERT INTO inspection_records(plan_id, done_on, done_by, result, defects, note, created_by, created_at) VALUES (?,?,?,?,?,?,?,?)",
+                     (pid, body.done_on.isoformat(), body.done_by.strip(), body.result, body.defects.strip(), body.note.strip(), me.name, now))
+    if body.result != "ok":
+        for title in inspections.split_defects(body.defects):
+            db.execute("""INSERT INTO inspection_defects(plan_id, record_id, title, assignee, due_on, created_by, created_at, updated_at)
+                          VALUES (?,?,?,?,?,?,?,?)""",
+                       (pid, rid, title, body.defects_assignee.strip(), body.defects_due.isoformat() if body.defects_due else None, me.name, now, now))
     audit.log(me.name, "inspection.record", p["object_type"], p["object_id"], f"{p['title']}: {body.done_on.isoformat()} {body.result}")
-    return {**inspections.plan(pid), "records": _records(pid)}
+    return _detail(pid)
 
 
 @router.delete("/records/{rid}")
@@ -219,4 +309,4 @@ def delete_record(rid: int, me: Principal = Depends(current_principal)):
         _deny(me, obj)
     db.execute("DELETE FROM inspection_records WHERE id = ?", (rid,))
     audit.log(me.name, "inspection.record_delete", p["object_type"], p["object_id"], f"{p['title']}: Protokoll vom {r['done_on']}")
-    return {**inspections.plan(r["plan_id"]), "records": _records(r["plan_id"])}
+    return _detail(r["plan_id"])
