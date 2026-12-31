@@ -1,5 +1,5 @@
 <template>
-  <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 px-4 py-6 overflow-y-auto" @click.self="$emit('close')">
+  <div class="fixed inset-0 !m-0 z-50 flex items-center justify-center bg-slate-900/50 px-4 py-6 overflow-y-auto" @click.self="$emit('close')">
     <div class="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl overflow-hidden"
          :class="huge ? 'max-w-6xl' : wide ? 'max-w-2xl' : 'max-w-md'" role="dialog" aria-modal="true" :aria-label="title">
       <div class="flex items-center justify-between px-5 py-3 border-b border-slate-100 dark:border-slate-700">
