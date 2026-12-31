@@ -207,6 +207,10 @@ export const api = {
   deleteInspectionPlan: id => del(`/api/inspections/${id}`),
   addInspectionRecord: (id, b) => post(`/api/inspections/${id}/records`, b),
   deleteInspectionRecord: id => del(`/api/inspections/records/${id}`),
+  defectOverview:     params => get('/api/inspections/defects', params),
+  updateDefect:       (id, b) => put(`/api/inspections/defects/${id}`, b),
+  resolveDefect:      (id, b) => post(`/api/inspections/defects/${id}/resolve`, b),
+  reopenDefect:       id => post(`/api/inspections/defects/${id}/reopen`),
   attachments:      (object_type, object_id) => get('/api/attachments', { object_type, object_id }),
   uploadAttachments: (object_type, object_id, files, caption = '') => {
     const fd = new FormData()

@@ -484,6 +484,11 @@ export const enApi = [
   ['Öffentliche URL muss mit http:// oder https:// beginnen', 'Public URL must start with http:// or https://'],
   // Prüffristen
   ["Prüfplan nicht gefunden", "Inspection plan not found"],
+  ["Mangel nicht gefunden", "Defect not found"],
+  ["Bitte den Mangel beschreiben", "Please describe the defect"],
+  ["Der Mangel ist schon als behoben eingetragen", "The defect is already recorded as resolved"],
+  ["Das Datum der Behebung liegt in der Zukunft", "The resolution date is in the future"],
+  ["Die Behebung liegt vor der Prüfung, die den Mangel festgestellt hat", "The resolution date is before the inspection that found the defect"],
   ["Protokoll nicht gefunden", "Record not found"],
   ["Prüfpläne an diesem Gerät erfordern die Freigabe für den Bereich %s", "Inspection plans on this device require the permission for the area {1}"],
   ["Das Prüfdatum liegt in der Zukunft", "The inspection date is in the future"],

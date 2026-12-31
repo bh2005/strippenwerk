@@ -2,6 +2,10 @@
 
 Format: `## <Version> – <Datum>`, darunter je Änderung eine Zeile `- Titel: Beschreibung`. Neueste Version zuerst. Wird in der Verwaltung unter „Releases“ angezeigt.
 
+## 0.59.0 – 2026-12-31
+- Mängelverfolgung: Mängel aus einer Prüfung sind eigene Punkte mit Frist, Verantwortlichem und „behoben am“ (eine Zeile der Beschreibung je Mangel). „Mängel offen“ endet erst, wenn alle behoben sind; eine spätere Prüfung ohne Mängel schließt nichts mehr von selbst. Bearbeiten auf der Geräteseite und im neuen Reiter „Mängel“ unter „Prüffristen“ (mit CSV-Export), offene Mängel stehen in der Wochenmail. Vorhandene Protokolle mit Mängeln werden übernommen.
+- Hilfe: Hilfetexte (F1) für alle bisher fehlenden Seiten und Verwaltungs-Reiter, neue Handbuch-Abschnitte zu Wartung und Verträgen, Dateiablage, Planung und Auswertung, deutsch und englisch.
+
 ## 0.58.0 – 2026-12-29
 - Dateiablage: Bilder und Dokumente an Geräten, Standorten, Räumen/Racks, Kabeln und Wartungsverträgen. Hochladen per Auswahl, Drag & Drop oder „Foto aufnehmen“ (am Handy die Kamera). Erlaubt sind JPEG, PNG, WebP, PDF, TXT, CSV und Office-Formate bis 20 MB (`OPP_MAX_UPLOAD_MB`); der Typ wird am Inhalt geprüft, HTML und SVG sind gesperrt. Bilder werden nach der Kameralage gedreht, auf 4096 Pixel begrenzt und ohne Metadaten (z. B. GPS) gespeichert, mit Vorschau und Großansicht mit Beschreibung. Rechte wie beim Journal, an Verträgen nur für deren Pflege, in Sonderbereichen mit Freigabe. Die Dateien liegen im Datenvolume und sind in Sicherung und Wiederherstellung enthalten. Neue Abhängigkeit: Pillow.
 

@@ -4,8 +4,7 @@ Stand: 2026-12-29 (Version 0.58.0). Ursprünglich ein Abgleich von [docs/konzept
 
 ## Offen
 
-- **Wartung und Prüfung, weitere Schritte** (Prüffristen seit 0.56.0, Wartungsverträge seit 0.57.0)
-  - *Mängelverfolgung:* Mängel aus einer Prüfung als eigene Punkte mit Frist, Verantwortlichem und „behoben am“; „Mängel offen“ endet erst, wenn alle behoben sind.
+- **Wartung und Prüfung, weitere Schritte** (Prüffristen seit 0.56.0, Wartungsverträge seit 0.57.0, Mängelverfolgung seit 0.59.0)
   - *Wartung als Downtime in Checkmk:* für einen geplanten Termin per Klick eine Downtime der betroffenen Hosts setzen (Checkmk-REST-Anbindung vorhanden).
   - *Lebenszyklus je Gerät:* Garantieende, End-of-Sale, End-of-Support; Support-Verträge (Switches, Firewalls, Lizenzen) als Vertragsart, Erinnerung wie bei den Verträgen.
   - *Fälligkeiten als Kalender:* abonnierbarer iCal-Feed je Benutzer mit Prüfterminen und Kündigungsfristen (Outlook, Thunderbird).

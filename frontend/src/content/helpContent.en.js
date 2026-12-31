@@ -108,6 +108,41 @@ export const sectionsEn = [
 <h3>Permissions per site</h3>
 <p>Users can receive roles for individual sites only and then only see those. Site administrators manage their site including its users. See Administration → Users.</p>` },
 
+  { id: 'wartung', title: 'Maintenance, inspections and contracts', html: `
+<h3>Inspection plans</h3>
+<ul><li>Device page → <b>Maintenance and inspection</b> → new plan: title, type, interval in months, standard, company, first date, reminder period.</li>
+<li><b>Record an inspection</b>: date, inspector, result and note. Next due date = last inspection plus interval.</li></ul>
+<h3>Defect tracking</h3>
+<ul><li>With defects or a failed result, each line of the description becomes its own defect; you can set due date and responsible person right away.</li>
+<li>Record “resolved on” at the plan or under <b>Inspections → Defects</b>. A defect can be reopened.</li>
+<li>“Defects open” only ends once all are resolved.</li></ul>
+<h3>Maintenance contracts</h3>
+<ul><li>Term, renewal, notice period, response time and covered devices.</li>
+<li>Example: term until 31 Dec 2025, renewal 12 months, notice 3 months – cancel by 30 Sep 2025, afterwards by 30 Sep 2026.</li></ul>
+<h3>Reminders and permissions</h3>
+<p>On Mondays the site administrators get a mail with due inspections, open defects and contracts. Administrators and planners maintain plans; approvers and technicians may also record inspections and handle defects. Administrators maintain contracts. Special areas additionally require their permission.</p>` },
+
+  { id: 'ablage', title: 'File storage', html: `
+<p>Pictures and documents on devices, sites, rooms/racks, cables and maintenance contracts.</p>
+<ul><li>Add files, drag &amp; drop or take a photo (phone camera).</li>
+<li>Allowed: JPEG, PNG, WebP, PDF, TXT, CSV and office formats up to 20 MB. Pictures are stored without metadata (including GPS).</li>
+<li>Files are part of the backup.</li></ul>` },
+
+  { id: 'planung', title: 'Planning and checks', html: `
+<ul><li><b>Capacity</b>: free ports, rack units, PoE budget per switch, kVA.</li>
+<li><b>Power and environment per rack</b>: set the capacity in the rack view and assign the Checkmk sensor host.</li>
+<li><b>Reservations</b> for ports and rack units; <b>cable bundles</b> and <b>cable list</b>; <b>labels</b> with QR code.</li>
+<li><b>Clean-up</b>: provisional cables, dead patches, stale orders.</li>
+<li><b>Time travel</b>: compare the cabling at two points in time.</li>
+<li><b>VLANs and port profiles</b>: documentation only.</li></ul>` },
+
+  { id: 'ordnen', title: 'Organising, reporting, contacts', html: `
+<ul><li><b>Tags and custom fields</b>, also in search and reports.</li>
+<li><b>Saved filters</b> and <b>report templates</b> (CSV/PDF), also by mail on a schedule.</li>
+<li><b>Bulk change</b> for devices and cables: preview, all or nothing, undo for 14 days.</li>
+<li><b>Contacts</b> on sites, rooms/racks and WAN lines; see the contact overview.</li>
+<li><b>Special areas</b> (LAN, power, OT, building, security): changes require permission.</li></ul>` },
+
   { id: 'ausblick', title: 'Outlook', html: `
 <ul><li>Webhooks to other systems (e.g. “order confirmed”, “LLDP deviation”)</li>
 <li>VLAN target/actual for trunks, voice VLANs and other vendors</li>

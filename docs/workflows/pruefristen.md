@@ -21,9 +21,19 @@ Prüfpläne gibt es an jedem Gerät, auch an USV, Klimaanlage, Unterverteilung o
 
 **Prüfung eintragen** am Plan: Datum, Prüfer/Firma, Ergebnis (*ohne Mängel*, *mit Mängeln*, *nicht bestanden*) und Notiz. Bei Mängeln oder
 nicht bestandener Prüfung ist die Beschreibung der Mängel Pflicht. Die nächste Fälligkeit ist das Datum der letzten Prüfung plus Intervall
-(31.01. + 1 Monat = 28./29.02.). Hatte die letzte Prüfung Mängel, steht am Plan **Mängel offen**, bis eine Prüfung ohne Mängel eingetragen ist.
+(31.01. + 1 Monat = 28./29.02.).
 
 **Protokolle** zeigt alle Prüfungen eines Plans. Ein falsch eingetragenes Protokoll löscht, wer es eingetragen hat, oder wer Pläne pflegen darf.
+
+## Mängel verfolgen
+
+Bei *mit Mängeln* oder *nicht bestanden* wird **jede Zeile** der Beschreibung ein eigener Mangel. **Frist zur Behebung** und **Verantwortlich**
+lassen sich gleich mitgeben und später je Mangel ändern.
+
+- **Als behoben eintragen:** Datum (nicht vor der Prüfung, nicht in der Zukunft), wer, Notiz. **Wieder öffnen** nimmt das zurück.
+- **Mängel offen** steht am Plan, bis alle Mängel behoben sind. Eine spätere Prüfung ohne Mängel schließt nichts von selbst.
+- **Betrieb → Prüffristen → Mängel** zeigt alle Mängel (offen, überfällig, behoben) mit Filtern und CSV-Export.
+- Wird ein Protokoll gelöscht, verschwinden seine Mängel mit.
 
 ## Status
 
@@ -43,7 +53,7 @@ nicht bestandener Prüfung ist die Beschreibung der Mängel Pflicht. Die nächst
 
 ## Erinnerung per E-Mail
 
-Montags geht eine Übersicht der Prüfungen mit Handlungsbedarf an
+Montags geht eine Übersicht der Prüfungen mit Handlungsbedarf und aller offenen Mängel an
 
 - die globalen Administratoren (alle Standorte) und
 - die Bereichs-Administratoren der Standorte, jeweils nur mit ihren Standorten.
@@ -57,7 +67,7 @@ Voraussetzung ist der eingerichtete E-Mail-Versand (Verwaltung → E-Mail).
 |---|---|
 | alle, die den Standort sehen | Pläne, Fälligkeiten und Protokolle lesen |
 | Administratoren und Planer des Standorts | Pläne anlegen, ändern, löschen; Prüfungen eintragen |
-| Freigeber und Techniker des Standorts | Prüfungen eintragen |
+| Freigeber und Techniker des Standorts | Prüfungen eintragen, Mängel bearbeiten |
 
 Bei Geräten eines Sonderbereichs (Energie, OT, Gebäude-, Sicherheitstechnik, LAN) ist für jede Änderung zusätzlich die Freigabe für diesen
 Bereich nötig. Ein Planer ohne Freigabe *Sicherheitstechnik* sieht also die Prüfpläne der Brandmeldezentrale, kann sie aber nicht ändern.

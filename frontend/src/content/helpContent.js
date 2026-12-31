@@ -108,6 +108,41 @@ export const sections = [
 <h3>Rechte pro Standort</h3>
 <p>Benutzer können Rollen nur für einzelne Standorte erhalten und sehen dann nur diese. Bereichs-Administratoren verwalten ihren Standort samt Benutzern. Siehe Verwaltung → Benutzer.</p>` },
 
+  { id: 'wartung', title: 'Wartung, Prüfungen und Verträge', html: `
+<h3>Prüfpläne</h3>
+<ul><li>Geräteseite → <b>Wartung und Prüfung</b> → <b>+ Prüfplan</b>: Bezeichnung, Art (Prüfung, Wartung, Sachverständigenprüfung), Intervall in Monaten, Norm, Firma, erster Termin, Erinnerungsfrist.</li>
+<li><b>Prüfung eintragen</b>: Datum, Prüfer, Ergebnis und Notiz. Nächste Fälligkeit = letzte Prüfung plus Intervall.</li></ul>
+<h3>Mängelverfolgung</h3>
+<ul><li>Bei „mit Mängeln“ oder „nicht bestanden“ wird jede Zeile der Beschreibung ein eigener Mangel; Frist und Verantwortliche kannst du gleich mitgeben.</li>
+<li>Am Prüfplan oder unter <b>Prüffristen → Mängel</b> trägst du „behoben am“ ein. Ein Mangel lässt sich wieder öffnen.</li>
+<li>„Mängel offen“ endet erst, wenn alle behoben sind.</li></ul>
+<h3>Wartungsverträge</h3>
+<ul><li><b>Betrieb → Wartungsverträge</b>: Laufzeit, Verlängerung, Kündigungsfrist, Reaktionszeit, abgedeckte Geräte.</li>
+<li>Beispiel: Laufzeit bis 31.12.2025, Verlängerung 12 Monate, Frist 3 Monate – kündigen bis 30.09.2025, danach bis 30.09.2026.</li></ul>
+<h3>Erinnerung und Rechte</h3>
+<p>Montags geht eine Mail mit fälligen Prüfungen, offenen Mängeln und Verträgen an die Administratoren des Standorts. Pläne pflegen Administratoren und Planer; Prüfungen und Mängel auch Freigeber und Techniker. Verträge pflegen Administratoren. In Sonderbereichen ist zusätzlich die Freigabe nötig.</p>` },
+
+  { id: 'ablage', title: 'Dateiablage', html: `
+<p>Bilder und Dokumente an Geräten, Standorten, Räumen/Racks, Kabeln und Wartungsverträgen.</p>
+<ul><li><b>+ Dateien</b>, Drag &amp; Drop oder <b>Foto aufnehmen</b> (am Handy die Kamera).</li>
+<li>Erlaubt: JPEG, PNG, WebP, PDF, TXT, CSV und Office-Formate bis 20 MB. Bilder werden ohne Metadaten (auch ohne GPS) gespeichert.</li>
+<li>Die Dateien sind in der Sicherung enthalten.</li></ul>` },
+
+  { id: 'planung', title: 'Planung und Kontrolle', html: `
+<ul><li><b>Kapazität</b>: freie Ports, HE, PoE-Budget je Switch, kVA.</li>
+<li><b>Strom und Umgebung je Rack</b>: in der Rack-Ansicht Kapazität eintragen und env-Host aus Checkmk zuordnen.</li>
+<li><b>Reservierungen</b> für Ports und HE; <b>Kabelbündel</b> und <b>Kabelliste</b>; <b>Etiketten</b> mit QR-Code.</li>
+<li><b>Aufräumen</b>: vorläufige Kabel, tote Patchungen, liegengebliebene Aufträge.</li>
+<li><b>Zeitreise</b>: Verkabelung zu zwei Zeitpunkten vergleichen.</li>
+<li><b>VLANs und Portprofile</b>: reine Dokumentation.</li></ul>` },
+
+  { id: 'ordnen', title: 'Ordnen, Auswerten, Zuständige', html: `
+<ul><li><b>Tags und eigene Felder</b> (Verwaltung → Tags &amp; Felder), auch in Suche und Berichten.</li>
+<li><b>Gespeicherte Filter</b> und <b>Berichtsvorlagen</b> (CSV/PDF), auch per E-Mail nach Zeitplan.</li>
+<li><b>Massenänderung</b> für Geräte und Kabel: Vorschau, alles oder nichts, 14 Tage rückgängig.</li>
+<li><b>Kontakte</b> an Standort, Raum/Rack und WAN; Überblick unter <b>Ansprechpartner</b>.</li>
+<li><b>Sonderbereiche</b> (LAN, Energie, OT, Gebäude-, Sicherheitstechnik): Ändern nur mit Freigabe.</li></ul>` },
+
   { id: 'ausblick', title: 'Ausblick', html: `
 <ul><li>Webhooks an andere Systeme (z. B. „Auftrag bestätigt“, „LLDP-Abweichung“)</li>
 <li>VLAN-Soll/Ist für Trunks, Voice-VLANs und andere Hersteller</li>
